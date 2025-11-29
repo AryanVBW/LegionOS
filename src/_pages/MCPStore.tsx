@@ -30,7 +30,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
   const [configServerId, setConfigServerId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [activeTab, setActiveTab] = useState<'browse' | 'installed'>('browse');
+  const [activeTab, setActiveTab] = useState<'browse' | 'installed'>('installed');
   const [showFilters, setShowFilters] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(null);
 
@@ -329,22 +329,30 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
                   <span className="text-xs text-white/40">Popular integrations to get started</span>
                 </div>
                 <div className="grid grid-cols-5 gap-2">
-                  {registryServers
-                    .filter(s => s.isFeatured)
+                  {/* Priority order: Browser MCP, Chrome DevTools, then other featured */}
+                  {[
+                    registryServers.find(s => s.id === 'mcp-server-browser'),
+                    registryServers.find(s => s.id === 'mcp-server-chrome-devtools'),
+                    ...registryServers.filter(s => s.isFeatured && !['mcp-server-browser', 'mcp-server-chrome-devtools'].includes(s.id))
+                  ]
+                    .filter(Boolean)
                     .slice(0, 5)
-                    .map(server => (
+                    .map(server => server && (
                       <button
                         key={server.id}
                         onClick={() => setSelectedServerId(server.id)}
-                        className="flex flex-col items-center gap-1.5 p-2.5 bg-gradient-to-br from-purple-500/10 to-blue-500/10 hover:from-purple-500/20 hover:to-blue-500/20 border border-white/10 hover:border-purple-500/30 rounded-lg transition-all group"
+                        className="flex flex-col items-center gap-1.5 p-2.5 bg-gradient-to-br from-purple-500/10 to-blue-500/10 hover:from-purple-500/20 hover:to-blue-500/20 border border-white/10 hover:border-purple-500/30 rounded-lg transition-all group relative"
                       >
                         <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-                          {server.id === 'mcp-server-github' && <img src="/demo-server-list/github/icon.svg" alt="GitHub" className="w-5 h-5" />}
-                          {server.id === 'mcp-server-supabase' && <img src="/demo-server-list/supabase/icon.svg" alt="Supabase" className="w-5 h-5" />}
-                          {server.id === 'mcp-server-notion' && <img src="/demo-server-list/notion/icon.svg" alt="Notion" className="w-5 h-5" />}
-                          {server.id === 'mcp-server-figma' && <img src="/demo-server-list/figma/icon.svg" alt="Figma" className="w-5 h-5" />}
-                          {server.id === 'mcp-server-browser' && <span className="text-lg">🌐</span>}
-                          {!['mcp-server-github', 'mcp-server-supabase', 'mcp-server-notion', 'mcp-server-figma', 'mcp-server-browser'].includes(server.id) && (
+                          {server.id === 'mcp-server-browser' && <img src="/mcp-icons/browser-use.svg" alt="Browser MCP" className="w-5 h-5" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                          {server.id === 'mcp-server-browser' && <span className="text-lg hidden">🌐</span>}
+                          {server.id === 'mcp-server-chrome-devtools' && <img src="/mcp-icons/chrome-devtools.svg" alt="Chrome DevTools" className="w-5 h-5" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                          {server.id === 'mcp-server-chrome-devtools' && <span className="text-lg hidden">🔧</span>}
+                          {server.id === 'mcp-server-github' && <img src="/mcp-icons/github.svg" alt="GitHub" className="w-5 h-5" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                          {server.id === 'mcp-server-supabase' && <img src="/mcp-icons/supabase.svg" alt="Supabase" className="w-5 h-5" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                          {server.id === 'mcp-server-notion' && <img src="/mcp-icons/notion.svg" alt="Notion" className="w-5 h-5" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                          {server.id === 'mcp-server-figma' && <img src="/mcp-icons/figma.svg" alt="Figma" className="w-5 h-5" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                          {!['mcp-server-github', 'mcp-server-supabase', 'mcp-server-notion', 'mcp-server-figma', 'mcp-server-browser', 'mcp-server-chrome-devtools'].includes(server.id) && (
                             <span className="text-lg">📦</span>
                           )}
                         </div>
@@ -371,6 +379,10 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
                   onConfigure={() => {
                     const inst = getInstalledServer(server.id);
                     if (inst) setConfigServerId(inst.id);
+                  }}
+                  onToggle={(enabled: boolean) => {
+                    const inst = getInstalledServer(server.id);
+                    if (inst) handleToggle(inst.id, enabled);
                   }}
                 />
               ))}

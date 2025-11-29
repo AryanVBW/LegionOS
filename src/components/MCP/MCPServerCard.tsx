@@ -1,5 +1,5 @@
 import React from "react";
-import { Download, Star, CheckCircle, Settings, Play, Square, Shield, Zap } from "lucide-react";
+import { Download, Star, CheckCircle, Settings, Play, Square, Shield, Zap, Power } from "lucide-react";
 import { MCPRegistryServer, MCPInstalledServer } from "../../types/mcp";
 
 // Icon mapping for popular MCP servers - maps server ID to icon path
@@ -31,10 +31,11 @@ interface MCPServerCardProps {
   onClick: () => void;
   onInstall: () => void;
   onConfigure: () => void;
+  onToggle?: (enabled: boolean) => void;
 }
 
 const MCPServerCard: React.FC<MCPServerCardProps> = ({
-  server, installed, viewMode, onClick, onInstall, onConfigure
+  server, installed, viewMode, onClick, onInstall, onConfigure, onToggle
 }) => {
   const isInstalled = !!installed;
   const isRunning = installed?.status === 'running';
@@ -109,10 +110,18 @@ const MCPServerCard: React.FC<MCPServerCardProps> = ({
             <Star className="w-3 h-3 text-yellow-400" /> {server.rating.toFixed(1)}
           </span>
         </div>
-        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
           {isInstalled ? (
             <>
-              <div className={`w-2 h-2 rounded-full ${isRunning ? 'bg-green-400' : 'bg-gray-400'}`} />
+              {/* Quick Toggle Switch */}
+              <button
+                onClick={() => onToggle?.(!installed?.enabled)}
+                className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${installed?.enabled ? 'bg-green-500' : 'bg-gray-600'}`}
+                title={installed?.enabled ? 'Disable MCP' : 'Enable MCP'}
+              >
+                <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${installed?.enabled ? 'translate-x-4.5 left-0.5' : 'translate-x-0.5 left-0'}`} 
+                     style={{ transform: installed?.enabled ? 'translateX(18px)' : 'translateX(2px)' }} />
+              </button>
               <button onClick={onConfigure} className="p-1.5 hover:bg-white/10 rounded-md">
                 <Settings className="w-4 h-4 text-white/70" />
               </button>
@@ -152,9 +161,20 @@ const MCPServerCard: React.FC<MCPServerCardProps> = ({
       </div>
       <div className="mt-2 pt-2 border-t border-white/5" onClick={e => e.stopPropagation()}>
         {isInstalled ? (
-          <button onClick={onConfigure} className="w-full py-1.5 bg-white/5 hover:bg-white/10 text-white/70 text-xs rounded-md flex items-center justify-center gap-1">
-            <Settings className="w-3 h-3" /> Configure
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Quick Toggle Switch for Grid View */}
+            <button
+              onClick={() => onToggle?.(!installed?.enabled)}
+              className={`relative w-10 h-5 rounded-full transition-colors duration-200 flex-shrink-0 ${installed?.enabled ? 'bg-green-500' : 'bg-gray-600'}`}
+              title={installed?.enabled ? 'Disable MCP' : 'Enable MCP'}
+            >
+              <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200`} 
+                   style={{ transform: installed?.enabled ? 'translateX(22px)' : 'translateX(2px)' }} />
+            </button>
+            <button onClick={onConfigure} className="flex-1 py-1.5 bg-white/5 hover:bg-white/10 text-white/70 text-xs rounded-md flex items-center justify-center gap-1">
+              <Settings className="w-3 h-3" /> Configure
+            </button>
+          </div>
         ) : (
           <button onClick={onInstall} className="w-full py-1.5 bg-purple-500 hover:bg-purple-600 text-white text-xs rounded-md flex items-center justify-center gap-1">
             <Download className="w-3 h-3" /> Install
