@@ -526,4 +526,140 @@ export function initializeIpcHandlers(appState: AppState): void {
       return { error: error.message }
     }
   })
+
+  // ============================================================================
+  // MCP Store IPC Handlers
+  // ============================================================================
+
+  ipcMain.handle("mcp-get-registry", async () => {
+    try {
+      const { getRegistryServers } = await import('./MCPManager')
+      return getRegistryServers()
+    } catch (error: any) {
+      console.error("Error getting MCP registry:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("mcp-refresh-registry", async () => {
+    try {
+      const { fetchRegistry } = await import('./MCPManager')
+      return await fetchRegistry()
+    } catch (error: any) {
+      console.error("Error refreshing MCP registry:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("mcp-get-installed", async () => {
+    try {
+      const { getInstalledServers } = await import('./MCPManager')
+      return getInstalledServers()
+    } catch (error: any) {
+      console.error("Error getting installed MCP servers:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("mcp-get-last-sync", async () => {
+    try {
+      const { getLastRegistrySync } = await import('./MCPManager')
+      return getLastRegistrySync()
+    } catch (error: any) {
+      console.error("Error getting last sync time:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("mcp-install-server", async (_event, server: any, envVars: Record<string, string>) => {
+    try {
+      const { installServer } = await import('./MCPManager')
+      return await installServer(server, envVars)
+    } catch (error: any) {
+      console.error("Error installing MCP server:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("mcp-uninstall-server", async (_event, serverId: string) => {
+    try {
+      const { uninstallServer } = await import('./MCPManager')
+      return await uninstallServer(serverId)
+    } catch (error: any) {
+      console.error("Error uninstalling MCP server:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("mcp-update-server", async (_event, serverId: string, version?: string) => {
+    try {
+      const { updateServer } = await import('./MCPManager')
+      return await updateServer(serverId, version)
+    } catch (error: any) {
+      console.error("Error updating MCP server:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("mcp-start-server", async (_event, serverId: string) => {
+    try {
+      const { startServer } = await import('./MCPManager')
+      return await startServer(serverId)
+    } catch (error: any) {
+      console.error("Error starting MCP server:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("mcp-stop-server", async (_event, serverId: string) => {
+    try {
+      const { stopServer } = await import('./MCPManager')
+      return await stopServer(serverId)
+    } catch (error: any) {
+      console.error("Error stopping MCP server:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("mcp-toggle-server", async (_event, serverId: string, enabled: boolean) => {
+    try {
+      const { toggleServer } = await import('./MCPManager')
+      return await toggleServer(serverId, enabled)
+    } catch (error: any) {
+      console.error("Error toggling MCP server:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("mcp-update-config", async (_event, serverId: string, updates: any) => {
+    try {
+      const { updateServerConfig } = await import('./MCPManager')
+      return updateServerConfig(serverId, updates)
+    } catch (error: any) {
+      console.error("Error updating MCP server config:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("mcp-check-health", async (_event, serverId: string) => {
+    try {
+      const { checkServerHealth } = await import('./MCPManager')
+      return checkServerHealth(serverId)
+    } catch (error: any) {
+      console.error("Error checking MCP server health:", error)
+      return { serverId, status: 'error', error: error.message }
+    }
+  })
+
+  ipcMain.handle("mcp-check-updates", async () => {
+    try {
+      const { checkForUpdates } = await import('./MCPManager')
+      const updates = await checkForUpdates()
+      // Convert Map to object for IPC serialization
+      return Object.fromEntries(updates)
+    } catch (error: any) {
+      console.error("Error checking for MCP updates:", error)
+      return {}
+    }
+  })
 }

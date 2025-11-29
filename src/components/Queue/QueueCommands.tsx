@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from "react"
-import { MessageSquare, Mic, Settings, HelpCircle, Command, CornerDownLeft } from "lucide-react"
+import { MessageSquare, Mic, Settings, HelpCircle, Command, CornerDownLeft, Package } from "lucide-react"
 
 interface QueueCommandsProps {
   onTooltipVisibilityChange: (visible: boolean, height: number) => void
   onToggleChat: () => void
   onNavigateToSettings: () => void
   onNavigateToAudio: () => void
+  onNavigateToMCPStore?: () => void
   showChat: boolean
   view: string
 }
@@ -15,6 +16,7 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
   onToggleChat,
   onNavigateToSettings,
   onNavigateToAudio,
+  onNavigateToMCPStore,
   showChat,
   view
 }) => {
@@ -80,6 +82,20 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
         >
           <Settings className="w-3 h-3" />
         </button>
+
+        {/* MCP Store Button */}
+        {onNavigateToMCPStore && (
+          <button
+            onClick={onNavigateToMCPStore}
+            className={`p-1 rounded-md transition-all duration-200 ${view === "mcp-store"
+              ? "bg-purple-500 text-white shadow-md"
+              : "bg-white/8 hover:bg-white/15 text-white/60 hover:text-white/90 border border-white/10"
+              }`}
+            title="MCP Store"
+          >
+            <Package className="w-3 h-3" />
+          </button>
+        )}
 
         {/* Help button */}
         <button className="p-1 rounded-md bg-white/8 hover:bg-white/15 border border-white/10 transition-all duration-200 cursor-help">

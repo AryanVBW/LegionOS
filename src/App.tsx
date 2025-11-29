@@ -11,6 +11,7 @@ import { ToastViewport } from "@radix-ui/react-toast"
 import { useEffect, useMemo, useRef, useState, createContext, useContext } from "react"
 import Settings from "./_pages/Settings"
 import { Audio } from "./_pages/Audio"
+import MCPStore from "./_pages/MCPStore"
 import { QueryClient, QueryClientProvider } from "react-query"
 import ChatWindow from "./components/Chat/ChatWindow"
 import { useClickThrough } from "./hooks/useClickThrough"
@@ -43,7 +44,7 @@ export function useToast() {
 }
 
 const App: React.FC = () => {
-  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio">("queue")
+  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store">("queue")
   const containerRef = useRef<HTMLDivElement>(null)
   const [toastOpen, setToastOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<ToastMessage>({
@@ -67,6 +68,10 @@ const App: React.FC = () => {
 
   const handleNavigateToAudio = () => {
     setView("audio")
+  }
+
+  const handleNavigateToMCPStore = () => {
+    setView("mcp-store")
   }
 
   const showToast = (
@@ -205,6 +210,7 @@ const App: React.FC = () => {
                         onToggleChat={() => setShowChat((prev) => !prev)}
                         onNavigateToSettings={handleNavigateToSettings}
                         onNavigateToAudio={handleNavigateToAudio}
+                        onNavigateToMCPStore={handleNavigateToMCPStore}
                         showChat={showChat}
                         view={view}
                       />
@@ -213,6 +219,8 @@ const App: React.FC = () => {
                     return <Settings onNavigateToQueue={handleNavigateToQueue} />
                   case "audio":
                     return <Audio onNavigateToSettings={handleNavigateToSettings} />
+                  case "mcp-store":
+                    return <MCPStore onNavigateBack={handleNavigateToQueue} />
                   case "chat":
                     return <ChatWindow onClose={() => setShowChat(false)} />
                   default:
