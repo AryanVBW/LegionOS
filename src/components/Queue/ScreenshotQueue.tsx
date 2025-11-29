@@ -16,24 +16,24 @@ const ScreenshotQueue: React.FC<ScreenshotQueueProps> = ({
     }
 
     return (
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-1 flex-wrap p-1 mb-1 bg-black/50 rounded-lg border border-white/10 pointer-events-auto">
             {screenshots.map((screenshot) => (
                 <div
                     key={screenshot.id}
-                    className="relative group glass-panel rounded-lg overflow-hidden transition-all duration-base hover:shadow-lg"
+                    className="relative group rounded overflow-hidden transition-all duration-base hover:shadow-lg"
                 >
                     <img
                         src={screenshot.preview}
                         alt="Screenshot"
-                        className="w-20 h-20 object-cover"
+                        className="w-12 h-12 object-cover rounded"
                     />
                     <button
                         onClick={() => onDeleteScreenshot(screenshot.id)}
-                        className="absolute top-1 right-1 bg-error/80 hover:bg-error text-white rounded-md p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute top-0.5 right-0.5 bg-error/80 hover:bg-error text-white rounded p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
                         aria-label="Delete screenshot"
                     >
                         <svg
-                            className="w-3 h-3"
+                            className="w-2.5 h-2.5"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -49,8 +49,8 @@ const ScreenshotQueue: React.FC<ScreenshotQueueProps> = ({
                 </div>
             ))}
             {isLoading && (
-                <div className="w-20 h-20 glass-panel rounded-lg flex items-center justify-center">
-                    <div className="animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent"></div>
+                <div className="w-12 h-12 bg-white/10 rounded flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent"></div>
                 </div>
             )}
         </div>

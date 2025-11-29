@@ -190,13 +190,13 @@ const App: React.FC = () => {
 
 
   return (
-    <div ref={containerRef} className="w-full h-full overflow-hidden relative">
+    <div ref={containerRef} className="inline-block overflow-visible">
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <ToastContext.Provider value={useMemo(() => ({ showToast }), [])}>
 
             {/* Main Content - pointer-events-none for click-through */}
-            <div className="pointer-events-none w-full h-full relative z-10">
+            <div className="pointer-events-none relative z-10">
               {useMemo(() => {
                 switch (view) {
                   case "queue":
@@ -224,13 +224,12 @@ const App: React.FC = () => {
             {/* Floating chat window - positioned above all content */}
             {showChat && view !== "chat" && (
               <div
-                className="fixed top-4 right-4 bg-transparent pointer-events-auto"
+                className="fixed top-3 right-3 bg-transparent pointer-events-auto"
                 style={{
-                  zIndex: 2147483647, // Maximum z-index value to ensure it's always on top
-                  position: 'fixed',
+                  zIndex: 2147483647,
                   isolation: 'isolate',
-                  maxWidth: 'calc(100vw - 2rem)',
-                  maxHeight: 'calc(100vh - 2rem)'
+                  maxWidth: 'calc(100vw - 1.5rem)',
+                  maxHeight: 'calc(100vh - 1.5rem)'
                 }}
               >
                 <ChatWindow onClose={() => setShowChat(false)} />

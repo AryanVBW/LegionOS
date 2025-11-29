@@ -259,10 +259,10 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
   const currentProvider = providers[selectedProvider]
 
   return (
-    <div ref={contentRef} className="bg-transparent w-full pointer-events-auto min-h-full overflow-visible">
-      <div className="w-full">
+    <div ref={contentRef} className="bg-black/70 backdrop-blur-md rounded-lg border border-white/20 shadow-lg pointer-events-auto inline-block max-w-sm overflow-visible">
+      <div className="inline-block min-w-[320px]">
         {/* Header with Back Button */}
-        <div className="mb-2 flex items-center gap-2 px-2 py-1 border-b border-white/10">
+        <div className="mb-1.5 flex items-center gap-1.5 px-2 py-1.5 border-b border-white/10">
           <button
             onClick={onNavigateToQueue}
             className="flex items-center gap-1.5 px-2 py-1 text-white/90 hover:text-white bg-white/5 hover:bg-white/10 rounded border border-white/10 transition-all duration-200 backdrop-blur-md group"
@@ -278,27 +278,27 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
         </div>
 
         {/* Tab Navigation */}
-        <div className="mb-2 bg-black/40 border-b border-white/10 backdrop-blur-md">
-          <div className="p-2">
+        <div className="mb-1.5 bg-black/40 border-b border-white/10 backdrop-blur-md">
+          <div className="p-1.5">
             <div className="flex gap-1">
               <button
                 onClick={() => setActiveTab('ai')}
-                className={`px-3 py-1.5 rounded font-medium text-sm transition-all duration-200 ${activeTab === 'ai'
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-medium text-sm transition-all duration-200 ${activeTab === 'ai'
                   ? 'bg-blue-500 text-white shadow-lg'
                   : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
                   }`}
               >
-                <Bot className="w-5 h-5" />
+                <Bot className="w-4 h-4" />
                 AI Providers
               </button>
               <button
                 onClick={() => setActiveTab('audio')}
-                className={`px-3 py-1.5 rounded font-medium text-sm transition-all duration-200 ${activeTab === 'audio'
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-medium text-sm transition-all duration-200 ${activeTab === 'audio'
                   ? 'bg-purple-500 text-white shadow-lg'
                   : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
                   }`}
               >
-                <Mic className="w-5 h-5" />
+                <Mic className="w-4 h-4" />
                 Audio Settings
               </button>
             </div>
@@ -309,18 +309,18 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
         {activeTab === 'ai' && (
           <>
             {/* Provider Selection */}
-            <div className="mb-2 bg-black/60 border-b border-white/20 backdrop-blur-lg">
+            <div className="mb-1.5 bg-black/60 border-b border-white/20 backdrop-blur-lg">
               <div className="p-2">
-                <h2 className="text-sm font-semibold text-white mb-2">Select AI Provider</h2>
-                <p className="text-xs text-white/70 mb-2.5">
+                <h2 className="text-sm font-semibold text-white mb-1">Select AI Provider</h2>
+                <p className="text-xs text-white/70 mb-2">
                   Choose which AI provider you want to use for processing
                 </p>
-                <div className="flex gap-2 flex-wrap">
+                <div className="flex gap-1.5 flex-wrap">
                   {Object.entries(providers).map(([key, config]) => (
                     <button
                       key={key}
                       onClick={() => setSelectedProvider(key as AIProvider)}
-                      className={`px-3 py-2 rounded-lg border transition-colors text-sm ${selectedProvider === key
+                      className={`px-2.5 py-1.5 rounded-lg border transition-colors text-sm ${selectedProvider === key
                         ? 'bg-blue-500 text-white border-blue-500'
                         : 'bg-white/10 text-white/90 border-white/20 hover:bg-white/20'
                         }`}
@@ -333,29 +333,29 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
             </div>
 
             {/* Provider Configuration */}
-            <div className="mb-2 bg-black/60 border-b border-white/20 backdrop-blur-lg">
+            <div className="mb-1.5 bg-black/60 border-b border-white/20 backdrop-blur-lg">
               <div className="p-2">
-                <h2 className="text-sm font-semibold text-white mb-2">{currentProvider.name} Configuration</h2>
-                <p className="text-xs text-white/70 mb-2.5">
+                <h2 className="text-sm font-semibold text-white mb-1">{currentProvider.name} Configuration</h2>
+                <p className="text-xs text-white/70 mb-2">
                   Configure your {currentProvider.name} API settings
                 </p>
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {/* API Key Input */}
-                  <div className="space-y-1.5">
+                  <div className="space-y-1">
                     <label htmlFor="apiKey" className="text-sm font-medium text-white">API Key</label>
-                    <div className="flex gap-2">
+                    <div className="flex gap-1.5">
                       <input
                         id="apiKey"
                         type="password"
                         placeholder={`Enter your ${currentProvider.name} API key`}
                         value={currentProvider.apiKey}
                         onChange={(e) => handleApiKeyChange(selectedProvider, e.target.value)}
-                        className="flex-1 px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
+                        className="flex-1 px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
                       />
                       <button
                         onClick={() => fetchModels(selectedProvider)}
                         disabled={!currentProvider.apiKey.trim() || currentProvider.isLoading}
-                        className="px-3 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-500 disabled:cursor-not-allowed text-white rounded-md transition-colors whitespace-nowrap text-xs"
+                        className="px-2.5 py-1.5 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-500 disabled:cursor-not-allowed text-white rounded-md transition-colors whitespace-nowrap text-xs"
                       >
                         {currentProvider.isLoading ? 'Loading...' : 'Fetch Models'}
                       </button>
@@ -364,14 +364,14 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
 
                   {/* Model Selection */}
                   {currentProvider.models.length > 0 && (
-                    <div className="space-y-3">
-                      <div className="space-y-1.5">
+                    <div className="space-y-2">
+                      <div className="space-y-1">
                         <label htmlFor="chatModel" className="text-sm font-medium text-white">Chat Model</label>
                         <select
                           id="chatModel"
                           value={currentProvider.selectedChatModel}
                           onChange={(e) => handleChatModelSelect(selectedProvider, e.target.value)}
-                          className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
+                          className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
                         >
                           <option value="" className="bg-gray-800 text-white">Select model for chat...</option>
                           {currentProvider.models.map((model) => (
@@ -388,7 +388,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                           id="screenshotModel"
                           value={currentProvider.selectedScreenshotModel}
                           onChange={(e) => handleScreenshotModelSelect(selectedProvider, e.target.value)}
-                          className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
+                          className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
                         >
                           <option value="" className="bg-gray-800 text-white">Select model for screenshot processing...</option>
                           {currentProvider.models.map((model) => (
@@ -426,11 +426,11 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
         {activeTab === 'audio' && (
           <>
             {/* Audio Settings Header with Scroll Button */}
-            <div className="mb-3 bg-black/50 rounded-xl border border-white/15 shadow-lg backdrop-blur-md">
-              <div className="p-3 border-b border-white/10">
+            <div className="mb-2 bg-black/50 rounded-xl border border-white/15 shadow-lg backdrop-blur-md">
+              <div className="p-2 border-b border-white/10">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-base font-bold text-white mb-1 flex items-center gap-2">
+                    <h2 className="text-sm font-bold text-white mb-0.5 flex items-center gap-1.5">
                       <Mic className="w-4 h-4" />
                       Audio Settings
                     </h2>
@@ -438,11 +438,11 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                   </div>
                   <button
                     onClick={scrollToBottomAudioSettings}
-                    className="flex items-center gap-2 px-3 py-2 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/30 rounded-lg text-purple-200 hover:text-purple-100 transition-all duration-200"
+                    className="flex items-center gap-1.5 px-2 py-1 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/30 rounded-lg text-purple-200 hover:text-purple-100 transition-all duration-200"
                     title="Scroll to bottom"
                   >
                     <ChevronDown className="w-4 h-4" />
-                    <span className="text-sm">Bottom</span>
+                    <span className="text-xs">Bottom</span>
                   </button>
                 </div>
               </div>
@@ -451,20 +451,20 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
             {/* Scrollable Audio Settings Container */}
             <div
               ref={audioSettingsScrollRef}
-              className="max-h-[500px] overflow-y-auto space-y-3 scrollbar-thin scrollbar-thumb-purple-400 scrollbar-track-purple-100/10 hover:scrollbar-thumb-purple-500"
+              className="max-h-[450px] overflow-y-auto space-y-2 scrollbar-thin scrollbar-thumb-purple-400 scrollbar-track-purple-100/10 hover:scrollbar-thumb-purple-500"
             >
               {/* Audio Settings */}
-              <div className="mb-3 bg-black/60 rounded-xl border border-white/20 shadow-xl backdrop-blur-lg">
-                <div className="p-3">
-                  <h2 className="text-sm font-semibold text-white mb-2">Audio Assistant Configuration</h2>
-                  <p className="text-xs text-white/70 mb-2.5">
+              <div className="mb-2 bg-black/60 rounded-xl border border-white/20 shadow-xl backdrop-blur-lg">
+                <div className="p-2">
+                  <h2 className="text-sm font-semibold text-white mb-1">Audio Assistant Configuration</h2>
+                  <p className="text-xs text-white/70 mb-2">
                     Configure audio capture settings for real-time meeting assistance
                   </p>
 
                   {/* Audio Status and Control */}
-                  <div className="mb-3 p-2.5 bg-white/5 rounded-lg border border-white/10">
-                    <div className="flex items-center justify-between mb-2.5">
-                      <div className="flex items-center gap-3">
+                  <div className="mb-2 p-2 bg-white/5 rounded-lg border border-white/10">
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-2">
                         <div className={`w-3 h-3 rounded-full ${isAudioActive ? 'bg-red-500 animate-pulse' : 'bg-gray-400'}`} />
                         <span className="text-white font-medium">
                           Audio Capture: {isAudioActive ? 'Active' : 'Inactive'}
@@ -472,7 +472,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                       </div>
                       <button
                         onClick={toggleAudioCapture}
-                        className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${isAudioActive
+                        className={`px-2.5 py-1.5 rounded-md text-sm font-medium transition-colors ${isAudioActive
                           ? 'bg-red-500 hover:bg-red-600 text-white'
                           : 'bg-green-500 hover:bg-green-600 text-white'
                           }`}
@@ -489,7 +489,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                   </div>
 
                   {/* Audio Configuration */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                     <div>
                       <label htmlFor="sampleRate" className="block text-sm font-medium text-white/90 mb-1">
                         Sample Rate
@@ -499,7 +499,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                         id="sampleRate"
                         value={audioConfig.sampleRate}
                         onChange={(e) => updateAudioConfig({ sampleRate: parseInt(e.target.value) })}
-                        className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
+                        className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
                         placeholder="16000"
                       />
                       <p className="text-xs text-white/50 mt-1">Hz (recommended: 16000)</p>
@@ -514,7 +514,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                         id="channels"
                         value={audioConfig.channels}
                         onChange={(e) => updateAudioConfig({ channels: parseInt(e.target.value) })}
-                        className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
+                        className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
                         placeholder="1"
                         min="1"
                         max="2"
@@ -531,7 +531,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                         id="bitRate"
                         value={audioConfig.bitRate}
                         onChange={(e) => updateAudioConfig({ bitRate: parseInt(e.target.value) })}
-                        className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
+                        className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
                         placeholder="128"
                       />
                       <p className="text-xs text-white/50 mt-1">kbps (recommended: 128)</p>
@@ -545,7 +545,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                         id="format"
                         value={audioConfig.format}
                         onChange={(e) => updateAudioConfig({ format: e.target.value })}
-                        className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
+                        className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
                       >
                         <option value="wav" className="bg-gray-800 text-white">WAV</option>
                         <option value="mp3" className="bg-gray-800 text-white">MP3</option>
@@ -556,9 +556,9 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                   </div>
 
                   {/* Setup Instructions */}
-                  <div className="mt-3 p-2.5 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-                    <h3 className="text-sm font-medium text-blue-300 mb-2">Setup Instructions</h3>
-                    <div className="space-y-2 text-xs text-blue-200/80">
+                  <div className="mt-2 p-2 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                    <h3 className="text-sm font-medium text-blue-300 mb-1.5">Setup Instructions</h3>
+                    <div className="space-y-1.5 text-xs text-blue-200/80">
                       <p>
                         <strong>macOS:</strong> Install BlackHole for system audio capture: <code className="bg-black/30 px-1 rounded">brew install blackhole-2ch</code>
                       </p>
@@ -577,32 +577,32 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
               </div>
 
               {/* Advanced Audio Settings */}
-              <div className="mb-3 bg-black/60 rounded-xl border border-white/20 shadow-xl backdrop-blur-lg">
-                <div className="p-3">
-                  <h2 className="text-base font-semibold text-white mb-2 flex items-center gap-2">
+              <div className="mb-2 bg-black/60 rounded-xl border border-white/20 shadow-xl backdrop-blur-lg">
+                <div className="p-2">
+                  <h2 className="text-sm font-semibold text-white mb-1 flex items-center gap-1.5">
                     <Mic className="w-4 h-4" />
                     Advanced Audio Settings
                   </h2>
-                  <p className="text-sm text-white/70 mb-4">
+                  <p className="text-xs text-white/70 mb-2">
                     Configure transcription providers and advanced audio processing options
                   </p>
 
                   {/* Transcription Provider Selection */}
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <div>
-                      <h3 className="text-sm font-medium text-white/90 mb-2">Transcription Provider</h3>
-                      <p className="text-xs text-white/60 mb-3">Choose which AI service to use for speech-to-text conversion</p>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <h3 className="text-sm font-medium text-white/90 mb-1">Transcription Provider</h3>
+                      <p className="text-xs text-white/60 mb-2">Choose which AI service to use for speech-to-text conversion</p>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                         {Object.entries(providers).map(([key, config]) => (
                           <div
                             key={key}
-                            className={`p-3 border rounded-lg transition-all cursor-pointer ${selectedProvider === key
+                            className={`p-2 border rounded-lg transition-all cursor-pointer ${selectedProvider === key
                               ? 'border-purple-400 bg-purple-500/10'
                               : 'border-white/20 bg-white/5 hover:bg-white/10'
                               }`}
                             onClick={() => setSelectedProvider(key as AIProvider)}
                           >
-                            <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center justify-between mb-1">
                               <span className="text-sm font-medium text-white">{config.name}</span>
                               <div className={`w-2 h-2 rounded-full ${config.apiKey ? 'bg-green-400' : 'bg-red-400'}`} />
                             </div>
@@ -622,12 +622,12 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                     </div>
 
                     {/* Audio Driver Status & Setup */}
-                    <div className="border-t border-white/10 pt-4">
-                      <h3 className="text-sm font-medium text-white/90 mb-2">Audio Driver Status</h3>
-                      <p className="text-xs text-white/60 mb-3">System audio capture configuration for meeting assistance</p>
+                    <div className="border-t border-white/10 pt-3">
+                      <h3 className="text-sm font-medium text-white/90 mb-1">Audio Driver Status</h3>
+                      <p className="text-xs text-white/60 mb-2">System audio capture configuration for meeting assistance</p>
 
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/10">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between p-2 bg-white/5 rounded-lg border border-white/10">
                           <div>
                             <div className="flex items-center gap-2 mb-1">
                               <span className="text-sm text-white">System Audio Capture</span>
@@ -654,15 +654,15 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                                 showToast('Setup Failed', 'Audio driver setup encountered an error', 'error');
                               }
                             }}
-                            className="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white text-xs rounded-md transition-colors"
+                            className="px-2.5 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-xs rounded-md transition-colors"
                           >
                             Setup Driver
                           </button>
                         </div>
 
                         {/* Platform-specific instructions */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                          <div className="p-3 bg-blue-500/5 border border-blue-500/20 rounded-lg">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+                          <div className="p-2 bg-blue-500/5 border border-blue-500/20 rounded-lg">
                             <h4 className="text-blue-300 font-medium mb-1 flex items-center gap-1.5">
                               <Command className="w-3.5 h-3.5" />
                               macOS
@@ -672,7 +672,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                               brew install blackhole-2ch
                             </code>
                           </div>
-                          <div className="p-3 bg-green-500/5 border border-green-500/20 rounded-lg">
+                          <div className="p-2 bg-green-500/5 border border-green-500/20 rounded-lg">
                             <h4 className="text-green-300 font-medium mb-1 flex items-center gap-1.5">
                               <Monitor className="w-3.5 h-3.5" />
                               Windows
@@ -680,7 +680,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                             <p className="text-green-200/70">Enable Stereo Mix or install VB-Audio Virtual Cable</p>
                             <p className="mt-2 text-green-200/50 text-xs">Right-click sound → Recording → Enable Stereo Mix</p>
                           </div>
-                          <div className="p-3 bg-purple-500/5 border border-purple-500/20 rounded-lg">
+                          <div className="p-2 bg-purple-500/5 border border-purple-500/20 rounded-lg">
                             <h4 className="text-purple-300 font-medium mb-1 flex items-center gap-1.5">
                               <Terminal className="w-3.5 h-3.5" />
                               Linux
@@ -695,13 +695,13 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                     </div>
 
                     {/* Audio Quality Presets */}
-                    <div className="border-t border-white/10 pt-4">
-                      <h3 className="text-sm font-medium text-white/90 mb-2">Quality Presets</h3>
-                      <p className="text-xs text-white/60 mb-3">Quick configuration presets for different use cases</p>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="border-t border-white/10 pt-3">
+                      <h3 className="text-sm font-medium text-white/90 mb-1">Quality Presets</h3>
+                      <p className="text-xs text-white/60 mb-2">Quick configuration presets for different use cases</p>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                         <button
                           onClick={() => updateAudioConfig({ sampleRate: 8000, channels: 1, bitRate: 64, format: 'wav' })}
-                          className="p-3 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
+                          className="p-2 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
                         >
                           <div className="text-sm text-white mb-1 flex items-center gap-1.5">
                             <Zap className="w-3.5 h-3.5" />
@@ -712,7 +712,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                         </button>
                         <button
                           onClick={() => updateAudioConfig({ sampleRate: 16000, channels: 1, bitRate: 128, format: 'wav' })}
-                          className="p-3 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
+                          className="p-2 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
                         >
                           <div className="text-sm text-white mb-1 flex items-center gap-1.5">
                             <Scale className="w-3.5 h-3.5" />
@@ -723,7 +723,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
                         </button>
                         <button
                           onClick={() => updateAudioConfig({ sampleRate: 44100, channels: 2, bitRate: 320, format: 'wav' })}
-                          className="p-3 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
+                          className="p-2 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
                         >
                           <div className="text-sm text-white mb-1 flex items-center gap-1.5">
                             <Target className="w-3.5 h-3.5" />
@@ -742,10 +742,10 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
         )}
 
         {/* Save Button */}
-        <div className="flex justify-end">
+        <div className="flex justify-end mt-3 pt-2 border-t border-white/10">
           <button
             onClick={saveSettings}
-            className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors font-medium text-sm"
+            className="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors font-medium text-sm"
           >
             Save Settings
           </button>

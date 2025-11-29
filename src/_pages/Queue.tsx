@@ -326,16 +326,20 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
   }, [])
 
   return (
-    <div ref={contentRef} className="bg-transparent w-full min-h-full overflow-visible">
-      <div className="w-full">
-        <ScreenshotQueue
-          isLoading={false}
-          screenshots={screenshots}
-          onDeleteScreenshot={handleDeleteScreenshot}
-        />
+    <div ref={contentRef} className="bg-transparent inline-block overflow-visible">
+      <div className="inline-block">
+        {/* Screenshot thumbnails - only show if there are screenshots */}
+        {screenshots.length > 0 && (
+          <ScreenshotQueue
+            isLoading={false}
+            screenshots={screenshots}
+            onDeleteScreenshot={handleDeleteScreenshot}
+          />
+        )}
 
-        <div className="w-full">
-          <div className="text-xs text-white/90 backdrop-blur-md bg-black/50 py-1 px-2 flex items-center justify-center gap-2 border-b border-white/10 flex-wrap pointer-events-auto">
+        {/* Main pill navbar */}
+        <div className="inline-block">
+          <div className="text-xs text-white/90 backdrop-blur-md bg-black/70 py-1 px-2 flex items-center gap-1.5 rounded-full border border-white/20 shadow-lg pointer-events-auto">
             {/* Auth status */}
             <AuthStatus />
             {/* Show/Hide */}
@@ -401,33 +405,33 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
           </div>
         </div>
 
-        {/* Solutions Display */}
+        {/* Solutions Display - expands when there's content */}
         {(problemStatementData || solutionData) && (
-          <div className="w-full text-sm text-white bg-black/50 mt-2 border-t border-white/10 backdrop-blur-md pointer-events-auto">
-            <div className="overflow-hidden">
-              <div className="px-2 py-2 space-y-2 w-full min-h-0">
+          <div className="text-sm text-white bg-black/70 mt-1 rounded-lg border border-white/20 backdrop-blur-md pointer-events-auto max-w-md">
+            <div className="overflow-hidden rounded-lg">
+              <div className="px-2 py-2 space-y-2">
                 {!solutionData && problemStatementData && (
                   <>
                     {/* MCQ Auto-Answer Display */}
                     {problemStatementData?.has_question && problemStatementData?.answer && (
-                      <div className="mb-2 p-2 bg-green-500/20 border border-green-500/30 rounded">
-                        <h3 className="text-sm font-semibold text-green-300 mb-2 flex items-center gap-2">
+                      <div className="mb-1.5 p-2 bg-green-500/20 border border-green-500/30 rounded">
+                        <h3 className="text-sm font-semibold text-green-300 mb-1.5 flex items-center gap-1.5">
                           <CheckCircle className="w-4 h-4" />
                           Question Auto-Answered
                         </h3>
                         {problemStatementData?.question_text && (
-                          <div className="mb-2">
-                            <p className="text-xs text-gray-300 mb-1">Question:</p>
+                          <div className="mb-1.5">
+                            <p className="text-xs text-gray-300 mb-0.5">Question:</p>
                             <p className="text-sm text-white">{problemStatementData.question_text}</p>
                           </div>
                         )}
-                        <div className="mb-2">
-                          <p className="text-xs text-gray-300 mb-1">Answer:</p>
+                        <div className="mb-1.5">
+                          <p className="text-xs text-gray-300 mb-0.5">Answer:</p>
                           <p className="text-sm font-medium text-green-200">{problemStatementData.answer}</p>
                         </div>
                         {problemStatementData?.explanation && (
-                          <div className="mb-2">
-                            <p className="text-xs text-gray-300 mb-1">Explanation:</p>
+                          <div className="mb-1.5">
+                            <p className="text-xs text-gray-300 mb-0.5">Explanation:</p>
                             <p className="text-sm text-white">{problemStatementData.explanation}</p>
                           </div>
                         )}
@@ -462,7 +466,7 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
                       content={problemStatementData?.problem_statement}
                       isLoading={!problemStatementData}
                     />
-                    <div className="mt-3 flex">
+                    <div className="mt-2 flex">
                       <p className="text-sm bg-gradient-to-r from-blue-300 via-white to-blue-300 bg-clip-text text-transparent animate-pulse font-medium">
                         Generating solutions...
                       </p>
@@ -475,7 +479,7 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
                       title="Thoughts (Read these aloud)"
                       content={
                         thoughtsData && (
-                          <div className="space-y-3">
+                          <div className="space-y-2">
                             <div className="space-y-1">
                               {thoughtsData.map((thought, index) => (
                                 <div
