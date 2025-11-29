@@ -99,6 +99,21 @@ interface ElectronAPI {
   // Audio driver setup
   setupAudioDriver: () => Promise<any>
   listAudioDevices: () => Promise<any>
+  
+  // MCP Store methods
+  mcpGetRegistry: () => Promise<any[]>
+  mcpRefreshRegistry: () => Promise<any[]>
+  mcpGetInstalled: () => Promise<any[]>
+  mcpGetLastSync: () => Promise<string | null>
+  mcpInstallServer: (server: any, envVars: Record<string, string>) => Promise<any>
+  mcpUninstallServer: (serverId: string) => Promise<boolean>
+  mcpUpdateServer: (serverId: string, version?: string) => Promise<any>
+  mcpStartServer: (serverId: string) => Promise<boolean>
+  mcpStopServer: (serverId: string) => Promise<boolean>
+  mcpToggleServer: (serverId: string, enabled: boolean) => Promise<boolean>
+  mcpUpdateConfig: (serverId: string, updates: any) => Promise<boolean>
+  mcpCheckHealth: (serverId: string) => Promise<any>
+  mcpCheckUpdates: () => Promise<Map<string, string>>
 }
 
 export const PROCESSING_EVENTS = {
@@ -342,7 +357,22 @@ contextBridge.exposeInMainWorld("electronAPI", {
   
   // Audio driver setup
   setupAudioDriver: () => ipcRenderer.invoke("setup-audio-driver"),
-  listAudioDevices: () => ipcRenderer.invoke("list-audio-devices")
+  listAudioDevices: () => ipcRenderer.invoke("list-audio-devices"),
+  
+  // MCP Store methods
+  mcpGetRegistry: () => ipcRenderer.invoke("mcp-get-registry"),
+  mcpRefreshRegistry: () => ipcRenderer.invoke("mcp-refresh-registry"),
+  mcpGetInstalled: () => ipcRenderer.invoke("mcp-get-installed"),
+  mcpGetLastSync: () => ipcRenderer.invoke("mcp-get-last-sync"),
+  mcpInstallServer: (server: any, envVars: Record<string, string>) => ipcRenderer.invoke("mcp-install-server", server, envVars),
+  mcpUninstallServer: (serverId: string) => ipcRenderer.invoke("mcp-uninstall-server", serverId),
+  mcpUpdateServer: (serverId: string, version?: string) => ipcRenderer.invoke("mcp-update-server", serverId, version),
+  mcpStartServer: (serverId: string) => ipcRenderer.invoke("mcp-start-server", serverId),
+  mcpStopServer: (serverId: string) => ipcRenderer.invoke("mcp-stop-server", serverId),
+  mcpToggleServer: (serverId: string, enabled: boolean) => ipcRenderer.invoke("mcp-toggle-server", serverId, enabled),
+  mcpUpdateConfig: (serverId: string, updates: any) => ipcRenderer.invoke("mcp-update-config", serverId, updates),
+  mcpCheckHealth: (serverId: string) => ipcRenderer.invoke("mcp-check-health", serverId),
+  mcpCheckUpdates: () => ipcRenderer.invoke("mcp-check-updates")
 } as ElectronAPI)
 
 // Auth API exposure

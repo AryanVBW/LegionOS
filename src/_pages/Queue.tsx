@@ -89,11 +89,12 @@ interface QueueProps {
   onToggleChat: () => void
   onNavigateToSettings: () => void
   onNavigateToAudio: () => void
+  onNavigateToMCPStore?: () => void
   showChat: boolean
   view: string
 }
 
-const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNavigateToAudio, showChat, view }) => {
+const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNavigateToAudio, onNavigateToMCPStore, showChat, view }) => {
   const { showToast } = useToast()
   const queryClient = useQueryClient()
 
@@ -396,6 +397,7 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
             onToggleChat={onToggleChat}
             onNavigateToSettings={onNavigateToSettings}
             onNavigateToAudio={onNavigateToAudio}
+            onNavigateToMCPStore={onNavigateToMCPStore}
             showChat={showChat}
             view={view}
           />

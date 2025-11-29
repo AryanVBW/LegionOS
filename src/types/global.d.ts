@@ -122,6 +122,21 @@ interface Window {
     // Audio driver setup
     setupAudioDriver: () => Promise<any>
     listAudioDevices: () => Promise<any>
+    
+    // MCP Store methods
+    mcpGetRegistry: () => Promise<any[]>
+    mcpRefreshRegistry: () => Promise<any[]>
+    mcpGetInstalled: () => Promise<any[]>
+    mcpGetLastSync: () => Promise<string | null>
+    mcpInstallServer: (server: any, envVars: Record<string, string>) => Promise<any>
+    mcpUninstallServer: (serverId: string) => Promise<boolean>
+    mcpUpdateServer: (serverId: string, version?: string) => Promise<any>
+    mcpStartServer: (serverId: string) => Promise<boolean>
+    mcpStopServer: (serverId: string) => Promise<boolean>
+    mcpToggleServer: (serverId: string, enabled: boolean) => Promise<boolean>
+    mcpUpdateConfig: (serverId: string, updates: any) => Promise<boolean>
+    mcpCheckHealth: (serverId: string) => Promise<any>
+    mcpCheckUpdates: () => Promise<Record<string, string>>
   }
   authAPI: {
     requestPair: (deviceLabel?: string) => Promise<{ success: boolean; id?: string; code?: string; expires_at?: string; error?: string }>

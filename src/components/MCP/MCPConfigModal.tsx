@@ -1,0 +1,240 @@
+import React, { useState } from "react";
+import { X, Save, Eye, EyeOff, RotateCcw, Play, Square, AlertTriangle } from "lucide-react";
+import { MCPInstalledServer, MCPRegistryServer, MCPServerSettings, MCPTransportConfig } from "../../types/mcp";
+
+interface MCPConfigModalProps {
+  server: MCPInstalledServer;
+  registryServer?: MCPRegistryServer;
+  onClose: () => void;
+  onSave: (updates: Partial<Pick<MCPInstalledServer, 'enabled' | 'envVars' | 'settings' | 'transport'>>) => Promise<void>;
+}
+
+const MCPConfigModal: React.FC<MCPConfigModalProps> = ({ server, registryServer, onClose, onSave }) => {
+  const [envVars, setEnvVars] = useState<Record<string, string>>({ ...server.envVars });
+  const [settings, setSettings] = useState<MCPServerSettings>({ ...server.settings });
+  const [transport, setTransport] = useState<MCPTransportConfig>({ ...server.transport });
+  const [enabled, setEnabled] = useState(server.enabled);
+  const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  const [isSaving, setIsSaving] = useState(false);
+
+  const requiredEnvVars = registryServer?.requiredEnvVars || [];
+  const optionalEnvVars = registryServer?.optionalEnvVars || [];
+  const allEnvVars = [...requiredEnvVars, ...optionalEnvVars];
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      await onSave({ enabled, envVars, settings, transport });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const toggleSecret = (name: string) => {
+    setShowSecrets(prev => ({ ...prev, [name]: !prev[name] }));
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose}>
+      <div className="bg-black/95 border border-white/20 rounded-xl shadow-2xl w-[500px] max-h-[80vh] overflow-hidden" onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+          <h2 className="text-lg font-semibold text-white">Configure {server.name}</h2>
+          <button onClick={onClose} className="p-1.5 hover:bg-white/10 rounded-md transition-colors">
+            <X className="w-4 h-4 text-white/70" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
+          {/* Enable/Disable */}
+          <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/10">
+            <div>
+              <h3 className="text-sm font-medium text-white">Server Enabled</h3>
+              <p className="text-xs text-white/50">Enable or disable this MCP server</p>
+            </div>
+            <button
+              onClick={() => setEnabled(!enabled)}
+              className={`relative w-12 h-6 rounded-full transition-colors ${enabled ? 'bg-green-500' : 'bg-gray-600'}`}
+            >
+              <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${enabled ? 'left-7' : 'left-1'}`} />
+            </button>
+          </div>
+
+          {/* Environment Variables */}
+          {allEnvVars.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-white mb-2">Environment Variables</h3>
+              <div className="space-y-2">
+                {allEnvVars.map(envDef => {
+                  const isRequired = requiredEnvVars.some(e => e.name === envDef.name);
+                  const isSecret = envDef.isSecret;
+                  const value = envVars[envDef.name] || '';
+                  const showValue = showSecrets[envDef.name];
+
+                  return (
+                    <div key={envDef.name} className="p-3 bg-white/5 rounded-lg border border-white/10">
+                      <div className="flex items-center gap-2 mb-1">
+                        <code className="text-xs text-purple-300">{envDef.name}</code>
+                        {isRequired && <span className="px-1.5 py-0.5 bg-red-500/20 text-red-300 text-[10px] rounded">Required</span>}
+                        {isSecret && <span className="px-1.5 py-0.5 bg-yellow-500/20 text-yellow-300 text-[10px] rounded">Secret</span>}
+                      </div>
+                      <p className="text-xs text-white/50 mb-2">{envDef.description}</p>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type={isSecret && !showValue ? 'password' : 'text'}
+                          value={value}
+                          onChange={(e) => setEnvVars(prev => ({ ...prev, [envDef.name]: e.target.value }))}
+                          placeholder={envDef.example || envDef.defaultValue || `Enter ${envDef.name}`}
+                          className="flex-1 px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                        />
+                        {isSecret && (
+                          <button onClick={() => toggleSecret(envDef.name)} className="p-1.5 hover:bg-white/10 rounded-md">
+                            {showValue ? <EyeOff className="w-4 h-4 text-white/50" /> : <Eye className="w-4 h-4 text-white/50" />}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Runtime Settings */}
+          <div>
+            <h3 className="text-sm font-medium text-white mb-2">Runtime Settings</h3>
+            <div className="space-y-3">
+              <label className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/10">
+                <div>
+                  <span className="text-sm text-white">Auto-start on launch</span>
+                  <p className="text-xs text-white/50">Start this server when the app opens</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.autoStart}
+                  onChange={(e) => setSettings(prev => ({ ...prev, autoStart: e.target.checked }))}
+                  className="w-4 h-4 rounded border-white/30 bg-white/10 text-purple-500"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/10">
+                <div>
+                  <span className="text-sm text-white">Restart on crash</span>
+                  <p className="text-xs text-white/50">Automatically restart if the server crashes</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.restartOnCrash}
+                  onChange={(e) => setSettings(prev => ({ ...prev, restartOnCrash: e.target.checked }))}
+                  className="w-4 h-4 rounded border-white/30 bg-white/10 text-purple-500"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/10">
+                <div>
+                  <span className="text-sm text-white">Verbose logging</span>
+                  <p className="text-xs text-white/50">Enable detailed debug logs</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.verboseLogging}
+                  onChange={(e) => setSettings(prev => ({ ...prev, verboseLogging: e.target.checked }))}
+                  className="w-4 h-4 rounded border-white/30 bg-white/10 text-purple-500"
+                />
+              </label>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="p-3 bg-white/5 rounded-lg border border-white/10">
+                  <label className="text-xs text-white/70 mb-1 block">Connection Timeout (ms)</label>
+                  <input
+                    type="number"
+                    value={settings.connectionTimeout}
+                    onChange={(e) => setSettings(prev => ({ ...prev, connectionTimeout: parseInt(e.target.value) || 30000 }))}
+                    className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-xs"
+                  />
+                </div>
+                <div className="p-3 bg-white/5 rounded-lg border border-white/10">
+                  <label className="text-xs text-white/70 mb-1 block">Request Timeout (ms)</label>
+                  <input
+                    type="number"
+                    value={settings.requestTimeout}
+                    onChange={(e) => setSettings(prev => ({ ...prev, requestTimeout: parseInt(e.target.value) || 60000 }))}
+                    className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Transport Settings */}
+          <div>
+            <h3 className="text-sm font-medium text-white mb-2">Transport Configuration</h3>
+            <div className="space-y-2">
+              <div className="p-3 bg-white/5 rounded-lg border border-white/10">
+                <label className="text-xs text-white/70 mb-1 block">Command</label>
+                <input
+                  type="text"
+                  value={transport.command || ''}
+                  onChange={(e) => setTransport(prev => ({ ...prev, command: e.target.value }))}
+                  placeholder="npx"
+                  className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-xs font-mono"
+                />
+              </div>
+              <div className="p-3 bg-white/5 rounded-lg border border-white/10">
+                <label className="text-xs text-white/70 mb-1 block">Arguments (comma-separated)</label>
+                <input
+                  type="text"
+                  value={transport.args?.join(', ') || ''}
+                  onChange={(e) => setTransport(prev => ({ ...prev, args: e.target.value.split(',').map(s => s.trim()).filter(Boolean) }))}
+                  placeholder="-y, @modelcontextprotocol/server-filesystem"
+                  className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-xs font-mono"
+                />
+              </div>
+              <div className="p-3 bg-white/5 rounded-lg border border-white/10">
+                <label className="text-xs text-white/70 mb-1 block">Working Directory</label>
+                <input
+                  type="text"
+                  value={transport.cwd || ''}
+                  onChange={(e) => setTransport(prev => ({ ...prev, cwd: e.target.value }))}
+                  placeholder="/path/to/directory"
+                  className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-xs font-mono"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Validation Warning */}
+          {requiredEnvVars.some(e => !envVars[e.name]) && (
+            <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-yellow-400 mt-0.5" />
+              <div>
+                <p className="text-sm text-yellow-300">Missing required configuration</p>
+                <p className="text-xs text-yellow-200/70">
+                  Please fill in all required environment variables before enabling this server.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-white/10">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-white/70 hover:text-white transition-colors">
+            Cancel
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={isSaving}
+            className="flex items-center gap-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 disabled:bg-purple-500/50 text-white text-sm rounded-md transition-colors"
+          >
+            <Save className="w-4 h-4" />
+            {isSaving ? 'Saving...' : 'Save Configuration'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MCPConfigModal;
