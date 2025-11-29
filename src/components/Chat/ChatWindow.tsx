@@ -122,20 +122,20 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose }) => {
       </div>
 
       {/* Input */}
-      <div className="flex gap-1.5 p-2 border-t border-white/10">
-        <Input
+      <div className="flex gap-1.5 p-2 border-t border-white/10 bg-black/40">
+        <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyPress={handleKeyPress}
           placeholder="Type a message..."
           disabled={isLoading}
-          className="flex-1 bg-white/8 border-white/15 text-white placeholder:text-white/30"
+          className="flex-1 h-7 px-2.5 py-1 text-[11px] rounded-md bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 focus:bg-white/10 hover:bg-white/8 hover:border-white/20 transition-all duration-200 disabled:opacity-50"
         />
         <Button
           onClick={handleSend}
           disabled={isLoading || !input.trim()}
           size="icon-sm"
-          className="bg-blue-500 hover:bg-blue-600 text-white"
+          className="bg-blue-500 hover:bg-blue-600 text-white h-7 w-7"
         >
           <Send className="w-3.5 h-3.5" />
         </Button>

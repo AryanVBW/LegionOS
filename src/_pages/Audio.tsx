@@ -434,254 +434,183 @@ export function Audio({ onNavigateToSettings }: AudioProps = {}) {
 
       {/* Current Question & Answer */}
       {currentSuggestion && (
-        <Card className="bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 shadow-xl">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-blue-900">
-              <MessageSquare className="w-5 h-5" />
-              Question Detected
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="p-2.5 bg-white/80 rounded-lg border border-blue-200">
-              <h4 className="font-semibold text-blue-800 mb-2">Question:</h4>
-              <p className="text-gray-800">{currentSuggestion.question}</p>
-            </div>
+        <div className="mx-3 my-2 p-2.5 bg-white/5 rounded-lg border border-white/10">
+          <div className="flex items-center gap-1.5 mb-2">
+            <MessageSquare className="w-3.5 h-3.5 text-blue-400" />
+            <span className="text-[11px] font-semibold text-white/90">Question Detected</span>
+          </div>
+          
+          <div className="p-2 bg-blue-500/10 rounded-md border border-blue-500/20 mb-2">
+            <p className="text-[10px] text-blue-300 font-medium mb-1">Question:</p>
+            <p className="text-[11px] text-white/80">{currentSuggestion.question}</p>
+          </div>
 
-            <div className="p-3 bg-green-50/80 rounded-lg border border-green-200">
-              <div className="flex justify-between items-start mb-2.5">
-                <h4 className="font-semibold text-green-800 flex items-center gap-2">
-                  <Lightbulb className="w-4 h-4" />
-                  Suggested Answer:
-                </h4>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      console.log('Play button clicked');
-                      speakResponse(currentSuggestion.suggestedAnswer);
-                    }}
-                    disabled={isPlayingResponse}
-                    className="bg-purple-100 hover:bg-purple-200 text-purple-700 border-purple-300"
-                    style={{ pointerEvents: 'auto' }}
-                  >
-                    {isPlayingResponse ? <Volume2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={(e) => copyToClipboard(currentSuggestion.suggestedAnswer, e)}
-                    className="bg-blue-100 hover:bg-blue-200 text-blue-700 border-blue-300"
-                    style={{ pointerEvents: 'auto' }}
-                  >
-                    <Copy className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-              <div className="prose prose-sm text-gray-800">
-                {currentSuggestion.suggestedAnswer}
+          <div className="p-2 bg-green-500/10 rounded-md border border-green-500/20">
+            <div className="flex justify-between items-start mb-1.5">
+              <p className="text-[10px] text-green-300 font-medium flex items-center gap-1">
+                <Lightbulb className="w-3 h-3" /> Answer:
+              </p>
+              <div className="flex gap-1">
+                <Button
+                  size="sm"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    speakResponse(currentSuggestion.suggestedAnswer);
+                  }}
+                  disabled={isPlayingResponse}
+                  className="h-5 px-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-400/30 text-[9px]"
+                >
+                  {isPlayingResponse ? <Volume2 className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={(e) => copyToClipboard(currentSuggestion.suggestedAnswer, e)}
+                  className="h-5 px-1.5 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-400/30 text-[9px]"
+                >
+                  <Copy className="w-3 h-3" />
+                </Button>
               </div>
             </div>
-          </CardContent>
-        </Card>
+            <p className="text-[11px] text-white/80 leading-relaxed">
+              {currentSuggestion.suggestedAnswer}
+            </p>
+          </div>
+        </div>
       )}
 
-      {/* Live Transcript & Conversation */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
-
-        {/* Real-time Transcript */}
-        <Card className="flex flex-col bg-white/70 backdrop-blur-md border-white/30 shadow-xl">
-          <CardHeader className="pb-2">
-            <div className="flex justify-between items-center">
-              <CardTitle className="flex items-center gap-2 text-gray-900">
-                <Mic className="w-5 h-5 text-green-600" />
-                Live Transcript
-              </CardTitle>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    console.log('Toggle transcript view clicked');
-                    setShowFullTranscript(!showFullTranscript);
-                  }}
-                  className="text-gray-600"
-                  style={{ pointerEvents: 'auto' }}
-                >
-                  {showFullTranscript ? 'Summary' : 'Full'}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    console.log('Clear transcript clicked');
-                    clearTranscript();
-                  }}
-                  className="text-red-600 border-red-300 hover:bg-red-50"
-                  style={{ pointerEvents: 'auto' }}
-                >
-                  Clear
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    scrollToBottom(transcriptScrollRef);
-                  }}
-                  className="text-blue-600 border-blue-300 hover:bg-blue-50"
-                  style={{ pointerEvents: 'auto' }}
-                  title="Scroll to bottom"
-                >
-                  <ChevronDown className="w-4 h-4" />
-                </Button>
-              </div>
+      {/* Scrollable Content Area */}
+      <div className="flex-1 overflow-y-auto scrollbar-thin">
+        {/* Live Transcript */}
+        <div className="mx-3 my-2 p-2.5 bg-white/5 rounded-lg border border-white/10">
+          <div className="flex justify-between items-center mb-2">
+            <div className="flex items-center gap-1.5">
+              <Mic className="w-3.5 h-3.5 text-green-400" />
+              <span className="text-[11px] font-semibold text-white/90">Live Transcript</span>
             </div>
-          </CardHeader>
+            <div className="flex gap-1">
+              <Button
+                size="sm"
+                onClick={(e) => { e.preventDefault(); setShowFullTranscript(!showFullTranscript); }}
+                className="h-5 px-1.5 bg-white/5 hover:bg-white/10 text-white/60 border border-white/10 text-[9px]"
+              >
+                {showFullTranscript ? 'Summary' : 'Full'}
+              </Button>
+              <Button
+                size="sm"
+                onClick={(e) => { e.preventDefault(); clearTranscript(); }}
+                className="h-5 px-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-400/20 text-[9px]"
+              >
+                Clear
+              </Button>
+            </div>
+          </div>
 
-          <CardContent className="flex-1 flex flex-col">
-            <div
-              ref={transcriptScrollRef}
-              className="flex-1 min-h-[200px] max-h-[450px] overflow-y-auto p-3 bg-gray-50/80 rounded-lg border scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 hover:scrollbar-thumb-gray-500"
-            >
-              {showFullTranscript ? (
-                currentTranscript ? (
-                  <p className="text-sm whitespace-pre-wrap text-gray-800 leading-relaxed">{currentTranscript}</p>
-                ) : (
-                  <p className="text-gray-500 text-sm italic text-center py-8">No transcript available. Start listening to begin.</p>
-                )
+          <div
+            ref={transcriptScrollRef}
+            className="max-h-[120px] overflow-y-auto p-2 bg-black/30 rounded-md scrollbar-thin"
+          >
+            {showFullTranscript ? (
+              currentTranscript ? (
+                <p className="text-[11px] whitespace-pre-wrap text-white/70 leading-relaxed">{currentTranscript}</p>
               ) : (
-                <div className="space-y-2.5">
-                  {recentTranscriptions.length > 0 ? (
-                    recentTranscriptions.slice(-5).map((trans, index) => (
-                      <div key={index} className="flex items-start gap-2.5 p-2.5 bg-white/60 rounded-lg">
-                        <div className={`w-2 h-2 rounded-full mt-2 ${trans.speaker === 'system' ? 'bg-blue-500' : 'bg-green-500'
-                          }`} />
-                        <div className="flex-1">
-                          <div className="flex justify-between items-start mb-1">
-                            <span className={`text-xs font-medium ${trans.speaker === 'system' ? 'text-blue-700' : 'text-green-700'
-                              }`}>
-                              {trans.speaker === 'system' ? (
-                                <span className="flex items-center gap-1">
-                                  <Users className="w-3 h-3" />
-                                  Interviewer
-                                </span>
-                              ) : (
-                                <span className="flex items-center gap-1">
-                                  <Mic className="w-3 h-3" />
-                                  You
-                                </span>
-                              )}
-                            </span>
-                            <span className="text-xs text-gray-500">{formatTimestamp(trans.timestamp)}</span>
-                          </div>
-                          <p className="text-sm text-gray-800">{trans.text}</p>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-gray-500 text-sm italic text-center py-8">No recent conversations. Start listening to see real-time transcriptions.</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Conversation History */}
-        <Card className="flex flex-col bg-white/70 backdrop-blur-md border-white/30 shadow-xl">
-          <CardHeader className="pb-2">
-            <div className="flex justify-between items-center">
-              <CardTitle className="flex items-center gap-2 text-gray-900">
-                <MessageSquare className="w-5 h-5 text-indigo-600" />
-                Q&A History ({conversationHistory.length})
-              </CardTitle>
-              {conversationHistory.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    scrollToBottom(historyScrollRef);
-                  }}
-                  className="text-purple-600 border-purple-300 hover:bg-purple-50"
-                  style={{ pointerEvents: 'auto' }}
-                  title="Scroll to latest"
-                >
-                  <ChevronDown className="w-4 h-4" />
-                </Button>
-              )}
-            </div>
-          </CardHeader>
-
-          <CardContent className="flex-1">
-            <div
-              ref={historyScrollRef}
-              className="max-h-[450px] overflow-y-auto space-y-3 scrollbar-thin scrollbar-thumb-blue-400 scrollbar-track-blue-100 hover:scrollbar-thumb-blue-500"
-            >
-              {conversationHistory.length > 0 ? (
-                conversationHistory.slice(-10).reverse().map((conversation) => (
-                  <div key={conversation.id} className="p-3 border border-gray-200 bg-white/60 rounded-lg shadow-sm space-y-2.5">
-                    <div className="flex justify-between items-center text-xs text-gray-600">
-                      <span>{formatTimestamp(conversation.timestamp)}</span>
-                      <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-full">
-                        {(conversation.confidence * 100).toFixed(0)}% confidence
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div>
-                        <span className="text-xs font-semibold text-blue-700 flex items-center gap-1">
-                          <HelpCircle className="w-3 h-3" />
-                          Question:
-                        </span>
-                        <p className="text-sm mt-0.5 p-2 bg-blue-50 rounded border-l-4 border-blue-300 text-gray-800">
-                          {conversation.question}
-                        </p>
-                      </div>
-
-                      <div>
-                        <span className="text-xs font-semibold text-green-700 flex items-center gap-1">
-                          <Lightbulb className="w-3 h-3" />
-                          AI Answer:
-                        </span>
-                        <p className="text-sm mt-0.5 p-2 bg-green-50 rounded border-l-4 border-green-300 text-gray-800">
-                          {conversation.suggestedAnswer}
-                        </p>
-                      </div>
-
-                      {conversation.userResponse && (
-                        <div>
-                          <span className="text-xs font-semibold text-purple-700 flex items-center gap-1">
-                            <Mic className="w-3 h-3" />
-                            Your Response:
+                <p className="text-white/40 text-[10px] italic text-center py-4">No transcript. Start listening to begin.</p>
+              )
+            ) : (
+              <div className="space-y-1.5">
+                {recentTranscriptions.length > 0 ? (
+                  recentTranscriptions.slice(-5).map((trans, index) => (
+                    <div key={index} className="flex items-start gap-2 p-1.5 bg-white/5 rounded">
+                      <div className={`w-1.5 h-1.5 rounded-full mt-1.5 ${trans.speaker === 'system' ? 'bg-blue-400' : 'bg-green-400'}`} />
+                      <div className="flex-1">
+                        <div className="flex justify-between items-start">
+                          <span className={`text-[9px] font-medium ${trans.speaker === 'system' ? 'text-blue-300' : 'text-green-300'}`}>
+                            {trans.speaker === 'system' ? (
+                              <span className="flex items-center gap-0.5"><Users className="w-2.5 h-2.5" /> Interviewer</span>
+                            ) : (
+                              <span className="flex items-center gap-0.5"><Mic className="w-2.5 h-2.5" /> You</span>
+                            )}
                           </span>
-                          <p className="text-sm mt-0.5 p-2 bg-purple-50 rounded border-l-4 border-purple-300 text-gray-800">
-                            {conversation.userResponse}
-                          </p>
+                          <span className="text-[9px] text-white/40">{formatTimestamp(trans.timestamp)}</span>
                         </div>
-                      )}
+                        <p className="text-[10px] text-white/70">{trans.text}</p>
+                      </div>
                     </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-10 text-gray-500">
-                  <MessageSquare className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                  <p className="text-sm">No Q&A history yet</p>
-                  <p className="text-xs mt-1">Questions detected during conversations will appear here</p>
-                </div>
-              )}
+                  ))
+                ) : (
+                  <p className="text-white/40 text-[10px] italic text-center py-4">No recent conversations.</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Q&A History */}
+        <div className="mx-3 mb-2 p-2.5 bg-white/5 rounded-lg border border-white/10">
+          <div className="flex justify-between items-center mb-2">
+            <div className="flex items-center gap-1.5">
+              <MessageSquare className="w-3.5 h-3.5 text-purple-400" />
+              <span className="text-[11px] font-semibold text-white/90">Q&A History ({conversationHistory.length})</span>
             </div>
-          </CardContent>
-        </Card>
+            {conversationHistory.length > 0 && (
+              <Button
+                size="sm"
+                onClick={(e) => { e.preventDefault(); scrollToBottom(historyScrollRef); }}
+                className="h-5 px-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-400/20 text-[9px]"
+              >
+                <ChevronDown className="w-3 h-3" />
+              </Button>
+            )}
+          </div>
+
+          <div
+            ref={historyScrollRef}
+            className="max-h-[150px] overflow-y-auto space-y-2 scrollbar-thin"
+          >
+            {conversationHistory.length > 0 ? (
+              conversationHistory.slice(-5).reverse().map((conversation) => (
+                <div key={conversation.id} className="p-2 bg-black/30 rounded-md space-y-1.5">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[9px] text-white/40">{formatTimestamp(conversation.timestamp)}</span>
+                    <span className="px-1.5 py-0.5 bg-blue-500/20 text-blue-300 rounded text-[9px]">
+                      {(conversation.confidence * 100).toFixed(0)}%
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="p-1.5 bg-blue-500/10 rounded border-l-2 border-blue-400">
+                      <span className="text-[9px] text-blue-300 font-medium flex items-center gap-0.5 mb-0.5">
+                        <HelpCircle className="w-2.5 h-2.5" /> Question
+                      </span>
+                      <p className="text-[10px] text-white/70">{conversation.question}</p>
+                    </div>
+
+                    <div className="p-1.5 bg-green-500/10 rounded border-l-2 border-green-400">
+                      <span className="text-[9px] text-green-300 font-medium flex items-center gap-0.5 mb-0.5">
+                        <Lightbulb className="w-2.5 h-2.5" /> Answer
+                      </span>
+                      <p className="text-[10px] text-white/70">{conversation.suggestedAnswer}</p>
+                    </div>
+
+                    {conversation.userResponse && (
+                      <div className="p-1.5 bg-purple-500/10 rounded border-l-2 border-purple-400">
+                        <span className="text-[9px] text-purple-300 font-medium flex items-center gap-0.5 mb-0.5">
+                          <Mic className="w-2.5 h-2.5" /> Your Response
+                        </span>
+                        <p className="text-[10px] text-white/70">{conversation.userResponse}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-6">
+                <MessageSquare className="w-8 h-8 mx-auto mb-2 text-white/20" />
+                <p className="text-[10px] text-white/40">No Q&A history yet</p>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
