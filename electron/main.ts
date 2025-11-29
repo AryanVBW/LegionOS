@@ -397,7 +397,11 @@ async function initializeApp() {
   const appState = AppState.getInstance()
 
   // Create main window
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    // Initialize MCP Manager to refresh registry cache
+    const { initializeMCPManager } = await import('./MCPManager')
+    initializeMCPManager()
+    
     appState.createWindow()
     initializeIpcHandlers(appState)
     initAutoUpdater()

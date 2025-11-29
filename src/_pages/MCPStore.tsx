@@ -233,7 +233,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
   }
 
   return (
-    <div ref={contentRef} className="bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-[600px] max-h-[80vh] overflow-hidden flex flex-col">
+    <div ref={contentRef} className="bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-[680px] h-[85vh] min-h-[600px] overflow-hidden flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-gradient-to-r from-purple-500/10 to-blue-500/10">
         <div className="flex items-center gap-3">
@@ -243,9 +243,9 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
           <div>
             <h1 className="text-lg font-bold text-white flex items-center gap-2">
               <Package className="w-5 h-5 text-purple-400" />
-              MCP Store
+              PowerHub Store
             </h1>
-            <p className="text-xs text-white/50">Model Context Protocol Marketplace</p>
+            <p className="text-xs text-white/50"> Marketplace</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -291,7 +291,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
             <input
               type="text"
-              placeholder="Search MCP servers..."
+              placeholder="Search PowerHub servers..."
               value={filters.search}
               onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
               className="w-full pl-9 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
@@ -308,7 +308,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
       </div>
 
       {/* Server List */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent hover:scrollbar-thumb-white/30" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.2) transparent' }}>
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
             <RefreshCw className="w-6 h-6 text-purple-400 animate-spin" />
@@ -319,21 +319,62 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
             <p className="text-white/50">No servers found</p>
           </div>
         ) : (
-          <div className={viewMode === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-2'}>
-            {filteredServers.map(server => (
-              <MCPServerCard
-                key={server.id}
-                server={server}
-                installed={getInstalledServer(server.id)}
-                viewMode={viewMode}
-                onClick={() => setSelectedServerId(server.id)}
-                onInstall={() => handleInstall(server)}
-                onConfigure={() => {
-                  const inst = getInstalledServer(server.id);
-                  if (inst) setConfigServerId(inst.id);
-                }}
-              />
-            ))}
+          <div className="space-y-4">
+            {/* Featured/Top MCPs Section - Show only when browsing without search */}
+            {activeTab === 'browse' && !filters.search && !filters.showFeatured && (
+              <div className="mb-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Zap className="w-4 h-4 text-yellow-400" />
+                  <h2 className="text-sm font-semibold text-white">Top Test MCPs</h2>
+                  <span className="text-xs text-white/40">Popular integrations to get started</span>
+                </div>
+                <div className="grid grid-cols-5 gap-2">
+                  {registryServers
+                    .filter(s => s.isFeatured)
+                    .slice(0, 5)
+                    .map(server => (
+                      <button
+                        key={server.id}
+                        onClick={() => setSelectedServerId(server.id)}
+                        className="flex flex-col items-center gap-1.5 p-2.5 bg-gradient-to-br from-purple-500/10 to-blue-500/10 hover:from-purple-500/20 hover:to-blue-500/20 border border-white/10 hover:border-purple-500/30 rounded-lg transition-all group"
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+                          {server.id === 'mcp-server-github' && <img src="/demo-server-list/github/icon.svg" alt="GitHub" className="w-5 h-5" />}
+                          {server.id === 'mcp-server-supabase' && <img src="/demo-server-list/supabase/icon.svg" alt="Supabase" className="w-5 h-5" />}
+                          {server.id === 'mcp-server-notion' && <img src="/demo-server-list/notion/icon.svg" alt="Notion" className="w-5 h-5" />}
+                          {server.id === 'mcp-server-figma' && <img src="/demo-server-list/figma/icon.svg" alt="Figma" className="w-5 h-5" />}
+                          {server.id === 'mcp-server-browser' && <span className="text-lg">🌐</span>}
+                          {!['mcp-server-github', 'mcp-server-supabase', 'mcp-server-notion', 'mcp-server-figma', 'mcp-server-browser'].includes(server.id) && (
+                            <span className="text-lg">📦</span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-white/70 group-hover:text-white truncate w-full text-center">{server.name}</span>
+                        {getInstalledServer(server.id) && (
+                          <div className="w-1.5 h-1.5 rounded-full bg-green-400 absolute top-1 right-1" />
+                        )}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* All Servers Grid/List */}
+            <div className={viewMode === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-2'}>
+              {filteredServers.map(server => (
+                <MCPServerCard
+                  key={server.id}
+                  server={server}
+                  installed={getInstalledServer(server.id)}
+                  viewMode={viewMode}
+                  onClick={() => setSelectedServerId(server.id)}
+                  onInstall={() => handleInstall(server)}
+                  onConfigure={() => {
+                    const inst = getInstalledServer(server.id);
+                    if (inst) setConfigServerId(inst.id);
+                  }}
+                />
+              ))}
+            </div>
           </div>
         )}
       </div>

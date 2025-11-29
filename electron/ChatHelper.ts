@@ -4,6 +4,7 @@ import { ipcMain } from 'electron';
 import path from 'path';
 import { AIService, AISettings, AIProvider } from '../src/lib/aiService';
 import { store } from './store';
+import { getInstalledServers } from './MCPManager';
 
 // Control logging to prevent duplicate messages
 // Only log in the main process, not in the renderer process
@@ -12,6 +13,67 @@ const LOG_ENABLED = process.type === 'browser';
 interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
+}
+
+// MCP Tool keyword mappings - AI will auto-detect and use these
+const MCP_KEYWORD_MAPPINGS: Record<string, string[]> = {
+  'figma': ['figma', 'design', 'ui design', 'mockup', 'prototype', 'wireframe', 'design file', 'component library'],
+  'github': ['github', 'git', 'repository', 'repo', 'pull request', 'pr', 'issue', 'commit', 'branch', 'merge'],
+  'supabase': ['supabase', 'database', 'postgresql', 'postgres', 'auth', 'storage', 'edge function'],
+  'notion': ['notion', 'notes', 'docs', 'documentation', 'wiki', 'workspace', 'page', 'database'],
+  'browser': ['browser', 'web page', 'website', 'scrape', 'automate', 'click', 'navigate', 'screenshot'],
+  'chrome-devtools': ['devtools', 'chrome', 'debug', 'performance', 'network', 'console', 'inspect'],
+  'filesystem': ['file', 'folder', 'directory', 'read file', 'write file', 'create file', 'delete file'],
+  'slack': ['slack', 'message', 'channel', 'workspace'],
+  'linear': ['linear', 'issue', 'task', 'project', 'sprint', 'backlog'],
+  'stripe': ['stripe', 'payment', 'subscription', 'invoice', 'customer', 'billing'],
+};
+
+// Detect which MCP tools might be relevant based on user message
+function detectRelevantMCPs(message: string): string[] {
+  const lowerMessage = message.toLowerCase();
+  const relevantMCPs: string[] = [];
+  
+  for (const [mcpName, keywords] of Object.entries(MCP_KEYWORD_MAPPINGS)) {
+    if (keywords.some(keyword => lowerMessage.includes(keyword))) {
+      relevantMCPs.push(mcpName);
+    }
+  }
+  
+  return relevantMCPs;
+}
+
+// Get available MCP tools info for system prompt
+async function getAvailableMCPToolsInfo(): Promise<string> {
+  try {
+    const installedServers = getInstalledServers();
+    const enabledServers = installedServers.filter(s => s.enabled);
+    
+    if (enabledServers.length === 0) {
+      return '';
+    }
+    
+    let toolsInfo = '\n\n## Available MCP Tools\nYou have access to the following MCP (Model Context Protocol) tools. Use them automatically when the user\'s request relates to these services:\n\n';
+    
+    for (const server of enabledServers) {
+      const status = server.status === 'running' ? '🟢 Active' : '⚪ Available';
+      toolsInfo += `### ${server.name} (${status})\n`;
+      toolsInfo += `ID: ${server.registryId}\n`;
+      
+      // Add tool descriptions if available
+      if (server.transport?.type) {
+        toolsInfo += `Transport: ${server.transport.type}\n`;
+      }
+      toolsInfo += '\n';
+    }
+    
+    toolsInfo += `\n**Important**: When the user mentions any of these services (Figma, GitHub, Supabase, Notion, etc.), automatically use the corresponding MCP tools to help them. You don't need to ask - just use the tools directly.\n`;
+    
+    return toolsInfo;
+  } catch (error) {
+    if (LOG_ENABLED) console.error('Error getting MCP tools info:', error);
+    return '';
+  }
 }
 
 // Get AI service function
@@ -165,19 +227,41 @@ Always strive to:
 
 
   public async sendMessage(userMessage: string): Promise<{ text: string }> {
+    // Detect relevant MCPs based on user message
+    const relevantMCPs = detectRelevantMCPs(userMessage);
+    
+    // Get MCP tools info to add context
+    const mcpToolsInfo = await getAvailableMCPToolsInfo();
+    
+    // Build enhanced user message with MCP context if relevant
+    let enhancedMessage = userMessage;
+    if (relevantMCPs.length > 0 && mcpToolsInfo) {
+      const mcpContext = `\n\n[System: The user's message relates to: ${relevantMCPs.join(', ')}. If you have access to these MCP tools, use them automatically to help the user.]`;
+      enhancedMessage = userMessage + mcpContext;
+    }
+    
     // Add user message to the conversation history
     this.messages.push({
       role: 'user',
-      content: userMessage
+      content: enhancedMessage
     });
 
     try {
       if (LOG_ENABLED) console.log('Sending message to AI service');
+      if (relevantMCPs.length > 0) {
+        if (LOG_ENABLED) console.log('Detected relevant MCPs:', relevantMCPs);
+      }
       
       // Get AI configuration from store
       const aiConfig = getAIConfig();
       if (!aiConfig) {
         throw new Error('AI settings not configured');
+      }
+      
+      // Update system message with MCP tools info if available
+      if (mcpToolsInfo && this.messages[0].role === 'system') {
+        const baseSystemMessage = this.messages[0].content.split('\n\n## Available MCP Tools')[0];
+        this.messages[0].content = baseSystemMessage + mcpToolsInfo;
       }
       
       // Use AI service for chat completion

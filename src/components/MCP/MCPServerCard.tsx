@@ -2,6 +2,28 @@ import React from "react";
 import { Download, Star, CheckCircle, Settings, Play, Square, Shield, Zap } from "lucide-react";
 import { MCPRegistryServer, MCPInstalledServer } from "../../types/mcp";
 
+// Icon mapping for popular MCP servers - maps server ID to icon path
+const SERVER_ICONS: Record<string, string> = {
+  'mcp-server-github': '/mcp-icons/github.svg',
+  'mcp-server-supabase': '/mcp-icons/supabase.svg',
+  'mcp-server-notion': '/mcp-icons/notion.svg',
+  'mcp-server-figma': '/mcp-icons/figma.svg',
+  'mcp-server-linear': '/mcp-icons/linear.svg',
+  'mcp-server-gitlab': '/mcp-icons/gitlab.svg',
+  'mcp-server-stripe': '/mcp-icons/stripe.svg',
+  'mcp-server-vercel': '/mcp-icons/vercel.svg',
+  'mcp-server-sentry': '/mcp-icons/sentry.svg',
+  'mcp-server-mongodb': '/mcp-icons/mongodb.svg',
+  'mcp-server-playwright': '/mcp-icons/playwright.svg',
+  'mcp-server-browser': '/mcp-icons/browser-use.svg',
+  'mcp-server-chrome-devtools': '/mcp-icons/chrome-devtools.svg',
+  'mcp-server-postgres': '/mcp-icons/neon.svg',
+  'mcp-server-slack': '/mcp-icons/atlassian.svg',
+  'mcp-server-puppeteer': '/mcp-icons/browserbase.svg',
+  'mcp-server-brave-search': '/mcp-icons/context7.svg',
+  'mcp-server-filesystem': '/mcp-icons/cap.svg',
+};
+
 interface MCPServerCardProps {
   server: MCPRegistryServer;
   installed?: MCPInstalledServer;
@@ -34,15 +56,43 @@ const MCPServerCard: React.FC<MCPServerCardProps> = ({
     return icons[category] || '📦';
   };
 
+  // Get server icon - use custom icon if available, otherwise fallback to category emoji
+  const getServerIcon = () => {
+    const iconPath = SERVER_ICONS[server.id];
+    if (iconPath) {
+      return (
+        <img 
+          src={iconPath} 
+          alt={server.name} 
+          className="w-6 h-6 object-contain"
+          onError={(e) => {
+            // Fallback to emoji if image fails to load
+            e.currentTarget.style.display = 'none';
+            e.currentTarget.nextElementSibling?.classList.remove('hidden');
+          }}
+        />
+      );
+    }
+    return null;
+  };
+
+  const renderIcon = () => {
+    const customIcon = getServerIcon();
+    return (
+      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
+        {customIcon}
+        <span className={customIcon ? 'hidden' : 'text-xl'}>{getCategoryIcon(server.category)}</span>
+      </div>
+    );
+  };
+
   if (viewMode === 'list') {
     return (
       <div
         onClick={onClick}
         className="flex items-center gap-3 p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg cursor-pointer transition-all group"
       >
-        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center text-xl">
-          {getCategoryIcon(server.category)}
-        </div>
+        {renderIcon()}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="font-medium text-white truncate">{server.name}</h3>
@@ -83,9 +133,7 @@ const MCPServerCard: React.FC<MCPServerCardProps> = ({
       className="p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg cursor-pointer transition-all group"
     >
       <div className="flex items-start justify-between mb-2">
-        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center text-xl">
-          {getCategoryIcon(server.category)}
-        </div>
+        {renderIcon()}
         <div className="flex items-center gap-1">
           {server.isVerified && <Shield className="w-3.5 h-3.5 text-blue-400" />}
           {server.isFeatured && <Zap className="w-3.5 h-3.5 text-yellow-400" />}

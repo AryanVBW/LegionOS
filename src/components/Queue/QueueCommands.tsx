@@ -91,7 +91,7 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
               ? "bg-purple-500 text-white shadow-md"
               : "bg-white/8 hover:bg-white/15 text-white/60 hover:text-white/90 border border-white/10"
               }`}
-            title="MCP Store"
+            title="PowerHub Store"
           >
             <Package className="w-3 h-3" />
           </button>

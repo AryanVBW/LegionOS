@@ -528,7 +528,7 @@ export function initializeIpcHandlers(appState: AppState): void {
   })
 
   // ============================================================================
-  // MCP Store IPC Handlers
+  // PowerHub Store IPC Handlers
   // ============================================================================
 
   ipcMain.handle("mcp-get-registry", async () => {

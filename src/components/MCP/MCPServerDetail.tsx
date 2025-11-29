@@ -6,6 +6,23 @@ import {
 } from "lucide-react";
 import { MCPRegistryServer, MCPInstalledServer, MCPToolSummary } from "../../types/mcp";
 
+// Icon mapping for popular MCP servers
+const SERVER_ICONS: Record<string, string> = {
+  'mcp-server-github': '/mcp-icons/github.svg',
+  'mcp-server-supabase': '/mcp-icons/supabase.svg',
+  'mcp-server-notion': '/mcp-icons/notion.svg',
+  'mcp-server-figma': '/mcp-icons/figma.svg',
+  'mcp-server-linear': '/mcp-icons/linear.svg',
+  'mcp-server-gitlab': '/mcp-icons/gitlab.svg',
+  'mcp-server-stripe': '/mcp-icons/stripe.svg',
+  'mcp-server-vercel': '/mcp-icons/vercel.svg',
+  'mcp-server-sentry': '/mcp-icons/sentry.svg',
+  'mcp-server-mongodb': '/mcp-icons/mongodb.svg',
+  'mcp-server-playwright': '/mcp-icons/playwright.svg',
+  'mcp-server-browser': '/mcp-icons/browser-use.svg',
+  'mcp-server-chrome-devtools': '/mcp-icons/chrome-devtools.svg',
+};
+
 interface MCPServerDetailProps {
   server: MCPRegistryServer;
   installed?: MCPInstalledServer;
@@ -34,16 +51,23 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
 
   const formatDate = (date: string) => new Date(date).toLocaleDateString();
 
+  // Get server icon
+  const iconPath = SERVER_ICONS[server.id];
+
   return (
-    <div className="bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-[600px] max-h-[80vh] overflow-hidden flex flex-col">
+    <div className="bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-[680px] h-[85vh] min-h-[600px] overflow-hidden flex flex-col">
       {/* Header */}
       <div className="px-4 py-3 border-b border-white/10 bg-gradient-to-r from-purple-500/10 to-blue-500/10">
         <div className="flex items-center gap-3 mb-3">
           <button onClick={onBack} className="p-1.5 hover:bg-white/10 rounded-md transition-colors">
             <ArrowLeft className="w-4 h-4 text-white/70" />
           </button>
-          <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-500/30 to-blue-500/30 flex items-center justify-center text-2xl">
-            📦
+          <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-500/30 to-blue-500/30 flex items-center justify-center">
+            {iconPath ? (
+              <img src={iconPath} alt={server.name} className="w-7 h-7 object-contain" />
+            ) : (
+              <span className="text-2xl">📦</span>
+            )}
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2">
@@ -120,7 +144,7 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent hover:scrollbar-thumb-white/30" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.2) transparent' }}>
         {activeTab === 'overview' && (
           <div className="space-y-4">
             <div>
