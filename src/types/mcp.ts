@@ -2,7 +2,7 @@
  * MCP (Model Context Protocol) Type Definitions
  * Based on the official MCP specification from modelcontextprotocol.io
  * 
- * This file defines the complete type system for the MCP Store/Marketplace
+ * This file defines the complete type system for the PowerHub Store/Marketplace
  */
 
 // ============================================================================
@@ -264,7 +264,7 @@ export type MCPCategory =
   | 'other';
 
 /** Installation source type */
-export type MCPInstallSource = 'npm' | 'github' | 'local' | 'url';
+export type MCPInstallSource = 'npm' | 'npx' | 'github' | 'local' | 'url';
 
 /** Transport type for MCP communication */
 export type MCPTransportType = 'stdio' | 'http' | 'streamable-http';
