@@ -1583,8 +1583,20 @@ export async function startServer(serverId: string): Promise<boolean> {
   try {
     const { transport, envVars } = server;
 
+    // Handle different transport types
+    if (transport.type === 'http' || transport.type === 'streamable-http') {
+      // For HTTP-based servers, we don't spawn a process - just mark as running
+      // The server is accessed via URL
+      server.status = 'running';
+      server.lastStarted = new Date().toISOString();
+      server.lastError = undefined;
+      mcpStore.set('installedServers', installedServers);
+      console.log(`MCP Server ${serverId} configured for HTTP transport at: ${transport.url}`);
+      return true;
+    }
+
     if (transport.type !== 'stdio') {
-      throw new Error('Only stdio transport is currently supported');
+      throw new Error(`Unsupported transport type: ${transport.type}. Only 'stdio' and 'http' are supported.`);
     }
 
     const command = transport.command || 'npx';
