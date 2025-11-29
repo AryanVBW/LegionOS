@@ -1,0 +1,134 @@
+interface Window {
+  electronAPI: {
+    updateContentDimensions: (dimensions: {
+      width: number
+      height: number
+    }) => Promise<void>
+    getScreenshots: () => Promise<Array<{ id: string; preview: string }>>
+
+    //GLOBAL EVENTS
+    onUnauthorized: (callback: () => void) => () => void
+    onApiKeyOutOfCredits: (callback: () => void) => () => void
+    onScreenshotTaken: (
+      callback: (data: { path: string; preview: string }) => void
+    ) => () => void
+    onProcessingNoScreenshots: (callback: () => void) => () => void
+    onResetView: (callback: () => void) => () => void
+    takeScreenshot: () => Promise<void>
+    processScreenshots: () => Promise<{ success: boolean; result?: any; error?: string }>
+    
+    // New optimized methods
+    captureCurrentScreen: () => Promise<{ id: string; preview: string; timestamp: number }>
+    captureAndProcessInstantly: () => Promise<{ success: boolean; message?: string; error?: string }>
+
+    //INITIAL SOLUTION EVENTS
+    deleteScreenshot: (
+      path: string
+    ) => Promise<{ success: boolean; error?: string }>
+    onSolutionStart: (callback: () => void) => () => void
+    onSolutionError: (callback: (error: string) => void) => () => void
+    onSolutionSuccess: (callback: (data: any) => void) => () => void
+    onProblemExtracted: (callback: (data: any) => void) => () => void
+
+    onDebugSuccess: (callback: (data: any) => void) => () => void
+
+    onDebugStart: (callback: () => void) => () => void
+    onDebugError: (callback: (error: string) => void) => () => void
+
+    openExternal: (url: string) => Promise<void>
+    
+    // Chat functionality
+    sendChatMessage: (message: string) => Promise<{ text: string }>
+    onToggleChat: (callback: () => void) => () => void
+    onToggleSettings: (callback: () => void) => () => void
+    
+    // AI Settings functionality
+    getAISettings: () => Promise<{
+      selectedProvider: 'openai' | 'google' | 'anthropic';
+      providers: Record<string, {
+        name: string;
+        apiKey: string;
+        models: string[];
+        selectedModel: string;
+        selectedChatModel: string;
+        selectedScreenshotModel: string;
+        isLoading: boolean;
+      }>;
+    } | null>
+    saveAISettings: (settings: {
+      selectedProvider: 'openai' | 'google' | 'anthropic';
+      providers: Record<string, {
+        name: string;
+        apiKey: string;
+        models: string[];
+        selectedModel: string;
+        selectedChatModel: string;
+        selectedScreenshotModel: string;
+        isLoading: boolean;
+      }>;
+    }) => Promise<{ success: boolean; error?: string }>
+    fetchAIModels: (provider: 'openai' | 'google' | 'anthropic', apiKey: string) => Promise<string[]>
+    
+    // Additional optimized methods
+    getCurrentScreenshot: () => Promise<{ id: string; preview: string; timestamp: number } | null>
+    isCapturingScreenshot: () => Promise<boolean>
+    
+    // Click-through control methods
+    setClickThrough: (enable: boolean) => Promise<{ success: boolean; error?: string }>
+    enableClickThrough: () => Promise<{ success: boolean; error?: string }>
+    disableClickThrough: () => Promise<{ success: boolean; error?: string }>
+    
+    // Chat settings methods
+    getChatSettings: () => Promise<{
+      width: number;
+      height: number;
+      position: { x: number; y: number };
+      autoResize: boolean;
+      maxHeight: number;
+      minHeight: number;
+    }>
+    saveChatSettings: (settings: {
+      width: number;
+      height: number;
+      position: { x: number; y: number };
+      autoResize: boolean;
+      maxHeight: number;
+      minHeight: number;
+    }) => Promise<{ success: boolean; error?: string }>
+    
+    // Audio functionality methods
+    startAudioCapture: () => Promise<{ success: boolean; error?: string }>
+    stopAudioCapture: () => Promise<{ success: boolean; error?: string }>
+    getAudioStatus: () => Promise<{ isActive: boolean; config: any; error?: string }>
+    getConversationHistory: () => Promise<any[]>
+    getCurrentTranscript: () => Promise<string>
+    clearAudioTranscript: () => Promise<{ success: boolean; error?: string }>
+    updateAudioConfig: (config: any) => Promise<{ success: boolean; error?: string }>
+    playAIResponse: (text: string) => Promise<{ success: boolean; error?: string }>
+    
+    // Audio event listeners
+    onAudioQuestionDetected: (callback: (data: { question: string; suggestedAnswer: string; interactionId: string }) => void) => () => void
+    onAudioTranscriptionReceived: (callback: (transcription: any) => void) => () => void
+    onAudioUserResponseRecorded: (callback: (data: { interactionId: string; response: string }) => void) => () => void
+    onAudioCaptureStarted: (callback: () => void) => () => void
+    onAudioCaptureStopped: (callback: () => void) => () => void
+    onAudioLevelUpdate: (callback: (data: { speaker: string; level: number; timestamp: number }) => void) => () => void
+    
+    // Transcription methods
+    getTranscriptionProviders: () => Promise<any[]>
+    setTranscriptionProvider: (provider: string, model?: string) => Promise<{ success: boolean; error?: string }>
+    getTranscriptionModels: (provider: string, apiKey: string) => Promise<string[]>
+    
+    // Audio driver setup
+    setupAudioDriver: () => Promise<any>
+    listAudioDevices: () => Promise<any>
+  }
+  authAPI: {
+    requestPair: (deviceLabel?: string) => Promise<{ success: boolean; id?: string; code?: string; expires_at?: string; error?: string }>
+    pollApproval: (id: string, code: string) => Promise<{ success: boolean; approved?: boolean; token?: string; error?: string }>
+    saveToken: (token: string, userId?: string, deviceLabel?: string) => Promise<{ success: boolean; error?: string }>
+    getStatus: () => Promise<{ authenticated: boolean; userId?: string | null; error?: string }>
+    logUsage: (action: string, metadata?: any) => Promise<{ success: boolean; error?: string }>
+    exchangeLoginCode: (code: string) => Promise<{ success: boolean; error?: string }>
+  }
+}

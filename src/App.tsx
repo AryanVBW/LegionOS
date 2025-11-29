@@ -1,0 +1,257 @@
+import {
+  ToastProvider,
+  Toast,
+  ToastTitle,
+  ToastDescription,
+  ToastMessage,
+  ToastVariant
+} from "./components/ui/toast"
+import Queue from "./_pages/Queue"
+import { ToastViewport } from "@radix-ui/react-toast"
+import { useEffect, useMemo, useRef, useState, createContext, useContext } from "react"
+import Settings from "./_pages/Settings"
+import { Audio } from "./_pages/Audio"
+import { QueryClient, QueryClientProvider } from "react-query"
+import ChatWindow from "./components/Chat/ChatWindow"
+import { useClickThrough } from "./hooks/useClickThrough"
+
+// No need to redeclare global Window interface here as we have it in types/global.d.ts
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: Infinity,
+      cacheTime: Infinity
+    }
+  }
+})
+
+interface ToastContextType {
+  showToast: (title: string, description: string, variant: ToastVariant) => void
+}
+
+export const ToastContext = createContext<ToastContextType | undefined>(
+  undefined
+)
+
+export function useToast() {
+  const context = useContext(ToastContext)
+  if (!context) {
+    throw new Error("useToast must be used within a ToastProvider")
+  }
+  return context
+}
+
+const App: React.FC = () => {
+  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio">("queue")
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [toastOpen, setToastOpen] = useState(false)
+  const [toastMessage, setToastMessage] = useState<ToastMessage>({
+    title: "",
+    description: "",
+    variant: "neutral"
+  })
+  const [showChat, setShowChat] = useState(false)
+
+  // Initialize click-through behavior
+  useClickThrough()
+
+  // Navigation handlers
+  const handleNavigateToSettings = () => {
+    setView("settings")
+  }
+
+  const handleNavigateToQueue = () => {
+    setView("queue")
+  }
+
+  const handleNavigateToAudio = () => {
+    setView("audio")
+  }
+
+  const showToast = (
+    title: string,
+    description: string,
+    variant: ToastVariant
+  ) => {
+    setToastMessage({ title, description, variant })
+    setToastOpen(true)
+  }
+
+  // Effect for height monitoring
+
+  useEffect(() => {
+    const cleanup = window.electronAPI.onResetView(() => {
+      queryClient.invalidateQueries(["screenshots"])
+      queryClient.invalidateQueries(["problem_statement"])
+      queryClient.invalidateQueries(["solution"])
+      queryClient.invalidateQueries(["new_solution"])
+      setView("queue")
+    })
+
+    // Add IPC listener for the toggle-chat event from the main process
+    const handleToggleChat = () => {
+      setShowChat(prev => !prev);
+    };
+
+    // Add IPC listener for the toggle-settings event from the main process
+    const handleToggleSettings = () => {
+      setView(prev => prev === "settings" ? "queue" : "settings");
+    };
+
+    // Set up the IPC listener for toggle-chat
+    const cleanupToggleChat = window.electronAPI.onToggleChat(handleToggleChat);
+
+    // Set up the IPC listener for toggle-settings
+    const cleanupToggleSettings = window.electronAPI.onToggleSettings(handleToggleSettings);
+
+    return () => {
+      cleanup();
+      cleanupToggleChat();
+      cleanupToggleSettings();
+    }
+  }, [])
+
+  // Log basic app usage when app mounts
+  useEffect(() => {
+    const logLaunch = async () => {
+      try {
+        const status = await (window as any).authAPI?.getStatus?.()
+        if (status?.authenticated) {
+          ; (window as any).authAPI?.logUsage?.('app_open')
+        }
+      } catch { }
+    }
+    logLaunch()
+  }, [])
+
+  useEffect(() => {
+    if (!containerRef.current) return
+
+    const updateHeight = () => {
+      if (!containerRef.current) return
+      const height = containerRef.current.scrollHeight
+      const width = containerRef.current.scrollWidth
+      window.electronAPI?.updateContentDimensions({ width, height })
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      updateHeight()
+    })
+
+    // Initial height update
+    updateHeight()
+
+    // Observe for changes
+    resizeObserver.observe(containerRef.current)
+
+    // Also update height when view changes
+    const mutationObserver = new MutationObserver(() => {
+      updateHeight()
+    })
+
+    mutationObserver.observe(containerRef.current, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      characterData: true
+    })
+
+    return () => {
+      resizeObserver.disconnect()
+      mutationObserver.disconnect()
+    }
+  }, [view]) // Re-run when view changes
+  useEffect(() => {
+    const cleanupFunctions = [
+      window.electronAPI.onUnauthorized(() => {
+        queryClient.removeQueries(["screenshots"])
+        queryClient.removeQueries(["solution"])
+        queryClient.removeQueries(["problem_statement"])
+        setView("queue")
+      }),
+      // Update this reset handler
+      window.electronAPI.onResetView(() => {
+        queryClient.removeQueries(["screenshots"])
+        queryClient.removeQueries(["solution"])
+        queryClient.removeQueries(["problem_statement"])
+        setView("queue")
+      }),
+      window.electronAPI.onProblemExtracted((data: any) => {
+        if (view === "queue") {
+          queryClient.invalidateQueries(["problem_statement"])
+          queryClient.setQueryData(["problem_statement"], data)
+        }
+      })
+    ]
+    return () => cleanupFunctions.forEach((cleanup) => cleanup())
+  }, [view])
+
+
+
+  return (
+    <div ref={containerRef} className="w-full h-full overflow-hidden relative">
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <ToastContext.Provider value={useMemo(() => ({ showToast }), [])}>
+
+            {/* Main Content - pointer-events-none for click-through */}
+            <div className="pointer-events-none w-full h-full relative z-10">
+              {useMemo(() => {
+                switch (view) {
+                  case "queue":
+                    return (
+                      <Queue
+                        onToggleChat={() => setShowChat((prev) => !prev)}
+                        onNavigateToSettings={handleNavigateToSettings}
+                        onNavigateToAudio={handleNavigateToAudio}
+                        showChat={showChat}
+                        view={view}
+                      />
+                    )
+                  case "settings":
+                    return <Settings onNavigateToQueue={handleNavigateToQueue} />
+                  case "audio":
+                    return <Audio onNavigateToSettings={handleNavigateToSettings} />
+                  case "chat":
+                    return <ChatWindow onClose={() => setShowChat(false)} />
+                  default:
+                    return null
+                }
+              }, [view, showChat])}
+            </div>
+
+            {/* Floating chat window - positioned above all content */}
+            {showChat && view !== "chat" && (
+              <div
+                className="fixed top-4 right-4 bg-transparent pointer-events-auto"
+                style={{
+                  zIndex: 2147483647, // Maximum z-index value to ensure it's always on top
+                  position: 'fixed',
+                  isolation: 'isolate',
+                  maxWidth: 'calc(100vw - 2rem)',
+                  maxHeight: 'calc(100vh - 2rem)'
+                }}
+              >
+                <ChatWindow onClose={() => setShowChat(false)} />
+              </div>
+            )}
+          </ToastContext.Provider>
+          <Toast
+            open={toastOpen}
+            onOpenChange={setToastOpen}
+            variant={toastMessage.variant}
+            duration={3000}
+            className="pointer-events-auto"
+          >
+            <ToastTitle>{toastMessage.title}</ToastTitle>
+            <ToastDescription>{toastMessage.description}</ToastDescription>
+          </Toast>
+          <ToastViewport className="pointer-events-auto" />
+        </ToastProvider>
+      </QueryClientProvider>
+    </div>
+  )
+}
+
+export default App

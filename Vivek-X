@@ -1,0 +1,66 @@
+#!/bin/bash
+
+# --- Configuration ---
+# The final installation directory in the user's home folder.
+APP_DIR="$HOME/.nexus_Hidden"
+LOG_FILE="$APP_DIR/app.log"
+
+# --- Function to Start the Application ---
+start_app() {
+    # Navigate to the app directory
+    cd "$APP_DIR"
+
+    echo "🚀 Starting the application in the background..."
+
+    # Use nohup to run the app, ensuring it continues after the terminal is closed.
+    # All output (stdout and stderr) is redirected to a log file.
+    # The '&' runs the command in the background.
+    nohup npm run dev > "$LOG_FILE" 2>&1 &
+
+    # Get the Process ID (PID) of the new background job
+    PID=$!
+
+    echo "✅ Application started successfully with PID: $PID"
+    echo "   - To see live logs, run: tail -f $LOG_FILE"
+    echo "   - To stop the application, run: kill $PID"
+}
+
+
+# --- Main Script Logic ---
+
+# Check if the application directory already exists.
+if [ -d "$APP_DIR" ]; then
+    # If it exists, the app is already installed.
+    echo "✅ Application is already installed."
+    start_app
+else
+    # If it does not exist, this is a first-time run. Attempt installation.
+    echo "🤔 Application not found at '$APP_DIR'. Attempting first-time setup..."
+
+    # Priority 1: Check for the 'nexus_Hidden' folder in the current directory.
+    if [ -d "./nexus_Hidden" ]; then
+        echo "📂 Found 'nexus_Hidden' folder. Installing from folder..."
+        # Move the folder to the target installation directory.
+        mv ./nexus_Hidden "$APP_DIR"
+
+    # Priority 2: Check for the 'nexus-v.zip' file.
+    elif [ -f "./nexus-v.zip" ]; then
+        echo "📦 Found 'nexus-v.zip'. Installing from zip file..."
+        unzip -q ./nexus-v.zip
+        mv ./nexus_Hidden "$APP_DIR"
+    
+    # If neither source is found, exit with an error.
+    else
+        echo "❌ Error: Could not find source files for installation."
+        echo "   Please run this command from a directory containing either the 'nexus_Hidden' folder or 'nexus-v.zip'."
+        exit 1
+    fi
+
+    # If installation was successful, install npm dependencies.
+    echo "⚙️ Installing npm dependencies (this may take a moment)..."
+    cd "$APP_DIR"
+    npm install
+
+    echo "🎉 Installation successful!"
+    start_app
+fi
