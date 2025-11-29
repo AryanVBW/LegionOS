@@ -1,0 +1,576 @@
+import { app, BrowserWindow, protocol } from "electron"
+import path from "path"
+import { initializeIpcHandlers } from "./ipcHandlers"
+import { WindowHelper } from "./WindowHelper"
+import { ScreenshotHelper } from "./ScreenshotHelper"
+import { ShortcutsHelper } from "./shortcuts"
+import { ProcessingHelper } from "./ProcessingHelper"
+import { ChatHelper } from "./ChatHelper"
+import { AudioHelper } from "./AudioHelper"
+import { autoUpdater } from "electron-updater"
+import { initAutoUpdater } from "./autoUpdater"
+import { AuthManager } from "./AuthManager"
+import { URL } from "url"
+
+export class AppState {
+  private static instance: AppState | null = null
+
+  private windowHelper: WindowHelper
+  private screenshotHelper: ScreenshotHelper
+  public shortcutsHelper: ShortcutsHelper
+  public processingHelper: ProcessingHelper
+  public chatHelper: ChatHelper
+  public audioHelper: AudioHelper
+
+  // View management
+  private view: "queue" = "queue"
+
+  private problemInfo: {
+    problem_statement: string
+    input_format: Record<string, any>
+    output_format: Record<string, any>
+    constraints: Array<Record<string, any>>
+    test_cases: Array<Record<string, any>>
+  } | null = null // Allow null
+
+  private hasDebugged: boolean = false
+
+  // Processing events
+  public readonly PROCESSING_EVENTS = {
+    //global states
+    UNAUTHORIZED: "procesing-unauthorized",
+    NO_SCREENSHOTS: "processing-no-screenshots",
+    API_KEY_OUT_OF_CREDITS: "processing-api-key-out-of-credits",
+
+    //states for generating the initial solution
+    INITIAL_START: "initial-start",
+    PROBLEM_EXTRACTED: "problem-extracted",
+    SOLUTION_SUCCESS: "solution-success",
+    INITIAL_SOLUTION_ERROR: "solution-error",
+
+    //states for processing the debugging
+    DEBUG_START: "debug-start",
+    DEBUG_SUCCESS: "debug-success",
+    DEBUG_ERROR: "debug-error"
+  } as const
+
+  constructor() {
+    // Initialize WindowHelper with this
+    this.windowHelper = new WindowHelper(this)
+
+    // Initialize ScreenshotHelper
+    this.screenshotHelper = new ScreenshotHelper(this.view)
+
+    // Initialize ProcessingHelper
+    this.processingHelper = new ProcessingHelper(this)
+
+    // Initialize ShortcutsHelper
+    this.shortcutsHelper = new ShortcutsHelper(this)
+    
+    // Initialize ChatHelper
+    this.chatHelper = new ChatHelper()
+    
+    // Initialize AudioHelper
+    this.audioHelper = new AudioHelper()
+    
+    // Set up audio helper with AI service integration
+    this.setupAudioIntegration()
+  }
+
+  public static getInstance(): AppState {
+    if (!AppState.instance) {
+      AppState.instance = new AppState()
+    }
+    return AppState.instance
+  }
+
+  // Getters and Setters
+  public getMainWindow(): BrowserWindow | null {
+    return this.windowHelper.getMainWindow()
+  }
+
+  public getView(): "queue" {
+    return this.view
+  }
+
+  public setView(view: "queue"): void {
+    this.view = view
+    this.screenshotHelper.setView(view)
+  }
+
+  public isVisible(): boolean {
+    return this.windowHelper.isVisible()
+  }
+
+  public getScreenshotHelper(): ScreenshotHelper {
+    return this.screenshotHelper
+  }
+
+  public getProblemInfo(): any {
+    return this.problemInfo
+  }
+
+  public setProblemInfo(problemInfo: any): void {
+    this.problemInfo = problemInfo
+  }
+
+  public getScreenshotQueue() {
+    return this.screenshotHelper.getScreenshotQueue()
+  }
+
+  public getExtraScreenshotQueue() {
+    return this.screenshotHelper.getExtraScreenshotQueue()
+  }
+
+  // Window management methods
+  public createWindow(): void {
+    this.windowHelper.createWindow()
+  }
+
+  public hideMainWindow(): void {
+    this.windowHelper.hideMainWindow()
+  }
+
+  public showMainWindow(): void {
+    this.windowHelper.showMainWindow()
+  }
+
+  public toggleMainWindow(): void {
+    this.windowHelper.toggleMainWindow()
+  }
+
+  public setWindowDimensions(width: number, height: number): void {
+    this.windowHelper.setWindowDimensions(width, height)
+  }
+
+  // Click-through control methods
+  public setClickThrough(enable: boolean): void {
+    this.windowHelper.setClickThrough(enable)
+  }
+
+  public enableClickThrough(): void {
+    this.windowHelper.enableClickThrough()
+  }
+
+  public disableClickThrough(): void {
+    this.windowHelper.disableClickThrough()
+  }
+
+  public clearQueues(): void {
+    this.screenshotHelper.clearQueues()
+
+    // Clear problem info
+    this.problemInfo = null
+
+    // Reset view to initial state
+    this.setView("queue")
+  }
+
+  // Screenshot management methods
+  public async takeScreenshot() {
+    if (!this.getMainWindow()) throw new Error("No main window available")
+
+    const screenshot = await this.screenshotHelper.takeScreenshot(
+      () => this.hideMainWindow(),
+      () => this.showMainWindow()
+    )
+
+    return screenshot
+  }
+
+  // New optimized method for instant screen capture
+  public async captureCurrentScreen() {
+    if (!this.getMainWindow()) throw new Error("No main window available")
+
+    const screenshot = await this.screenshotHelper.captureCurrentScreen()
+    return screenshot
+  }
+
+  // New method for instant capture and processing
+  public async captureAndProcessInstantly() {
+    if (!this.getMainWindow()) throw new Error("No main window available")
+
+    await this.processingHelper.captureAndProcessInstantly()
+  }
+
+  public async getImagePreview(buffer: Buffer): Promise<string> {
+    return this.screenshotHelper.getImagePreview(buffer)
+  }
+
+  // New method to get current screenshot
+  public getCurrentScreenshot() {
+    return this.screenshotHelper.getCurrentScreenshot()
+  }
+
+  // New method to check if capture is in progress
+  public isCapturingScreenshot(): boolean {
+    return this.screenshotHelper.isCapturingScreenshot()
+  }
+
+  public async deleteScreenshot(
+    id: string
+  ): Promise<{ success: boolean; error?: string }> {
+    return this.screenshotHelper.deleteScreenshot(id)
+  }
+
+  // New methods to move the window
+  public moveWindowLeft(): void {
+    this.windowHelper.moveWindowLeft()
+  }
+
+  public moveWindowRight(): void {
+    this.windowHelper.moveWindowRight()
+  }
+  public moveWindowDown(): void {
+    this.windowHelper.moveWindowDown()
+  }
+  public moveWindowUp(): void {
+    this.windowHelper.moveWindowUp()
+  }
+
+  public setHasDebugged(value: boolean): void {
+    this.hasDebugged = value
+  }
+
+  public getHasDebugged(): boolean {
+    return this.hasDebugged
+  }
+  
+  // Chat methods
+  public async sendChatMessage(message: string): Promise<{ text: string }> {
+    return this.chatHelper.sendMessage(message)
+  }
+  
+  // Audio methods
+  public async startAudioCapture(): Promise<void> {
+    return this.audioHelper.startAudioCapture()
+  }
+  
+  public async stopAudioCapture(): Promise<void> {
+    return this.audioHelper.stopAudioCapture()
+  }
+  
+  public isAudioCaptureActive(): boolean {
+    return this.audioHelper.isAudioCaptureActive()
+  }
+  
+  public getConversationHistory() {
+    return this.audioHelper.getConversationHistory()
+  }
+  
+  public getCurrentTranscript(): string {
+    return this.audioHelper.getCurrentTranscript()
+  }
+  
+  public clearAudioTranscript(): void {
+    this.audioHelper.clearTranscript()
+  }
+  
+  public updateAudioConfig(config: any): void {
+    this.audioHelper.updateAudioConfig(config)
+  }
+  
+  public getAudioConfig() {
+    return this.audioHelper.getAudioConfig()
+  }
+
+  public async playAIResponse(text: string): Promise<void> {
+    return this.audioHelper.playAIResponse(text)
+  }
+  
+  // Audio integration setup
+  private setupAudioIntegration(): void {
+    // Create a simplified AI service for the main process
+    const mainProcessAIService = {
+      generateResponse: async (prompt: string) => {
+        try {
+          // Get AI settings from store
+          const store = require('./store').getStore()
+          const aiSettings = store.get('aiSettings')
+          
+          if (!aiSettings) {
+            throw new Error('AI settings not configured')
+          }
+          
+          const currentProvider = aiSettings.providers[aiSettings.selectedProvider]
+          if (!currentProvider.apiKey) {
+            throw new Error('AI API key not configured')
+          }
+          
+          // Import and use AI service
+          const { AIService } = await import('../src/lib/aiService')
+          const aiService = new AIService()
+          
+          const messages = [
+            { role: 'user' as const, content: prompt }
+          ]
+          
+          const response = await aiService.sendChatMessage(
+            messages,
+            aiSettings.selectedProvider,
+            currentProvider.apiKey,
+            currentProvider.selectedChatModel
+          )
+          
+          if (response.success) {
+            return response.data
+          } else {
+            throw new Error(response.error || 'AI request failed')
+          }
+        } catch (error) {
+          console.error('AI service error in audio integration:', error)
+          return 'AI service unavailable'
+        }
+      },
+      
+      transcribeAudio: async (audioData: any, provider: string, apiKey: string) => {
+        try {
+          console.log(`Transcribing with ${provider}, audio data type:`, typeof audioData)
+          
+          // Import and use AI service
+          const { AIService } = await import('../src/lib/aiService')
+          const aiService = new AIService()
+          
+          const result = await aiService.transcribeAudio(audioData, provider as any, apiKey)
+          console.log('Transcription result:', result)
+          return result
+        } catch (error) {
+          console.error(`Transcription error with ${provider}:`, error)
+          throw error
+        }
+      }
+    }
+    
+    this.audioHelper.setAIService(mainProcessAIService)
+    
+    // Set up audio event listeners
+    this.audioHelper.on('questionDetected', (data) => {
+      // Broadcast to renderer process
+      const mainWindow = this.getMainWindow()
+      if (mainWindow) {
+        mainWindow.webContents.send('audio-question-detected', data)
+      }
+    })
+    
+    this.audioHelper.on('transcriptionReceived', (transcription) => {
+      // Broadcast to renderer process
+      const mainWindow = this.getMainWindow()
+      if (mainWindow) {
+        mainWindow.webContents.send('audio-transcription-received', transcription)
+      }
+    })
+    
+    this.audioHelper.on('audioLevel', (audioData) => {
+      // Broadcast audio level data for waveform visualization
+      const mainWindow = this.getMainWindow()
+      if (mainWindow) {
+        mainWindow.webContents.send('audio-level-update', audioData)
+      }
+    })
+    
+    this.audioHelper.on('userResponseRecorded', (data) => {
+      // Broadcast to renderer process
+      const mainWindow = this.getMainWindow()
+      if (mainWindow) {
+        mainWindow.webContents.send('audio-user-response-recorded', data)
+      }
+    })
+    
+    this.audioHelper.on('audioCaptureStarted', () => {
+      const mainWindow = this.getMainWindow()
+      if (mainWindow) {
+        mainWindow.webContents.send('audio-capture-started')
+      }
+    })
+    
+    this.audioHelper.on('audioCaptureStopped', () => {
+      const mainWindow = this.getMainWindow()
+      if (mainWindow) {
+        mainWindow.webContents.send('audio-capture-stopped')
+      }
+    })
+  }
+}
+
+// Application initialization
+async function initializeApp() {
+  const appState = AppState.getInstance()
+
+  // Create main window
+  app.whenReady().then(() => {
+    appState.createWindow()
+    initializeIpcHandlers(appState)
+    initAutoUpdater()
+    setupDeepLinking(appState)
+
+    // Register global shortcuts after window creation
+    appState.shortcutsHelper.registerGlobalShortcuts()
+  })
+
+  app.on("activate", () => {
+    console.log("App activated")
+    if (appState.getMainWindow() === null) {
+      appState.createWindow()
+    }
+  })
+
+  // Quit when all windows are closed, except on macOS
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") {
+      app.quit()
+    }
+  })
+
+  app.dock?.hide() // Hide dock icon (optional)
+  app.commandLine.appendSwitch("disable-background-timer-throttling")
+}
+
+// Start the application
+initializeApp().catch(console.error)
+
+function setupDeepLinking(appState: AppState) {
+  const auth = new AuthManager()
+
+  // Register the app as the default protocol client for nexus-v
+  if (process.defaultApp) {
+    if (process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient('nexus-v', process.execPath, [path.resolve(process.argv[1])])
+    }
+  } else {
+    app.setAsDefaultProtocolClient('nexus-v')
+  }
+
+  // macOS: handle URLs when the app is already running
+  app.on('open-url', async (event, urlStr) => {
+    event.preventDefault()
+    try {
+      const url = new URL(urlStr)
+      if (url.hostname === 'auth') {
+        // Handle auto-pair token authentication
+        const token = url.searchParams.get('token')
+        const userId = url.searchParams.get('userId')
+        const email = url.searchParams.get('email')
+        const deviceLabel = url.searchParams.get('device') || undefined
+        
+        // Handle login code exchange (legacy)
+        const code = url.searchParams.get('code')
+        
+        // Auto-pair flow
+        if (token && userId && email) {
+          const result = await auth.processAutoPairToken(token, userId, email)
+          if (result.success) {
+            const win = appState.getMainWindow()
+            if (win) {
+              win.show()
+              win.focus()
+            } else {
+              appState.createWindow()
+            }
+          } else {
+            console.error('Auto-pair failed:', result.error)
+          }
+        }
+        // Legacy code exchange flow
+        else if (code) {
+          const exchangeResult = await auth.exchangeLoginCode(code)
+          if (exchangeResult.success && exchangeResult.token) {
+            auth.setAuthState({ 
+              token: exchangeResult.token, 
+              userId: exchangeResult.userId || '', 
+              deviceLabel 
+            })
+            const win = appState.getMainWindow()
+            if (win) {
+              win.show()
+              win.focus()
+            } else {
+              appState.createWindow()
+            }
+          }
+        }
+        // Legacy direct token flow
+        else if (token) {
+          const v = await auth.validateToken(token)
+          if (v.valid) {
+            auth.setAuthState({ 
+              token, 
+              userId: v.userId || userId || '', 
+              deviceLabel 
+            })
+            const win = appState.getMainWindow()
+            if (win) {
+              win.show()
+              win.focus()
+            } else {
+              appState.createWindow()
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Failed to handle deep link:', e)
+    }
+  })
+
+  // Windows/Linux: capture protocol URL passed as argv on second-instance
+  const gotLock = app.requestSingleInstanceLock()
+  if (!gotLock) {
+    app.quit()
+    return
+  }
+
+  app.on('second-instance', async (_event, argv) => {
+    try {
+      const deepLinkArg = argv.find((a) => a.startsWith('nexus-v://'))
+      if (deepLinkArg) {
+        const url = new URL(deepLinkArg)
+        if (url.hostname === 'auth') {
+          const token = url.searchParams.get('token')
+          const userId = url.searchParams.get('userId')
+          const email = url.searchParams.get('email')
+          const deviceLabel = url.searchParams.get('device') || undefined
+          const code = url.searchParams.get('code')
+          
+          // Auto-pair flow
+          if (token && userId && email) {
+            const result = await auth.processAutoPairToken(token, userId, email)
+            if (!result.success) {
+              console.error('Auto-pair failed:', result.error)
+            }
+          }
+          // Legacy code exchange flow
+          else if (code) {
+            const exchangeResult = await auth.exchangeLoginCode(code)
+            if (exchangeResult.success && exchangeResult.token) {
+              auth.setAuthState({ 
+                token: exchangeResult.token, 
+                userId: exchangeResult.userId || '', 
+                deviceLabel 
+              })
+            }
+          }
+          // Legacy direct token flow
+          else if (token) {
+            const v = await auth.validateToken(token)
+            if (v.valid) {
+              auth.setAuthState({ 
+                token, 
+                userId: v.userId || userId || '', 
+                deviceLabel 
+              })
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Failed to process second-instance deep link:', e)
+    }
+
+    const win = appState.getMainWindow()
+    if (win) {
+      if (win.isMinimized()) win.restore()
+      win.show()
+      win.focus()
+    }
+  })
+}

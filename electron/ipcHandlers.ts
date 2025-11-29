@@ -1,0 +1,529 @@
+// ipcHandlers.ts
+
+import { ipcMain } from "electron"
+import { AppState } from "./main"
+import { store, ChatSettings } from "./store"
+import { AuthManager } from "./AuthManager"
+import axios from "axios"
+import { AISettings, AIProvider } from "../src/lib/aiService"
+
+export function initializeIpcHandlers(appState: AppState): void {
+  const auth = new AuthManager()
+  ipcMain.handle(
+    "update-content-dimensions",
+    async (event, { width, height }: { width: number; height: number }) => {
+      if (width && height) {
+        appState.setWindowDimensions(width, height)
+      }
+    }
+  )
+
+  ipcMain.handle("delete-screenshot", async (event, id: string) => {
+    return appState.deleteScreenshot(id)
+  })
+
+  ipcMain.handle("take-screenshot", async () => {
+    try {
+      const screenshot = await appState.takeScreenshot()
+      const preview = await appState.getImagePreview(screenshot.buffer)
+      return { ...screenshot, preview, buffer: undefined } // Return screenshot data without the buffer
+    } catch (error) {
+      console.error("Error taking screenshot:", error)
+      throw error
+    }
+  })
+
+  // New optimized handlers
+  ipcMain.handle("capture-current-screen", async () => {
+    try {
+      const screenshot = await appState.captureCurrentScreen()
+      const preview = await appState.getImagePreview(screenshot.buffer)
+      return { ...screenshot, preview, buffer: undefined }
+    } catch (error) {
+      console.error("Error capturing current screen:", error)
+      throw error
+    }
+  })
+
+  ipcMain.handle("capture-and-process-instantly", async () => {
+    try {
+      await appState.captureAndProcessInstantly()
+      return { success: true, message: "Instant capture and processing initiated" }
+    } catch (error: any) {
+      console.error("Error in instant capture and processing:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("get-screenshots", async () => {
+    try {
+      let previews = []
+      if (appState.getView() === "queue") {
+        previews = await Promise.all(
+          appState.getScreenshotQueue().map(async (screenshot) => ({
+            id: screenshot.id,
+            preview: await appState.getImagePreview(screenshot.buffer)
+          }))
+        )
+      } else {
+        previews = await Promise.all(
+          appState.getExtraScreenshotQueue().map(async (screenshot) => ({
+            id: screenshot.id,
+            preview: await appState.getImagePreview(screenshot.buffer)
+          }))
+        )
+      }
+
+      return previews
+    } catch (error) {
+      console.error("Error getting screenshots:", error)
+      throw error
+    }
+  })
+
+  ipcMain.handle("toggle-window", async () => {
+    appState.toggleMainWindow()
+  })
+
+  ipcMain.handle("reset-queues", async () => {
+    try {
+      appState.clearQueues()
+
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error resetting queues:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  // Screenshot processing handler - now optimized for instant capture and processing
+  ipcMain.handle("process-screenshots", async () => {
+    try {
+      // Check auth; require valid token
+      const token = (store as any).get("authToken") as string | null
+      if (!token) {
+        appState.getMainWindow()?.webContents.send(appState.PROCESSING_EVENTS.UNAUTHORIZED)
+        return { success: false, error: "Unauthorized" }
+      }
+      const validation = await auth.validateToken(token)
+      if (!validation.valid) {
+        appState.getMainWindow()?.webContents.send(appState.PROCESSING_EVENTS.UNAUTHORIZED)
+        return { success: false, error: "Unauthorized" }
+      }
+      // Log usage
+      auth.logUsage("process_screenshots")
+      // Use the new optimized method
+      await appState.captureAndProcessInstantly()
+      return { success: true, result: "Processing initiated" }
+    } catch (error: any) {
+      console.error("Error in instant processing:", error)
+      // Fallback to legacy method
+      try {
+        await appState.processingHelper.processScreenshots()
+        return { success: true, result: "Processing initiated (legacy)" }
+      } catch (fallbackError: any) {
+        console.error("Error in fallback processing:", fallbackError)
+        return { success: false, error: fallbackError.message }
+      }
+    }
+  })
+
+  // Auth related handlers
+  ipcMain.handle("auth-request-pair", async (_event, deviceLabel?: string) => {
+    try {
+      const res = await auth.requestPairing(deviceLabel)
+      // Also return portal URL to open for user convenience
+      return { success: true, ...res, portalBaseUrl: auth.getBaseUrl() }
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Exchange one-time code shown on website for device token
+  ipcMain.handle("auth-exchange-login-code", async (_event, code: string) => {
+    try {
+      const res = await auth.exchangeLoginCode(code)
+      if (!res.success || !res.token || !res.userId) throw new Error(res.error || 'Exchange failed')
+      auth.setAuthState({ token: res.token, userId: res.userId })
+      return { success: true }
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  ipcMain.handle("auth-poll-approval", async (_event, id: string, code: string) => {
+    try {
+      const res = await auth.pollApproval(id, code)
+      return { success: true, ...res }
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  ipcMain.handle("auth-save-token", async (_event, token: string, userId?: string, deviceLabel?: string) => {
+    try {
+      if (!token) throw new Error("Token required")
+      let uidString: string
+      if (userId) {
+        uidString = userId
+      } else {
+        const v = await auth.validateToken(token)
+        if (!v.valid || !v.userId) throw new Error("Invalid token")
+        uidString = v.userId
+      }
+      auth.setAuthState({ token, userId: uidString, deviceLabel })
+      // Log pairing event
+      auth.logUsage("device_paired", { deviceLabel })
+      return { success: true }
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  ipcMain.handle("auth-get-status", async () => {
+    try {
+      const token = (store as any).get("authToken") as string | null
+      if (!token) return { authenticated: false }
+      const v = await auth.validateToken(token)
+      return { authenticated: v.valid, userId: v.userId || null }
+    } catch (e: any) {
+      return { authenticated: false, error: e.message }
+    }
+  })
+
+  ipcMain.handle("auth-log-usage", async (_event, action: string, metadata?: any) => {
+    try {
+      await auth.logUsage(action, metadata)
+      return { success: true }
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Auto-pair handler for deep link authentication
+  ipcMain.handle("auth-process-auto-pair", async (_event, token: string, userId: string, email: string) => {
+    try {
+      const result = await auth.processAutoPairToken(token, userId, email)
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // AI Settings handlers
+  ipcMain.handle("get-ai-settings", async () => {
+    try {
+      const settings = (store as any).get("aiSettings") as AISettings | null
+      return settings || {
+        selectedProvider: 'openai' as AIProvider,
+        providers: {
+          openai: {
+            name: 'OpenAI',
+            apiKey: (store as any).get("openaiApiKey") || '', // Migrate old API key
+            models: [],
+            selectedModel: '',
+            selectedChatModel: '',
+            selectedScreenshotModel: '',
+            isLoading: false
+          },
+          google: {
+            name: 'Google (Gemini)',
+            apiKey: '',
+            models: [],
+            selectedModel: '',
+            selectedChatModel: '',
+            selectedScreenshotModel: '',
+            isLoading: false
+          },
+          anthropic: {
+            name: 'Anthropic (Claude)',
+            apiKey: '',
+            models: [],
+            selectedModel: '',
+            selectedChatModel: '',
+            selectedScreenshotModel: '',
+            isLoading: false
+          }
+        }
+      }
+    } catch (error: any) {
+      console.error("Error getting AI settings:", error.message)
+      return null
+    }
+  })
+
+  ipcMain.handle("save-ai-settings", async (_event, settings: AISettings) => {
+    try {
+      (store as any).set("aiSettings", settings)
+      console.log("AI settings saved")
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error saving AI settings:", error.message)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("fetch-ai-models", async (_event, provider: AIProvider, apiKey: string) => {
+    try {
+      let models: string[] = []
+      
+      switch (provider) {
+        case 'openai': {
+          const openaiResponse = await axios.get('https://api.openai.com/v1/models', {
+            headers: {
+              'Authorization': `Bearer ${apiKey}`,
+              'Content-Type': 'application/json'
+            }
+          })
+          models = openaiResponse.data.data
+            .filter((model: any) => model.id.includes('gpt'))
+            .map((model: any) => model.id)
+            .sort()
+          break
+        }
+        case 'google': {
+          const googleResponse = await axios.get(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`)
+          models = googleResponse.data.models
+            .filter((model: any) => model.name.includes('gemini'))
+            .map((model: any) => model.name.split('/').pop())
+            .sort()
+          break
+        }
+        case 'anthropic': {
+          // Anthropic doesn't have a public models endpoint
+          models = [
+            'claude-3-5-sonnet-20241022',
+            'claude-3-5-haiku-20241022',
+            'claude-3-opus-20240229',
+            'claude-3-sonnet-20240229',
+            'claude-3-haiku-20240307'
+          ]
+          break
+        }
+        default: {
+          throw new Error(`Unsupported provider: ${provider}`)
+        }
+      }
+      
+      return models
+    } catch (error: any) {
+      console.error(`Error fetching models for ${provider}:`, error.message)
+      throw new Error(`Failed to fetch models: ${error.response?.data?.error?.message || error.message}`)
+    }
+  })
+  
+  // Chat functionality
+  ipcMain.handle("send-chat-message", async (_event, message: string) => {
+    try {
+      const response = await appState.sendChatMessage(message)
+      return response
+    } catch (error: any) {
+      console.error("Error sending chat message:", error)
+      return { text: `Error: ${error.message || 'Failed to send message'}` }
+    }
+  })
+
+  // Click-through control handlers
+  ipcMain.handle("set-click-through", async (_event, enable: boolean) => {
+    try {
+      appState.setClickThrough(enable)
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error setting click-through:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("enable-click-through", async () => {
+    try {
+      appState.enableClickThrough()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error enabling click-through:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("disable-click-through", async () => {
+    try {
+      appState.disableClickThrough()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error disabling click-through:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  // Chat settings handlers
+  ipcMain.handle("get-chat-settings", async () => {
+    try {
+      const settings = (store as any).get("chatSettings") as ChatSettings | null
+      return settings || {
+        width: 480,
+        height: 600,
+        position: { x: 0, y: 0 },
+        autoResize: true,
+        maxHeight: 800,
+        minHeight: 300
+      }
+    } catch (error: any) {
+      console.error("Error getting chat settings:", error.message)
+      return {
+        width: 480,
+        height: 600,
+        position: { x: 0, y: 0 },
+        autoResize: true,
+        maxHeight: 800,
+        minHeight: 300
+      }
+    }
+  })
+
+  ipcMain.handle("save-chat-settings", async (_event, settings: ChatSettings) => {
+    try {
+      (store as any).set("chatSettings", settings)
+      console.log("Chat settings saved")
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error saving chat settings:", error.message)
+      return { success: false, error: error.message }
+    }
+  })
+
+  // Audio functionality handlers
+  ipcMain.handle("start-audio-capture", async () => {
+    try {
+      await appState.startAudioCapture()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error starting audio capture:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("stop-audio-capture", async () => {
+    try {
+      await appState.stopAudioCapture()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error stopping audio capture:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("get-audio-status", async () => {
+    try {
+      return {
+        isActive: appState.isAudioCaptureActive(),
+        config: appState.getAudioConfig()
+      }
+    } catch (error: any) {
+      console.error("Error getting audio status:", error)
+      return { isActive: false, config: null, error: error.message }
+    }
+  })
+
+  ipcMain.handle("get-conversation-history", async () => {
+    try {
+      return appState.getConversationHistory()
+    } catch (error: any) {
+      console.error("Error getting conversation history:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("get-current-transcript", async () => {
+    try {
+      return appState.getCurrentTranscript()
+    } catch (error: any) {
+      console.error("Error getting current transcript:", error)
+      return ""
+    }
+  })
+
+  ipcMain.handle("clear-audio-transcript", async () => {
+    try {
+      appState.clearAudioTranscript()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error clearing audio transcript:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("update-audio-config", async (_event, config: any) => {
+    try {
+      appState.updateAudioConfig(config)
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error updating audio config:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("play-ai-response", async (_event, text: string) => {
+    try {
+      console.log("Playing AI response through system audio:", text)
+      await appState.playAIResponse(text)
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error playing AI response:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("get-transcription-providers", async () => {
+    try {
+      const providers = appState.audioHelper.getTranscriptionProviders()
+      return Array.from(providers.entries()).map(([key, value]) => ({
+        id: key,
+        ...value
+      }))
+    } catch (error: any) {
+      console.error("Error getting transcription providers:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("set-transcription-provider", async (_event, provider: string, model?: string) => {
+    try {
+      appState.audioHelper.setTranscriptionProvider(provider, model)
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error setting transcription provider:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("get-transcription-models", async (_event, provider: string, apiKey: string) => {
+    try {
+      const { AIService } = await import('../src/lib/aiService')
+      const aiService = new AIService()
+      const models = await aiService.getTranscriptionModels(provider as any, apiKey)
+      return models
+    } catch (error: any) {
+      console.error(`Error fetching transcription models for ${provider}:`, error)
+      return []
+    }
+  })
+
+  ipcMain.handle("setup-audio-driver", async () => {
+    try {
+      const result = await appState.audioHelper.setupAudioDriver()
+      return result
+    } catch (error: any) {
+      console.error("Error setting up audio driver:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("list-audio-devices", async () => {
+    try {
+      const devices = await appState.audioHelper.listAudioDevices()
+      return devices
+    } catch (error: any) {
+      console.error("Error listing audio devices:", error)
+      return { error: error.message }
+    }
+  })
+}

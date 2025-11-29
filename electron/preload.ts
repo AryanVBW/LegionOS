@@ -1,0 +1,365 @@
+import { contextBridge, ipcRenderer } from "electron"
+const { shell } = require("electron")
+
+// Types for the exposed Electron API
+interface ElectronAPI {
+  updateContentDimensions: (dimensions: {
+    width: number
+    height: number
+  }) => Promise<void>
+  getScreenshots: () => Promise<{
+    success: boolean
+    previews?: Array<{ path: string; preview: string }> | null
+    error?: string
+  }>
+  deleteScreenshot: (
+    path: string
+  ) => Promise<{ success: boolean; error?: string }>
+  onScreenshotTaken: (
+    callback: (data: { path: string; preview: string }) => void
+  ) => () => void
+  onSolutionsReady: (callback: (solutions: string) => void) => () => void
+  onResetView: (callback: () => void) => () => void
+  onSolutionStart: (callback: () => void) => () => void
+  onDebugStart: (callback: () => void) => () => void
+  onDebugSuccess: (callback: (data: any) => void) => () => void
+  onSolutionError: (callback: (error: string) => void) => () => void
+  onProcessingNoScreenshots: (callback: () => void) => () => void
+  onProblemExtracted: (callback: (data: any) => void) => () => void
+  onSolutionSuccess: (callback: (data: any) => void) => () => void
+
+  onUnauthorized: (callback: () => void) => () => void
+  onDebugError: (callback: (error: string) => void) => () => void
+  takeScreenshot: () => Promise<void>
+  processScreenshots: () => Promise<{ success: boolean; result?: any; error?: string }>
+  
+  // New optimized methods
+  captureCurrentScreen: () => Promise<{ id: string; preview: string; timestamp: number }>
+  captureAndProcessInstantly: () => Promise<{ success: boolean; message?: string; error?: string }>
+  moveWindowLeft: () => Promise<void>
+  moveWindowRight: () => Promise<void>
+  updateApiKey: (apiKey: string) => Promise<void>
+  setApiKey: (apiKey: string) => Promise<{ success: boolean }>
+  openExternal: (url: string) => void
+  sendChatMessage: (message: string) => Promise<{ text: string }>
+  onToggleChat: (callback: () => void) => () => void
+  onToggleSettings: (callback: () => void) => () => void
+  
+  // AI Settings methods
+  getAISettings: () => Promise<any>
+  saveAISettings: (settings: any) => Promise<{ success: boolean; error?: string }>
+  fetchAIModels: (provider: string, apiKey: string) => Promise<string[]>
+  
+  // Click-through control methods
+  setClickThrough: (enable: boolean) => Promise<{ success: boolean; error?: string }>
+  enableClickThrough: () => Promise<{ success: boolean; error?: string }>
+  disableClickThrough: () => Promise<{ success: boolean; error?: string }>
+  
+  // Chat settings methods
+  getChatSettings: () => Promise<{
+    width: number;
+    height: number;
+    position: { x: number; y: number };
+    autoResize: boolean;
+    maxHeight: number;
+    minHeight: number;
+  }>
+  saveChatSettings: (settings: {
+    width: number;
+    height: number;
+    position: { x: number; y: number };
+    autoResize: boolean;
+    maxHeight: number;
+    minHeight: number;
+  }) => Promise<{ success: boolean; error?: string }>
+  
+  // Audio functionality methods
+  startAudioCapture: () => Promise<{ success: boolean; error?: string }>
+  stopAudioCapture: () => Promise<{ success: boolean; error?: string }>
+  getAudioStatus: () => Promise<{ isActive: boolean; config: any; error?: string }>
+  getConversationHistory: () => Promise<any[]>
+  getCurrentTranscript: () => Promise<string>
+  clearAudioTranscript: () => Promise<{ success: boolean; error?: string }>
+  updateAudioConfig: (config: any) => Promise<{ success: boolean; error?: string }>
+  playAIResponse: (text: string) => Promise<{ success: boolean; error?: string }>
+  
+  // Audio event listeners
+  onAudioQuestionDetected: (callback: (data: { question: string; suggestedAnswer: string; interactionId: string }) => void) => () => void
+  onAudioTranscriptionReceived: (callback: (transcription: any) => void) => () => void
+  onAudioUserResponseRecorded: (callback: (data: { interactionId: string; response: string }) => void) => () => void
+  onAudioCaptureStarted: (callback: () => void) => () => void
+  onAudioCaptureStopped: (callback: () => void) => () => void
+  onAudioLevelUpdate: (callback: (data: { speaker: string; level: number; timestamp: number }) => void) => () => void
+  
+  // Transcription methods
+  getTranscriptionProviders: () => Promise<any[]>
+  setTranscriptionProvider: (provider: string, model?: string) => Promise<{ success: boolean; error?: string }>
+  getTranscriptionModels: (provider: string, apiKey: string) => Promise<string[]>
+  
+  // Audio driver setup
+  setupAudioDriver: () => Promise<any>
+  listAudioDevices: () => Promise<any>
+}
+
+export const PROCESSING_EVENTS = {
+  //global states
+  UNAUTHORIZED: "procesing-unauthorized",
+  NO_SCREENSHOTS: "processing-no-screenshots",
+  API_KEY_OUT_OF_CREDITS: "processing-api-key-out-of-credits",
+
+  //states for generating the initial solution
+  INITIAL_START: "initial-start",
+  PROBLEM_EXTRACTED: "problem-extracted",
+  SOLUTION_SUCCESS: "solution-success",
+  INITIAL_SOLUTION_ERROR: "solution-error",
+
+  //states for processing the debugging
+  DEBUG_START: "debug-start",
+  DEBUG_SUCCESS: "debug-success",
+  DEBUG_ERROR: "debug-error"
+} as const
+
+// Expose the Electron API to the renderer process
+contextBridge.exposeInMainWorld("electronAPI", {
+  updateContentDimensions: (dimensions: { width: number; height: number }) =>
+    ipcRenderer.invoke("update-content-dimensions", dimensions),
+  takeScreenshot: () => ipcRenderer.invoke("take-screenshot"),
+  getScreenshots: () => ipcRenderer.invoke("get-screenshots"),
+  deleteScreenshot: (path: string) =>
+    ipcRenderer.invoke("delete-screenshot", path),
+  processScreenshots: () => ipcRenderer.invoke("process-screenshots"),
+  
+  // New optimized methods
+  captureCurrentScreen: () => ipcRenderer.invoke("capture-current-screen"),
+  captureAndProcessInstantly: () => ipcRenderer.invoke("capture-and-process-instantly"),
+
+  // Event listeners
+  onScreenshotTaken: (
+    callback: (data: { path: string; preview: string }) => void
+  ) => {
+    const subscription = (_: any, data: { path: string; preview: string }) =>
+      callback(data)
+    ipcRenderer.on("screenshot-taken", subscription)
+    return () => {
+      ipcRenderer.removeListener("screenshot-taken", subscription)
+    }
+  },
+  onSolutionsReady: (callback: (solutions: string) => void) => {
+    const subscription = (_: any, solutions: string) => callback(solutions)
+    ipcRenderer.on("solutions-ready", subscription)
+    return () => {
+      ipcRenderer.removeListener("solutions-ready", subscription)
+    }
+  },
+  onResetView: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("reset-view", subscription)
+    return () => {
+      ipcRenderer.removeListener("reset-view", subscription)
+    }
+  },
+  onSolutionStart: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on(PROCESSING_EVENTS.INITIAL_START, subscription)
+    return () => {
+      ipcRenderer.removeListener(PROCESSING_EVENTS.INITIAL_START, subscription)
+    }
+  },
+  onDebugStart: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on(PROCESSING_EVENTS.DEBUG_START, subscription)
+    return () => {
+      ipcRenderer.removeListener(PROCESSING_EVENTS.DEBUG_START, subscription)
+    }
+  },
+
+  onDebugSuccess: (callback: (data: any) => void) => {
+    ipcRenderer.on("debug-success", (_event, data) => callback(data))
+    return () => {
+      ipcRenderer.removeListener("debug-success", (_event, data) =>
+        callback(data)
+      )
+    }
+  },
+  onDebugError: (callback: (error: string) => void) => {
+    const subscription = (_: any, error: string) => callback(error)
+    ipcRenderer.on(PROCESSING_EVENTS.DEBUG_ERROR, subscription)
+    return () => {
+      ipcRenderer.removeListener(PROCESSING_EVENTS.DEBUG_ERROR, subscription)
+    }
+  },
+  onSolutionError: (callback: (error: string) => void) => {
+    const subscription = (_: any, error: string) => callback(error)
+    ipcRenderer.on(PROCESSING_EVENTS.INITIAL_SOLUTION_ERROR, subscription)
+    return () => {
+      ipcRenderer.removeListener(
+        PROCESSING_EVENTS.INITIAL_SOLUTION_ERROR,
+        subscription
+      )
+    }
+  },
+  onProcessingNoScreenshots: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on(PROCESSING_EVENTS.NO_SCREENSHOTS, subscription)
+    return () => {
+      ipcRenderer.removeListener(PROCESSING_EVENTS.NO_SCREENSHOTS, subscription)
+    }
+  },
+
+  onProblemExtracted: (callback: (data: any) => void) => {
+    const subscription = (_: any, data: any) => callback(data)
+    ipcRenderer.on(PROCESSING_EVENTS.PROBLEM_EXTRACTED, subscription)
+    return () => {
+      ipcRenderer.removeListener(
+        PROCESSING_EVENTS.PROBLEM_EXTRACTED,
+        subscription
+      )
+    }
+  },
+  onSolutionSuccess: (callback: (data: any) => void) => {
+    const subscription = (_: any, data: any) => callback(data)
+    ipcRenderer.on(PROCESSING_EVENTS.SOLUTION_SUCCESS, subscription)
+    return () => {
+      ipcRenderer.removeListener(
+        PROCESSING_EVENTS.SOLUTION_SUCCESS,
+        subscription
+      )
+    }
+  },
+  onUnauthorized: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on(PROCESSING_EVENTS.UNAUTHORIZED, subscription)
+    return () => {
+      ipcRenderer.removeListener(PROCESSING_EVENTS.UNAUTHORIZED, subscription)
+    }
+  },
+  onApiKeyOutOfCredits: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on(PROCESSING_EVENTS.API_KEY_OUT_OF_CREDITS, subscription)
+    return () => {
+      ipcRenderer.removeListener(
+        PROCESSING_EVENTS.API_KEY_OUT_OF_CREDITS,
+        subscription
+      )
+    }
+  },
+  moveWindowLeft: () => ipcRenderer.invoke("move-window-left"),
+  moveWindowRight: () => ipcRenderer.invoke("move-window-right"),
+  updateApiKey: (apiKey: string) => ipcRenderer.invoke("update-api-key", apiKey),
+  setApiKey: (apiKey: string) => ipcRenderer.invoke("set-api-key", apiKey),
+  openExternal: (url: string) => shell.openExternal(url),
+  sendChatMessage: (message: string) => ipcRenderer.invoke("send-chat-message", message),
+  // Add a handler for the toggle-chat event
+  onToggleChat: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("toggle-chat", subscription)
+    return () => {
+      ipcRenderer.removeListener("toggle-chat", subscription)
+    }
+  },
+
+  // Add a handler for the toggle-settings event
+  onToggleSettings: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("toggle-settings", subscription)
+    return () => {
+      ipcRenderer.removeListener("toggle-settings", subscription)
+    }
+  },
+  
+  // AI Settings methods
+  getAISettings: () => ipcRenderer.invoke("get-ai-settings"),
+  saveAISettings: (settings: any) => ipcRenderer.invoke("save-ai-settings", settings),
+  fetchAIModels: (provider: string, apiKey: string) => ipcRenderer.invoke("fetch-ai-models", provider, apiKey),
+  
+  // Click-through control methods
+  setClickThrough: (enable: boolean) => ipcRenderer.invoke("set-click-through", enable),
+  enableClickThrough: () => ipcRenderer.invoke("enable-click-through"),
+  disableClickThrough: () => ipcRenderer.invoke("disable-click-through"),
+  
+  // Chat settings methods
+  getChatSettings: () => ipcRenderer.invoke("get-chat-settings"),
+  saveChatSettings: (settings: any) => ipcRenderer.invoke("save-chat-settings", settings),
+  
+  // Audio functionality methods
+  startAudioCapture: () => ipcRenderer.invoke("start-audio-capture"),
+  stopAudioCapture: () => ipcRenderer.invoke("stop-audio-capture"),
+  getAudioStatus: () => ipcRenderer.invoke("get-audio-status"),
+  getConversationHistory: () => ipcRenderer.invoke("get-conversation-history"),
+  getCurrentTranscript: () => ipcRenderer.invoke("get-current-transcript"),
+  clearAudioTranscript: () => ipcRenderer.invoke("clear-audio-transcript"),
+  updateAudioConfig: (config: any) => ipcRenderer.invoke("update-audio-config", config),
+  playAIResponse: (text: string) => ipcRenderer.invoke("play-ai-response", text),
+  
+  // Audio event listeners
+  onAudioQuestionDetected: (callback: (data: { question: string; suggestedAnswer: string; interactionId: string }) => void) => {
+    const subscription = (_: any, data: { question: string; suggestedAnswer: string; interactionId: string }) => callback(data)
+    ipcRenderer.on("audio-question-detected", subscription)
+    return () => {
+      ipcRenderer.removeListener("audio-question-detected", subscription)
+    }
+  },
+  onAudioTranscriptionReceived: (callback: (transcription: any) => void) => {
+    const subscription = (_: any, transcription: any) => callback(transcription)
+    ipcRenderer.on("audio-transcription-received", subscription)
+    return () => {
+      ipcRenderer.removeListener("audio-transcription-received", subscription)
+    }
+  },
+  onAudioUserResponseRecorded: (callback: (data: { interactionId: string; response: string }) => void) => {
+    const subscription = (_: any, data: { interactionId: string; response: string }) => callback(data)
+    ipcRenderer.on("audio-user-response-recorded", subscription)
+    return () => {
+      ipcRenderer.removeListener("audio-user-response-recorded", subscription)
+    }
+  },
+  onAudioCaptureStarted: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("audio-capture-started", subscription)
+    return () => {
+      ipcRenderer.removeListener("audio-capture-started", subscription)
+    }
+  },
+  onAudioCaptureStopped: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("audio-capture-stopped", subscription)
+    return () => {
+      ipcRenderer.removeListener("audio-capture-stopped", subscription)
+    }
+  },
+  onAudioLevelUpdate: (callback: (data: { speaker: string; level: number; timestamp: number }) => void) => {
+    const subscription = (_: any, data: { speaker: string; level: number; timestamp: number }) => callback(data)
+    ipcRenderer.on("audio-level-update", subscription)
+    return () => {
+      ipcRenderer.removeListener("audio-level-update", subscription)
+    }
+  },
+
+  // Transcription methods
+  getTranscriptionProviders: () => ipcRenderer.invoke("get-transcription-providers"),
+  setTranscriptionProvider: (provider: string, model?: string) => ipcRenderer.invoke("set-transcription-provider", provider, model),
+  getTranscriptionModels: (provider: string, apiKey: string) => ipcRenderer.invoke("get-transcription-models", provider, apiKey),
+  
+  // Audio driver setup
+  setupAudioDriver: () => ipcRenderer.invoke("setup-audio-driver"),
+  listAudioDevices: () => ipcRenderer.invoke("list-audio-devices")
+} as ElectronAPI)
+
+// Auth API exposure
+contextBridge.exposeInMainWorld("authAPI", {
+  requestPair: (deviceLabel?: string) => ipcRenderer.invoke("auth-request-pair", deviceLabel),
+  pollApproval: (id: string, code: string) => ipcRenderer.invoke("auth-poll-approval", id, code),
+  saveToken: (token: string, userId?: string, deviceLabel?: string) => ipcRenderer.invoke("auth-save-token", token, userId, deviceLabel),
+  getStatus: () => ipcRenderer.invoke("auth-get-status"),
+  logUsage: (action: string, metadata?: any) => ipcRenderer.invoke("auth-log-usage", action, metadata),
+  exchangeLoginCode: (code: string) => ipcRenderer.invoke("auth-exchange-login-code", code),
+})
+
+// Add this focus restoration handler
+ipcRenderer.on("restore-focus", () => {
+  // Try to focus the active element if it exists
+  const activeElement = document.activeElement as HTMLElement
+  if (activeElement && typeof activeElement.focus === "function") {
+    activeElement.focus()
+  }
+})
