@@ -328,18 +328,18 @@ export function Audio({ onNavigateToSettings }: AudioProps = {}) {
   };
 
   return (
-    <div className="flex flex-col gap-2 min-h-screen max-h-screen overflow-y-auto bg-gradient-to-br from-blue-50/40 via-white/20 to-purple-50/40 backdrop-blur-sm scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
+    <div className="flex flex-col gap-1.5 max-h-[500px] overflow-y-auto bg-black/70 backdrop-blur-md rounded-lg border border-white/20 shadow-lg pointer-events-auto scrollbar-thin scrollbar-thumb-gray-500 scrollbar-track-transparent max-w-md">
 
       {/* Header with Main Controls */}
-      <div className="bg-white/80 backdrop-blur-md border-b border-white/50">
+      <div className="bg-black/40 backdrop-blur-md border-b border-white/10 rounded-t-lg">
         <div className="p-2">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Headphones className="w-6 h-6 text-blue-600" />
+            <div className="flex items-center gap-2">
+              <Headphones className="w-5 h-5 text-blue-400" />
               <div>
-                <CardTitle className="text-xl text-gray-900 font-bold">Interview Assistant</CardTitle>
-                <CardDescription className="text-sm text-gray-600">
-                  Real-time conversation analysis and response suggestions
+                <CardTitle className="text-base text-white font-bold">Interview Assistant</CardTitle>
+                <CardDescription className="text-xs text-white/70">
+                  Real-time conversation analysis
                 </CardDescription>
               </div>
             </div>

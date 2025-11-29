@@ -355,12 +355,12 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
           />
         </>
       ) : (
-        <div ref={contentRef} className="relative space-y-3 px-4 py-3 w-full min-h-full">
+        <div ref={contentRef} className="relative space-y-2 px-3 py-2 w-full min-h-full">
           {/* Conditionally render the screenshot queue if solutionData is available */}
           {solutionData && (
             <div className="bg-transparent w-fit">
-              <div className="pb-3">
-                <div className="space-y-3 w-fit">
+              <div className="pb-2">
+                <div className="space-y-2 w-fit">
                   <ScreenshotQueue
                     isLoading={debugProcessing}
                     screenshots={extraScreenshots}
@@ -380,7 +380,7 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
           {/* Main Content - Modified width constraints */}
           <div className="w-full text-sm text-black bg-black/60 rounded-md">
             <div className="rounded-lg overflow-hidden">
-              <div className="px-4 py-3 space-y-4 w-full min-h-0">
+              <div className="px-3 py-2 space-y-3 w-full min-h-0">
                 {!solutionData && (
                   <>
                     <ContentSection
@@ -389,7 +389,7 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
                       isLoading={!problemStatementData}
                     />
                     {problemStatementData && (
-                      <div className="mt-4 flex">
+                      <div className="mt-2 flex">
                         <p className="text-xs bg-gradient-to-r from-gray-300 via-gray-100 to-gray-300 bg-clip-text text-transparent animate-pulse">
                           Generating solutions...
                         </p>
@@ -403,7 +403,7 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
                       title="Thoughts (Read these aloud)"
                       content={
                         thoughtsData && (
-                          <div className="space-y-3">
+                          <div className="space-y-2">
                             <div className="space-y-1">
                               {thoughtsData.map((thought, index) => (
                                 <div

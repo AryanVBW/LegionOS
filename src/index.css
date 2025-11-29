@@ -94,20 +94,18 @@
 
   html,
   body {
-    @apply bg-background text-text-primary;
+    @apply text-text-primary;
     font-family: var(--font-sans);
     margin: 0;
     padding: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
+    background: transparent;
+    overflow: visible;
   }
 
   #root {
-    width: 100%;
-    height: 100%;
     margin: 0;
     padding: 0;
+    background: transparent;
   }
 }
 

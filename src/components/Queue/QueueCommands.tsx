@@ -43,11 +43,11 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <div className="flex space-x-1.5">
+      <div className="flex gap-1">
         {/* Chat Button */}
         <button
           onClick={onToggleChat}
-          className={`px-2 py-1 rounded-md transition-all duration-200 text-[10px] font-medium flex items-center space-x-1 ${showChat
+          className={`px-1.5 py-0.5 rounded-md transition-all duration-200 text-[10px] font-medium flex items-center gap-1 ${showChat
             ? "bg-blue-500/80 text-white shadow-lg shadow-blue-500/25"
             : "bg-blue-500/30 hover:bg-blue-500/50 text-white/90"
             }`}
@@ -89,11 +89,11 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
 
       {/* Tooltip Content */}
       {isTooltipVisible && (
-        <div ref={tooltipRef} className="absolute top-full right-0 mt-2 w-80">
-          <div className="p-3 text-xs bg-black/80 backdrop-blur-md rounded-lg border border-white/10 text-white/90 shadow-lg">
-            <div className="space-y-4">
+        <div ref={tooltipRef} className="absolute top-full right-0 mt-1.5 w-72">
+          <div className="p-2.5 text-xs bg-black/80 backdrop-blur-md rounded-lg border border-white/10 text-white/90 shadow-lg">
+            <div className="space-y-2">
               <h3 className="font-medium truncate">Keyboard Shortcuts</h3>
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {/* Toggle Command */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
