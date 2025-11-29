@@ -20,18 +20,18 @@ export const ContentSection = ({
   content: React.ReactNode
   isLoading: boolean
 }) => (
-  <div className="space-y-2">
-    <h2 className="text-[13px] font-medium text-white tracking-wide">
+  <div className="space-y-1.5">
+    <h2 className="text-[11px] font-semibold text-white/90 tracking-wide uppercase">
       {title}
     </h2>
     {isLoading ? (
-      <div className="mt-4 flex">
-        <p className="text-xs bg-gradient-to-r from-gray-300 via-gray-100 to-gray-300 bg-clip-text text-transparent animate-pulse">
-          Extracting problem statement...
+      <div className="flex">
+        <p className="text-[10px] bg-gradient-to-r from-blue-300 via-white to-blue-300 bg-clip-text text-transparent animate-pulse">
+          Extracting...
         </p>
       </div>
     ) : (
-      <div className="text-[13px] leading-[1.4] text-gray-100 w-full">
+      <div className="text-[11px] leading-relaxed text-white/80">
         {content}
       </div>
     )}
@@ -46,20 +46,18 @@ const SolutionSection = ({
   content: React.ReactNode
   isLoading: boolean
 }) => (
-  <div className="space-y-2">
-    <h2 className="text-[13px] font-medium text-white tracking-wide">
+  <div className="space-y-1.5">
+    <h2 className="text-[11px] font-semibold text-white/90 tracking-wide uppercase">
       {title}
     </h2>
     {isLoading ? (
-      <div className="space-y-1.5">
-        <div className="mt-4 flex">
-          <p className="text-xs bg-gradient-to-r from-gray-300 via-gray-100 to-gray-300 bg-clip-text text-transparent animate-pulse">
-            Loading solutions...
-          </p>
-        </div>
+      <div className="flex">
+        <p className="text-[10px] bg-gradient-to-r from-blue-300 via-white to-blue-300 bg-clip-text text-transparent animate-pulse">
+          Loading...
+        </p>
       </div>
     ) : (
-      <div className="w-full overflow-hidden">
+      <div className="w-full overflow-hidden rounded-md">
         <SyntaxHighlighter
           showLineNumbers
           language="python"
@@ -68,10 +66,13 @@ const SolutionSection = ({
             width: "100%",
             maxWidth: "100%",
             margin: 0,
-            padding: "1rem",
+            padding: "0.75rem",
+            fontSize: "10px",
+            lineHeight: "1.4",
             whiteSpace: "pre-wrap",
             wordBreak: "break-word",
-            overflowX: "auto"
+            overflowX: "auto",
+            borderRadius: "6px"
           }}
           wrapLongLines={true}
         >
@@ -91,27 +92,21 @@ export const ComplexitySection = ({
   spaceComplexity: string | null
   isLoading: boolean
 }) => (
-  <div className="space-y-2">
-    <h2 className="text-[13px] font-medium text-white tracking-wide">
+  <div className="space-y-1.5">
+    <h2 className="text-[11px] font-semibold text-white/90 tracking-wide uppercase">
       Complexity
     </h2>
     {isLoading ? (
-      <p className="text-xs bg-gradient-to-r from-gray-300 via-gray-100 to-gray-300 bg-clip-text text-transparent animate-pulse">
-        Calculating complexity...
+      <p className="text-[10px] bg-gradient-to-r from-blue-300 via-white to-blue-300 bg-clip-text text-transparent animate-pulse">
+        Calculating...
       </p>
     ) : (
-      <div className="space-y-1">
-        <div className="flex items-start gap-2 text-[13px] leading-[1.4] text-gray-100">
-          <div className="w-1 h-1 rounded-full bg-blue-400/80 mt-2 shrink-0" />
-          <div>
-            <strong>Time:</strong> {timeComplexity}
-          </div>
+      <div className="flex gap-3">
+        <div className="flex items-center gap-1.5 text-[10px] text-white/80 bg-white/5 px-2 py-1 rounded-md border border-white/10">
+          <span className="text-blue-400 font-medium">Time:</span> {timeComplexity}
         </div>
-        <div className="flex items-start gap-2 text-[13px] leading-[1.4] text-gray-100">
-          <div className="w-1 h-1 rounded-full bg-blue-400/80 mt-2 shrink-0" />
-          <div>
-            <strong>Space:</strong> {spaceComplexity}
-          </div>
+        <div className="flex items-center gap-1.5 text-[10px] text-white/80 bg-white/5 px-2 py-1 rounded-md border border-white/10">
+          <span className="text-purple-400 font-medium">Space:</span> {spaceComplexity}
         </div>
       </div>
     )}
@@ -355,7 +350,7 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
           />
         </>
       ) : (
-        <div ref={contentRef} className="relative space-y-2 px-3 py-2 w-full min-h-full">
+        <div ref={contentRef} className="relative space-y-2 p-2 inline-block">
           {/* Conditionally render the screenshot queue if solutionData is available */}
           {solutionData && (
             <div className="bg-transparent w-fit">
@@ -377,10 +372,10 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
             onTooltipVisibilityChange={handleTooltipVisibilityChange}
           />
 
-          {/* Main Content - Modified width constraints */}
-          <div className="w-full text-sm text-black bg-black/60 rounded-md">
+          {/* Main Content */}
+          <div className="text-xs text-white bg-black/80 backdrop-blur-xl rounded-lg border border-white/15 shadow-xl max-w-sm">
             <div className="rounded-lg overflow-hidden">
-              <div className="px-3 py-2 space-y-3 w-full min-h-0">
+              <div className="p-3 space-y-2.5">
                 {!solutionData && (
                   <>
                     <ContentSection

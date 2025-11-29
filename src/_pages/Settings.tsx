@@ -259,167 +259,141 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
   const currentProvider = providers[selectedProvider]
 
   return (
-    <div ref={contentRef} className="bg-black/70 backdrop-blur-md rounded-lg border border-white/20 shadow-lg pointer-events-auto inline-block max-w-sm overflow-visible">
-      <div className="inline-block min-w-[320px]">
-        {/* Header with Back Button */}
-        <div className="mb-1.5 flex items-center gap-1.5 px-2 py-1.5 border-b border-white/10">
-          <button
-            onClick={onNavigateToQueue}
-            className="flex items-center gap-1.5 px-2 py-1 text-white/90 hover:text-white bg-white/5 hover:bg-white/10 rounded border border-white/10 transition-all duration-200 backdrop-blur-md group"
-          >
-            <svg className="w-4 h-4 text-white/70 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            <span className="text-sm font-medium">Back</span>
-          </button>
-          <div>
-            <h1 className="text-base font-bold text-white">Settings</h1>
-          </div>
-        </div>
+    <div ref={contentRef} className="bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto inline-block w-80 overflow-visible">
+      {/* Header with Back Button */}
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10">
+        <button
+          onClick={onNavigateToQueue}
+          className="flex items-center gap-1 px-2 py-1 text-white/80 hover:text-white bg-white/8 hover:bg-white/15 rounded-md border border-white/10 transition-all duration-200 group"
+        >
+          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+          <span className="text-xs font-medium">Back</span>
+        </button>
+        <h1 className="text-sm font-semibold text-white">Settings</h1>
+      </div>
 
         {/* Tab Navigation */}
-        <div className="mb-1.5 bg-black/40 border-b border-white/10 backdrop-blur-md">
-          <div className="p-1.5">
-            <div className="flex gap-1">
-              <button
-                onClick={() => setActiveTab('ai')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-medium text-sm transition-all duration-200 ${activeTab === 'ai'
-                  ? 'bg-blue-500 text-white shadow-lg'
-                  : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
-                  }`}
-              >
-                <Bot className="w-4 h-4" />
-                AI Providers
-              </button>
-              <button
-                onClick={() => setActiveTab('audio')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-medium text-sm transition-all duration-200 ${activeTab === 'audio'
-                  ? 'bg-purple-500 text-white shadow-lg'
-                  : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
-                  }`}
-              >
-                <Mic className="w-4 h-4" />
-                Audio Settings
-              </button>
-            </div>
-          </div>
+      <div className="px-3 py-2 border-b border-white/10">
+        <div className="flex gap-1">
+          <button
+            onClick={() => setActiveTab('ai')}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-medium text-[11px] transition-all duration-200 ${activeTab === 'ai'
+              ? 'bg-blue-500 text-white shadow-md'
+              : 'bg-white/8 text-white/60 hover:bg-white/15 hover:text-white border border-white/10'
+              }`}
+          >
+            <Bot className="w-3.5 h-3.5" />
+            AI Providers
+          </button>
+          <button
+            onClick={() => setActiveTab('audio')}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-medium text-[11px] transition-all duration-200 ${activeTab === 'audio'
+              ? 'bg-purple-500 text-white shadow-md'
+              : 'bg-white/8 text-white/60 hover:bg-white/15 hover:text-white border border-white/10'
+              }`}
+          >
+            <Mic className="w-3.5 h-3.5" />
+            Audio
+          </button>
         </div>
+      </div>
 
         {/* AI Provider Settings Tab */}
         {activeTab === 'ai' && (
-          <>
+          <div className="p-3 space-y-3 max-h-[400px] overflow-y-auto scrollbar-thin">
             {/* Provider Selection */}
-            <div className="mb-1.5 bg-black/60 border-b border-white/20 backdrop-blur-lg">
-              <div className="p-2">
-                <h2 className="text-sm font-semibold text-white mb-1">Select AI Provider</h2>
-                <p className="text-xs text-white/70 mb-2">
-                  Choose which AI provider you want to use for processing
-                </p>
-                <div className="flex gap-1.5 flex-wrap">
-                  {Object.entries(providers).map(([key, config]) => (
-                    <button
-                      key={key}
-                      onClick={() => setSelectedProvider(key as AIProvider)}
-                      className={`px-2.5 py-1.5 rounded-lg border transition-colors text-sm ${selectedProvider === key
-                        ? 'bg-blue-500 text-white border-blue-500'
-                        : 'bg-white/10 text-white/90 border-white/20 hover:bg-white/20'
-                        }`}
-                    >
-                      {config.name}
-                    </button>
-                  ))}
-                </div>
+            <div className="space-y-2">
+              <div>
+                <h2 className="text-xs font-semibold text-white">AI Provider</h2>
+                <p className="text-[10px] text-white/50 mt-0.5">Select your preferred AI service</p>
+              </div>
+              <div className="flex gap-1.5">
+                {Object.entries(providers).map(([key, config]) => (
+                  <button
+                    key={key}
+                    onClick={() => setSelectedProvider(key as AIProvider)}
+                    className={`px-2.5 py-1.5 rounded-md border transition-all duration-200 text-[11px] font-medium ${selectedProvider === key
+                      ? 'bg-blue-500 text-white border-blue-500 shadow-md'
+                      : 'bg-white/8 text-white/70 border-white/15 hover:bg-white/15 hover:text-white'
+                      }`}
+                  >
+                    {config.name}
+                  </button>
+                ))}
               </div>
             </div>
 
             {/* Provider Configuration */}
-            <div className="mb-1.5 bg-black/60 border-b border-white/20 backdrop-blur-lg">
-              <div className="p-2">
-                <h2 className="text-sm font-semibold text-white mb-1">{currentProvider.name} Configuration</h2>
-                <p className="text-xs text-white/70 mb-2">
-                  Configure your {currentProvider.name} API settings
-                </p>
-                <div className="space-y-2">
-                  {/* API Key Input */}
+            <div className="space-y-2 p-2.5 bg-white/5 rounded-lg border border-white/10">
+              <h3 className="text-[11px] font-medium text-white/80">{currentProvider.name} API Key</h3>
+              <div className="flex gap-1.5">
+                <input
+                  id="apiKey"
+                  type="password"
+                  placeholder={`Enter API key`}
+                  value={currentProvider.apiKey}
+                  onChange={(e) => handleApiKeyChange(selectedProvider, e.target.value)}
+                  className="flex-1 px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-[11px] transition-all"
+                />
+                <button
+                  onClick={() => fetchModels(selectedProvider)}
+                  disabled={!currentProvider.apiKey.trim() || currentProvider.isLoading}
+                  className="px-2.5 py-1.5 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-md transition-colors text-[10px] font-medium"
+                >
+                  {currentProvider.isLoading ? '...' : 'Fetch'}
+                </button>
+              </div>
+
+              {/* Model Selection */}
+              {currentProvider.models.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-white/10">
                   <div className="space-y-1">
-                    <label htmlFor="apiKey" className="text-sm font-medium text-white">API Key</label>
-                    <div className="flex gap-1.5">
-                      <input
-                        id="apiKey"
-                        type="password"
-                        placeholder={`Enter your ${currentProvider.name} API key`}
-                        value={currentProvider.apiKey}
-                        onChange={(e) => handleApiKeyChange(selectedProvider, e.target.value)}
-                        className="flex-1 px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
-                      />
-                      <button
-                        onClick={() => fetchModels(selectedProvider)}
-                        disabled={!currentProvider.apiKey.trim() || currentProvider.isLoading}
-                        className="px-2.5 py-1.5 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-500 disabled:cursor-not-allowed text-white rounded-md transition-colors whitespace-nowrap text-xs"
-                      >
-                        {currentProvider.isLoading ? 'Loading...' : 'Fetch Models'}
-                      </button>
-                    </div>
+                    <label htmlFor="chatModel" className="text-[10px] font-medium text-white/70">Chat Model</label>
+                    <select
+                      id="chatModel"
+                      value={currentProvider.selectedChatModel}
+                      onChange={(e) => handleChatModelSelect(selectedProvider, e.target.value)}
+                      className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
+                    >
+                      <option value="" className="bg-gray-800">Select chat model...</option>
+                      {currentProvider.models.map((model) => (
+                        <option key={model} value={model} className="bg-gray-800">{model}</option>
+                      ))}
+                    </select>
                   </div>
 
-                  {/* Model Selection */}
-                  {currentProvider.models.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="space-y-1">
-                        <label htmlFor="chatModel" className="text-sm font-medium text-white">Chat Model</label>
-                        <select
-                          id="chatModel"
-                          value={currentProvider.selectedChatModel}
-                          onChange={(e) => handleChatModelSelect(selectedProvider, e.target.value)}
-                          className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
-                        >
-                          <option value="" className="bg-gray-800 text-white">Select model for chat...</option>
-                          {currentProvider.models.map((model) => (
-                            <option key={model} value={model} className="bg-gray-800 text-white">
-                              {model}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                  <div className="space-y-1">
+                    <label htmlFor="screenshotModel" className="text-[10px] font-medium text-white/70">Screenshot Model</label>
+                    <select
+                      id="screenshotModel"
+                      value={currentProvider.selectedScreenshotModel}
+                      onChange={(e) => handleScreenshotModelSelect(selectedProvider, e.target.value)}
+                      className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
+                    >
+                      <option value="" className="bg-gray-800">Select screenshot model...</option>
+                      {currentProvider.models.map((model) => (
+                        <option key={model} value={model} className="bg-gray-800">{model}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
 
-                      <div className="space-y-1.5">
-                        <label htmlFor="screenshotModel" className="text-sm font-medium text-white">Screenshot Processing Model</label>
-                        <select
-                          id="screenshotModel"
-                          value={currentProvider.selectedScreenshotModel}
-                          onChange={(e) => handleScreenshotModelSelect(selectedProvider, e.target.value)}
-                          className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
-                        >
-                          <option value="" className="bg-gray-800 text-white">Select model for screenshot processing...</option>
-                          {currentProvider.models.map((model) => (
-                            <option key={model} value={model} className="bg-gray-800 text-white">
-                              {model}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
+              {/* Current Selection Display */}
+              {(currentProvider.selectedChatModel || currentProvider.selectedScreenshotModel) && (
+                <div className="p-2 bg-green-500/15 border border-green-500/25 rounded-md text-[10px]">
+                  {currentProvider.selectedChatModel && (
+                    <p className="text-green-300"><strong>Chat:</strong> {currentProvider.selectedChatModel}</p>
                   )}
-
-                  {/* Current Selection Display */}
-                  {(currentProvider.selectedChatModel || currentProvider.selectedScreenshotModel) && (
-                    <div className="p-2 bg-green-500/20 border border-green-500/30 rounded-md space-y-0.5">
-                      {currentProvider.selectedChatModel && (
-                        <p className="text-sm text-green-300">
-                          <strong>Chat Model:</strong> {currentProvider.selectedChatModel}
-                        </p>
-                      )}
-                      {currentProvider.selectedScreenshotModel && (
-                        <p className="text-sm text-green-300">
-                          <strong>Screenshot Model:</strong> {currentProvider.selectedScreenshotModel}
-                        </p>
-                      )}
-                    </div>
+                  {currentProvider.selectedScreenshotModel && (
+                    <p className="text-green-300"><strong>Screenshot:</strong> {currentProvider.selectedScreenshotModel}</p>
                   )}
                 </div>
-              </div>
+              )}
             </div>
-          </>
+          </div>
         )}
 
         {/* Audio Settings Tab */}
@@ -742,15 +716,14 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
         )}
 
         {/* Save Button */}
-        <div className="flex justify-end mt-3 pt-2 border-t border-white/10">
+        <div className="flex justify-end px-3 py-2 border-t border-white/10">
           <button
             onClick={saveSettings}
-            className="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors font-medium text-sm"
+            className="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors text-[11px] font-medium shadow-md"
           >
             Save Settings
           </button>
         </div>
-      </div>
     </div>
   )
 }

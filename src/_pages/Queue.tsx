@@ -326,90 +326,87 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
   }, [])
 
   return (
-    <div ref={contentRef} className="bg-transparent inline-block overflow-visible">
-      <div className="inline-block">
-        {/* Screenshot thumbnails - only show if there are screenshots */}
-        {screenshots.length > 0 && (
-          <ScreenshotQueue
-            isLoading={false}
-            screenshots={screenshots}
-            onDeleteScreenshot={handleDeleteScreenshot}
-          />
-        )}
+    <div ref={contentRef} className="bg-transparent inline-flex flex-col gap-1 overflow-visible">
+      {/* Screenshot thumbnails - only show if there are screenshots */}
+      {screenshots.length > 0 && (
+        <ScreenshotQueue
+          isLoading={false}
+          screenshots={screenshots}
+          onDeleteScreenshot={handleDeleteScreenshot}
+        />
+      )}
 
-        {/* Main pill navbar */}
-        <div className="inline-block">
-          <div className="text-xs text-white/90 backdrop-blur-md bg-black/70 py-1 px-2 flex items-center gap-1.5 rounded-full border border-white/20 shadow-lg pointer-events-auto">
+      {/* Main pill navbar */}
+      <div className="inline-flex">
+        <div className="text-[11px] text-white/90 backdrop-blur-xl bg-black/75 py-1.5 px-2.5 flex items-center gap-2 rounded-full border border-white/15 shadow-2xl pointer-events-auto">
             {/* Auth status */}
-            <AuthStatus />
-            {/* Show/Hide */}
-            <div className="flex items-center gap-1.5 bg-white/5 rounded-lg px-1.5 py-0.5 border border-white/10">
-              <span className="text-[10px] leading-none font-medium text-white/70">Show/Hide</span>
-              <div className="flex gap-0.5">
-                <span className="bg-white/10 rounded px-1.5 py-0.5 text-[10px] leading-none text-white/90 font-mono flex items-center justify-center min-w-[16px]">
-                  <Command className="w-2.5 h-2.5" />
-                </span>
-                <span className="bg-white/10 rounded px-1.5 py-0.5 text-[10px] leading-none text-white/90 font-mono min-w-[16px] text-center">
-                  B
-                </span>
-              </div>
+          <AuthStatus />
+          
+          {/* Divider */}
+          <div className="h-3.5 w-px bg-white/20" />
+          
+          {/* Show/Hide */}
+          <div className="flex items-center gap-1 bg-white/8 rounded-md px-1.5 py-0.5 border border-white/10 hover:bg-white/12 transition-colors">
+            <span className="text-[10px] font-medium text-white/60">Hide</span>
+            <div className="flex gap-0.5">
+              <kbd className="bg-white/10 rounded px-1 py-0.5 text-[9px] text-white/80 font-mono flex items-center">
+                <Command className="w-2.5 h-2.5" />
+              </kbd>
+              <kbd className="bg-white/10 rounded px-1 py-0.5 text-[9px] text-white/80 font-mono">B</kbd>
             </div>
+          </div>
 
-            {/* Screenshot */}
-            <div className="flex items-center gap-1.5 bg-white/5 rounded-lg px-1.5 py-0.5 border border-white/10">
-              <span className="text-[10px] leading-none font-medium text-white/70 truncate max-w-[80px]">
-                {screenshots.length === 0
-                  ? "Take Shot"
-                  : "Screenshot"}
-              </span>
-              <div className="flex gap-0.5">
-                <span className="bg-white/10 rounded px-1.5 py-0.5 text-[10px] leading-none text-white/90 font-mono flex items-center justify-center min-w-[16px]">
-                  <Command className="w-2.5 h-2.5" />
-                </span>
-                <span className="bg-white/10 rounded px-1.5 py-0.5 text-[10px] leading-none text-white/90 font-mono min-w-[16px] text-center">
-                  H
-                </span>
-              </div>
+          {/* Screenshot */}
+          <div className="flex items-center gap-1 bg-white/8 rounded-md px-1.5 py-0.5 border border-white/10 hover:bg-white/12 transition-colors">
+            <span className="text-[10px] font-medium text-white/60">
+              {screenshots.length === 0 ? "Capture" : `Shot (${screenshots.length})`}
+            </span>
+            <div className="flex gap-0.5">
+              <kbd className="bg-white/10 rounded px-1 py-0.5 text-[9px] text-white/80 font-mono flex items-center">
+                <Command className="w-2.5 h-2.5" />
+              </kbd>
+              <kbd className="bg-white/10 rounded px-1 py-0.5 text-[9px] text-white/80 font-mono">H</kbd>
             </div>
+          </div>
 
-            {/* Solve Command */}
-            {screenshots.length > 0 && (
-              <button
-                onClick={handleProcessScreenshots}
-                className="flex items-center gap-1.5 px-1.5 py-0.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 transition-all rounded-lg cursor-pointer group"
-                title="Process Screenshots (Cmd+Enter)"
-              >
-                <span className="text-[10px] leading-none font-medium text-blue-200 group-hover:text-blue-100">Solve</span>
-                <div className="flex gap-0.5">
-                  <span className="bg-blue-500/20 rounded px-1.5 py-0.5 text-[10px] leading-none text-blue-100 font-mono flex items-center justify-center min-w-[16px]">
-                    <Command className="w-2.5 h-2.5" />
-                  </span>
-                  <span className="bg-blue-500/20 rounded px-1.5 py-0.5 text-[10px] leading-none text-blue-100 font-mono flex items-center justify-center min-w-[16px]">
-                    <CornerDownLeft className="w-2.5 h-2.5" />
-                  </span>
-                </div>
-              </button>
-            )}
+          {/* Solve Command */}
+          {screenshots.length > 0 && (
+            <button
+              onClick={handleProcessScreenshots}
+              className="flex items-center gap-1 px-2 py-0.5 bg-blue-500/25 hover:bg-blue-500/40 border border-blue-400/30 transition-all rounded-md cursor-pointer group"
+              title="Process Screenshots (Cmd+Enter)"
+            >
+              <span className="text-[10px] font-semibold text-blue-200 group-hover:text-blue-100">Solve</span>
+              <div className="flex gap-0.5">
+                <kbd className="bg-blue-500/30 rounded px-1 py-0.5 text-[9px] text-blue-100 font-mono flex items-center">
+                  <Command className="w-2.5 h-2.5" />
+                </kbd>
+                <kbd className="bg-blue-500/30 rounded px-1 py-0.5 text-[9px] text-blue-100 font-mono flex items-center">
+                  <CornerDownLeft className="w-2.5 h-2.5" />
+                </kbd>
+              </div>
+            </button>
+          )}
 
-            {/* Separator */}
-            <div className="mx-0.5 h-3 w-px bg-white/20" />
+          {/* Divider */}
+          <div className="h-3.5 w-px bg-white/20" />
 
             <QueueCommands
-              onTooltipVisibilityChange={handleTooltipVisibilityChange}
-              onToggleChat={onToggleChat}
-              onNavigateToSettings={onNavigateToSettings}
-              onNavigateToAudio={onNavigateToAudio}
-              showChat={showChat}
-              view={view}
-            />
-          </div>
+            onTooltipVisibilityChange={handleTooltipVisibilityChange}
+            onToggleChat={onToggleChat}
+            onNavigateToSettings={onNavigateToSettings}
+            onNavigateToAudio={onNavigateToAudio}
+            showChat={showChat}
+            view={view}
+          />
         </div>
+      </div>
 
-        {/* Solutions Display - expands when there's content */}
-        {(problemStatementData || solutionData) && (
-          <div className="text-sm text-white bg-black/70 mt-1 rounded-lg border border-white/20 backdrop-blur-md pointer-events-auto max-w-md">
-            <div className="overflow-hidden rounded-lg">
-              <div className="px-2 py-2 space-y-2">
+      {/* Solutions Display - expands when there's content */}
+      {(problemStatementData || solutionData) && (
+        <div className="text-xs text-white bg-black/80 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto max-w-sm">
+          <div className="overflow-hidden rounded-lg">
+            <div className="p-3 space-y-2.5">
                 {!solutionData && problemStatementData && (
                   <>
                     {/* MCQ Auto-Answer Display */}
@@ -513,7 +510,6 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
             </div>
           </div>
         )}
-      </div>
     </div>
   )
 }
