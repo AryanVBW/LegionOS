@@ -72,75 +72,75 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose }) => {
   }
 
   return (
-    <Card className="w-64 max-h-[400px] flex flex-col shadow-2xl bg-black/80 backdrop-blur-md border-white/20">
-      <CardHeader className="flex-shrink-0 p-2 space-y-0.5 border-b border-white/10">
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-base">AI Assistant</CardTitle>
-            <CardDescription>Ask me anything</CardDescription>
+    <div className="w-72 max-h-[380px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
+        <div>
+          <h3 className="text-sm font-semibold text-white">AI Assistant</h3>
+          <p className="text-[10px] text-white/50">Ask anything</p>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onClose}
+          className="text-white/60 hover:text-white hover:bg-white/10"
+        >
+          <X className="w-3.5 h-3.5" />
+        </Button>
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-2 space-y-2 scrollbar-thin min-h-[120px] max-h-[260px]">
+        {messages.length === 0 && (
+          <div className="text-center text-white/40 text-[11px] py-6">
+            Start a conversation...
           </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onClose}
-            className="hover:bg-surface-elevated"
+        )}
+        {messages.map((message, index) => (
+          <div
+            key={index}
+            className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
           >
-            <X className="w-4 h-4" />
-          </Button>
-        </div>
-      </CardHeader>
-
-      <CardContent className="flex-1 flex flex-col min-h-0 p-2">
-        <div className="flex-1 overflow-y-auto space-y-2 mb-2 scrollbar-thin min-h-[100px]">
-          {messages.length === 0 && (
-            <div className="text-center text-text-tertiary text-sm py-4">
-              Start a conversation...
-            </div>
-          )}
-          {messages.map((message, index) => (
             <div
-              key={index}
-              className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+              className={`max-w-[85%] rounded-md px-2.5 py-1.5 ${message.role === "user"
+                ? "bg-blue-500 text-white"
+                : "bg-white/10 text-white/90"
+                }`}
             >
-              <div
-                className={`max-w-[80%] rounded-lg px-3 py-1.5 ${message.role === "user"
-                  ? "bg-primary text-white"
-                  : "bg-surface-elevated text-text-primary"
-                  }`}
-              >
-                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-              </div>
+              <p className="text-[11px] leading-relaxed whitespace-pre-wrap">{message.content}</p>
             </div>
-          ))}
-          {isLoading && (
-            <div className="flex justify-start">
-              <div className="bg-surface-elevated text-text-primary rounded-lg px-3 py-1.5">
-                <Loader2 className="w-4 h-4 animate-spin" />
-              </div>
+          </div>
+        ))}
+        {isLoading && (
+          <div className="flex justify-start">
+            <div className="bg-white/10 text-white/90 rounded-md px-2.5 py-1.5">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
             </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
+          </div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
 
-        <div className="flex gap-1 flex-shrink-0 pt-1 border-t border-white/10">
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder="Type a message..."
-            disabled={isLoading}
-            className="flex-1"
-          />
-          <Button
-            onClick={handleSend}
-            disabled={isLoading || !input.trim()}
-            size="icon"
-          >
-            <Send className="w-4 h-4" />
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      {/* Input */}
+      <div className="flex gap-1.5 p-2 border-t border-white/10">
+        <Input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyPress={handleKeyPress}
+          placeholder="Type a message..."
+          disabled={isLoading}
+          className="flex-1 bg-white/8 border-white/15 text-white placeholder:text-white/30"
+        />
+        <Button
+          onClick={handleSend}
+          disabled={isLoading || !input.trim()}
+          size="icon-sm"
+          className="bg-blue-500 hover:bg-blue-600 text-white"
+        >
+          <Send className="w-3.5 h-3.5" />
+        </Button>
+      </div>
+    </div>
   )
 }
 

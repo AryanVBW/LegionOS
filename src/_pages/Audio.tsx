@@ -328,154 +328,108 @@ export function Audio({ onNavigateToSettings }: AudioProps = {}) {
   };
 
   return (
-    <div className="flex flex-col gap-1.5 max-h-[500px] overflow-y-auto bg-black/70 backdrop-blur-md rounded-lg border border-white/20 shadow-lg pointer-events-auto scrollbar-thin scrollbar-thumb-gray-500 scrollbar-track-transparent max-w-md">
+    <div className="flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-80 max-h-[450px] overflow-hidden">
 
-      {/* Header with Main Controls */}
-      <div className="bg-black/40 backdrop-blur-md border-b border-white/10 rounded-t-lg">
-        <div className="p-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Headphones className="w-5 h-5 text-blue-400" />
-              <div>
-                <CardTitle className="text-base text-white font-bold">Interview Assistant</CardTitle>
-                <CardDescription className="text-xs text-white/70">
-                  Real-time conversation analysis
-                </CardDescription>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500">Go to</span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-white/70 hover:bg-white/90 text-gray-700 border-gray-300"
-                onClick={() => {
-                  console.log('Settings button clicked');
-                  if (onNavigateToSettings) {
-                    onNavigateToSettings();
-                  } else {
-                    console.warn('No navigation function provided for settings');
-                  }
-                }}
-                style={{ pointerEvents: 'auto' }}
-              >
-                <Settings className="w-4 h-4 mr-1" />
-                Settings
-              </Button>
-            </div>
+      {/* Header */}
+      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
+        <div className="flex items-center gap-2">
+          <Headphones className="w-4 h-4 text-purple-400" />
+          <div>
+            <CardTitle className="text-sm text-white font-semibold">Audio Assistant</CardTitle>
+            <CardDescription className="text-[10px] text-white/50">Real-time analysis</CardDescription>
           </div>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-white/60 hover:text-white hover:bg-white/10"
+          onClick={() => onNavigateToSettings?.()}
+        >
+          <Settings className="w-3.5 h-3.5" />
+        </Button>
+      </div>
 
-        <div className="space-y-2 p-2">
-          {/* Main Control Bar */}
-          <div className="flex items-center justify-between p-2 bg-gradient-to-r from-gray-50 to-gray-100 border-b">
-            <div className="flex items-center gap-4">
-              <Button
-                onClick={toggleAudioCapture}
-                disabled={isLoading}
-                size="lg"
-                className={`flex items-center gap-2 px-6 py-3 font-semibold text-white border-none transition-all duration-200 hover:scale-105 cursor-pointer ${isAudioActive
-                  ? 'bg-red-600 hover:bg-red-700 shadow-lg shadow-red-200'
-                  : 'bg-green-600 hover:bg-green-700 shadow-lg shadow-green-200'
-                  }`}
-                style={{ pointerEvents: 'auto' }}
-              >
-                {isAudioActive ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-                {isLoading ? 'Processing...' : isAudioActive ? 'Stop Listening' : 'Start Listening'}
-              </Button>
+      {/* Control Bar */}
+      <div className="px-3 py-2 border-b border-white/10 space-y-2">
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={toggleAudioCapture}
+            disabled={isLoading}
+            size="sm"
+            className={`flex-1 flex items-center justify-center gap-1.5 text-[11px] font-medium ${isAudioActive
+              ? 'bg-red-500 hover:bg-red-600 text-white'
+              : 'bg-green-500 hover:bg-green-600 text-white'
+              }`}
+          >
+            {isAudioActive ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+            {isLoading ? '...' : isAudioActive ? 'Stop' : 'Start'}
+          </Button>
 
-              <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${isAudioActive
-                ? 'bg-green-100 text-green-800 border border-green-200'
-                : 'bg-gray-100 text-gray-600 border border-gray-200'
-                }`}>
-                <div className={`w-2 h-2 rounded-full ${isAudioActive ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`} />
-                {isAudioActive ? 'Listening...' : 'Ready'}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                onClick={toggleLiveAnswer}
-                className={`flex items-center gap-2 px-4 py-2 font-semibold text-white transition-all duration-200 ${isLiveAnswerEnabled
-                  ? 'bg-purple-600 hover:bg-purple-700'
-                  : 'bg-gray-500 hover:bg-gray-600'
-                  }`}
-                style={{ pointerEvents: 'auto' }}
-              >
-                {isPlayingResponse ? <Volume2 className="w-4 h-4 animate-pulse" /> : <VolumeX className="w-4 h-4" />}
-                Live Answer {isLiveAnswerEnabled ? 'ON' : 'OFF'}
-              </Button>
-
-              <Button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  console.log('Test Question button clicked');
-                  const testQuestions = [
-                    {
-                      question: "What is the time complexity of a binary search algorithm?",
-                      answer: "Binary search has O(log n) time complexity because it eliminates half the search space with each comparison, making it very efficient for sorted arrays."
-                    },
-                    {
-                      question: "Can you explain the difference between React hooks and class components?",
-                      answer: "React hooks allow functional components to manage state and lifecycle methods, providing cleaner code, better performance, and easier testing compared to class components."
-                    },
-                    {
-                      question: "How would you implement a REST API authentication system?",
-                      answer: "I'd use JWT tokens with a secure authentication endpoint, store tokens securely on the client, implement refresh tokens, and validate tokens on protected routes with proper error handling."
-                    }
-                  ];
-                  const randomTest = testQuestions[Math.floor(Math.random() * testQuestions.length)];
-                  setCurrentSuggestion({
-                    question: randomTest.question,
-                    suggestedAnswer: randomTest.answer,
-                    interactionId: `test_${Date.now()}`,
-                    questionType: 'technical'
-                  });
-                  if (isLiveAnswerEnabled) {
-                    speakResponse(randomTest.answer);
-                  }
-                }}
-                variant="outline"
-                className="bg-blue-100 hover:bg-blue-200 text-blue-700 border-blue-300"
-                style={{ pointerEvents: 'auto' }}
-              >
-                <FlaskConical className="w-4 h-4" />
-                Test Question
-              </Button>
-            </div>
+          <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-medium ${isAudioActive
+            ? 'bg-green-500/20 text-green-300 border border-green-500/30'
+            : 'bg-white/10 text-white/60 border border-white/10'
+            }`}>
+            <div className={`w-1.5 h-1.5 rounded-full ${isAudioActive ? 'bg-green-400 animate-pulse' : 'bg-white/40'}`} />
+            {isAudioActive ? 'Live' : 'Ready'}
           </div>
 
-          {/* Audio Visualization */}
-          {isAudioActive && (
-            <div className="grid grid-cols-2 gap-3 p-3 bg-gray-900 rounded-xl">
-              <div className="text-center">
-                <p className="text-xs text-gray-300 mb-2 flex items-center justify-center gap-1">
-                  <Mic className="w-3 h-3" />
-                  Microphone
-                </p>
-                <CompactWaveform
-                  waveform={microphoneWaveform}
-                  color="#10b981"
-                  isActive={microphoneLevel > 0.05}
-                />
-                <p className="text-xs text-gray-400 mt-1">{(microphoneLevel * 100).toFixed(0)}%</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xs text-gray-300 mb-2 flex items-center justify-center gap-1">
-                  <Volume2 className="w-3 h-3" />
-                  Response
-                </p>
-                <CompactWaveform
-                  waveform={outputWaveform}
-                  color="#8b5cf6"
-                  isActive={isPlayingResponse}
-                />
-                <p className="text-xs text-gray-400 mt-1">{isPlayingResponse ? 'Playing...' : 'Ready'}</p>
-              </div>
-            </div>
-          )}
+          <Button
+            onClick={toggleLiveAnswer}
+            size="sm"
+            className={`flex items-center gap-1 text-[10px] ${isLiveAnswerEnabled
+              ? 'bg-purple-500 hover:bg-purple-600 text-white'
+              : 'bg-white/10 hover:bg-white/20 text-white/70'
+              }`}
+          >
+            {isPlayingResponse ? <Volume2 className="w-3 h-3 animate-pulse" /> : <VolumeX className="w-3 h-3" />}
+            Auto
+          </Button>
+
+          <Button
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const testQuestions = [
+                { question: "What is the time complexity of binary search?", answer: "O(log n) - eliminates half the search space each comparison." },
+                { question: "Explain React hooks vs class components?", answer: "Hooks allow functional components to manage state with cleaner code." },
+                { question: "How to implement REST API auth?", answer: "Use JWT tokens with secure endpoints and refresh token flow." }
+              ];
+              const randomTest = testQuestions[Math.floor(Math.random() * testQuestions.length)];
+              setCurrentSuggestion({
+                question: randomTest.question,
+                suggestedAnswer: randomTest.answer,
+                interactionId: `test_${Date.now()}`,
+                questionType: 'technical'
+              });
+              if (isLiveAnswerEnabled) speakResponse(randomTest.answer);
+            }}
+            size="sm"
+            className="bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-400/30 text-[10px]"
+          >
+            <FlaskConical className="w-3 h-3" />
+            Test
+          </Button>
         </div>
+
+        {/* Audio Visualization */}
+        {isAudioActive && (
+          <div className="grid grid-cols-2 gap-2 p-2 bg-black/40 rounded-md">
+            <div className="text-center">
+              <p className="text-[9px] text-white/50 mb-1 flex items-center justify-center gap-1">
+                <Mic className="w-2.5 h-2.5" /> Mic
+              </p>
+              <CompactWaveform waveform={microphoneWaveform} color="#10b981" isActive={microphoneLevel > 0.05} />
+              <p className="text-[9px] text-white/40 mt-0.5">{(microphoneLevel * 100).toFixed(0)}%</p>
+            </div>
+            <div className="text-center">
+              <p className="text-[9px] text-white/50 mb-1 flex items-center justify-center gap-1">
+                <Volume2 className="w-2.5 h-2.5" /> Out
+              </p>
+              <CompactWaveform waveform={outputWaveform} color="#8b5cf6" isActive={isPlayingResponse} />
+              <p className="text-[9px] text-white/40 mt-0.5">{isPlayingResponse ? 'Playing' : 'Ready'}</p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Current Question & Answer */}

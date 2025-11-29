@@ -39,17 +39,17 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
 
   return (
     <div
-      className="relative inline-block"
+      className="relative inline-flex"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <div className="flex gap-1">
+      <div className="flex items-center gap-1">
         {/* Chat Button */}
         <button
           onClick={onToggleChat}
-          className={`px-1.5 py-0.5 rounded-md transition-all duration-200 text-[10px] font-medium flex items-center gap-1 ${showChat
-            ? "bg-blue-500/80 text-white shadow-lg shadow-blue-500/25"
-            : "bg-blue-500/30 hover:bg-blue-500/50 text-white/90"
+          className={`px-2 py-1 rounded-md transition-all duration-200 text-[10px] font-medium flex items-center gap-1 ${showChat
+            ? "bg-blue-500 text-white shadow-md"
+            : "bg-blue-500/20 hover:bg-blue-500/35 text-blue-200 border border-blue-400/30"
             }`}
           title="Toggle Chat"
         >
@@ -61,8 +61,8 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
         <button
           onClick={onNavigateToAudio}
           className={`p-1 rounded-md transition-all duration-200 ${view === "audio"
-            ? "bg-purple-500/80 text-white shadow-lg shadow-purple-500/25"
-            : "bg-white/10 hover:bg-white/20 text-white/70"
+            ? "bg-purple-500 text-white shadow-md"
+            : "bg-white/8 hover:bg-white/15 text-white/60 hover:text-white/90 border border-white/10"
             }`}
           title="Audio Assistant"
         >
@@ -73,8 +73,8 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
         <button
           onClick={onNavigateToSettings}
           className={`p-1 rounded-md transition-all duration-200 ${view === "settings"
-            ? "bg-gray-500/80 text-white shadow-lg shadow-gray-500/25"
-            : "bg-white/10 hover:bg-white/20 text-white/70"
+            ? "bg-white/30 text-white shadow-md"
+            : "bg-white/8 hover:bg-white/15 text-white/60 hover:text-white/90 border border-white/10"
             }`}
           title="Settings"
         >
@@ -82,107 +82,72 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
         </button>
 
         {/* Help button */}
-        <div className="w-5 h-5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm transition-colors flex items-center justify-center cursor-help z-10">
-          <HelpCircle className="w-3 h-3 text-white/70" />
-        </div>
+        <button className="p-1 rounded-md bg-white/8 hover:bg-white/15 border border-white/10 transition-all duration-200 cursor-help">
+          <HelpCircle className="w-3 h-3 text-white/60" />
+        </button>
       </div>
 
       {/* Tooltip Content */}
       {isTooltipVisible && (
-        <div ref={tooltipRef} className="absolute top-full right-0 mt-1.5 w-72">
-          <div className="p-2.5 text-xs bg-black/80 backdrop-blur-md rounded-lg border border-white/10 text-white/90 shadow-lg">
-            <div className="space-y-2">
-              <h3 className="font-medium truncate">Keyboard Shortcuts</h3>
+        <div ref={tooltipRef} className="absolute top-full right-0 mt-2 w-64 z-50">
+          <div className="p-3 text-[11px] bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 text-white/90 shadow-2xl">
+            <div className="space-y-2.5">
+              <h3 className="font-semibold text-white text-xs">Keyboard Shortcuts</h3>
               <div className="space-y-2">
                 {/* Toggle Command */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="truncate">Toggle Window</span>
-                    <div className="flex gap-1 flex-shrink-0">
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none flex items-center justify-center">
-                        <Command className="w-2.5 h-2.5" />
-                      </span>
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none">
-                        B
-                      </span>
-                    </div>
+                <div className="flex items-center justify-between py-1 border-b border-white/10">
+                  <span className="text-white/80">Toggle Window</span>
+                  <div className="flex gap-0.5">
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
+                      <Command className="w-2.5 h-2.5" />
+                    </kbd>
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono">B</kbd>
                   </div>
-                  <p className="text-[10px] leading-relaxed text-white/70 truncate">
-                    Show or hide this window.
-                  </p>
                 </div>
                 {/* Screenshot Command */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="truncate">Take Screenshot</span>
-                    <div className="flex gap-1 flex-shrink-0">
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none flex items-center justify-center">
-                        <Command className="w-2.5 h-2.5" />
-                      </span>
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none">
-                        H
-                      </span>
-                    </div>
+                <div className="flex items-center justify-between py-1 border-b border-white/10">
+                  <span className="text-white/80">Take Screenshot</span>
+                  <div className="flex gap-0.5">
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
+                      <Command className="w-2.5 h-2.5" />
+                    </kbd>
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono">H</kbd>
                   </div>
-                  <p className="text-[10px] leading-relaxed text-white/70 truncate">
-                    Take a screenshot of the problem description. The tool will
-                    extract and analyze the problem. The 5 latest screenshots
-                    are saved.
-                  </p>
                 </div>
 
                 {/* Solve Command */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="truncate">Solve Problem</span>
-                    <div className="flex gap-1 flex-shrink-0">
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none flex items-center justify-center">
-                        <Command className="w-2.5 h-2.5" />
-                      </span>
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none flex items-center justify-center">
-                        <CornerDownLeft className="w-2.5 h-2.5" />
-                      </span>
-                    </div>
+                <div className="flex items-center justify-between py-1 border-b border-white/10">
+                  <span className="text-white/80">Solve Problem</span>
+                  <div className="flex gap-0.5">
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
+                      <Command className="w-2.5 h-2.5" />
+                    </kbd>
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
+                      <CornerDownLeft className="w-2.5 h-2.5" />
+                    </kbd>
                   </div>
-                  <p className="text-[10px] leading-relaxed text-white/70 truncate">
-                    Generate a solution based on the current problem.
-                  </p>
                 </div>
 
                 {/* Chat Command */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="truncate">Open/Close Chat</span>
-                    <div className="flex gap-1 flex-shrink-0">
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none flex items-center justify-center">
-                        <Command className="w-2.5 h-2.5" />
-                      </span>
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none">
-                        /
-                      </span>
-                    </div>
+                <div className="flex items-center justify-between py-1 border-b border-white/10">
+                  <span className="text-white/80">Toggle Chat</span>
+                  <div className="flex gap-0.5">
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
+                      <Command className="w-2.5 h-2.5" />
+                    </kbd>
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono">/</kbd>
                   </div>
-                  <p className="text-[10px] leading-relaxed text-white/70 truncate">
-                    Use the Chat button in the top navigation bar to toggle the chat assistant.
-                  </p>
                 </div>
 
                 {/* Settings Command */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="truncate">Settings</span>
-                    <div className="flex gap-1 flex-shrink-0">
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none flex items-center justify-center">
-                        <Command className="w-2.5 h-2.5" />
-                      </span>
-                      <span className="bg-white/10 px-1.5 py-0.5 rounded text-[10px] leading-none">
-                        ,
-                      </span>
-                    </div>
+                <div className="flex items-center justify-between py-1">
+                  <span className="text-white/80">Settings</span>
+                  <div className="flex gap-0.5">
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
+                      <Command className="w-2.5 h-2.5" />
+                    </kbd>
+                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono">,</kbd>
                   </div>
-                  <p className="text-[10px] leading-relaxed text-white/70 truncate">
-                    Open the settings panel to configure your preferences.
-                  </p>
                 </div>
               </div>
             </div>
