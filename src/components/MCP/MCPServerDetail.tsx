@@ -148,16 +148,102 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
         {activeTab === 'overview' && (
           <div className="space-y-4">
             <div>
-              <h3 className="text-sm font-medium text-white mb-2">Description</h3>
-              <p className="text-sm text-white/70 whitespace-pre-wrap">{server.longDescription || server.description}</p>
+              <h3 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
+                <FileText className="w-4 h-4 text-purple-400" />
+                Description
+              </h3>
+              <div className="bg-white/5 rounded-lg border border-white/10 p-4">
+                {/* Render markdown-like content with proper formatting */}
+                {(server.longDescription || server.description).split('\n').map((line, idx) => {
+                  // Handle ## headers - Section headers
+                  if (line.startsWith('## ')) {
+                    return (
+                      <div key={idx} className="mt-4 mb-2 first:mt-0">
+                        <h4 className="text-white font-semibold text-sm flex items-center gap-2 border-b border-white/10 pb-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                          {line.replace('## ', '')}
+                        </h4>
+                      </div>
+                    );
+                  }
+                  // Handle # headers - Main headers
+                  if (line.startsWith('# ')) {
+                    return (
+                      <div key={idx} className="mt-4 mb-2 first:mt-0">
+                        <h3 className="text-white font-bold text-base border-b border-purple-500/30 pb-1">
+                          {line.replace('# ', '')}
+                        </h3>
+                      </div>
+                    );
+                  }
+                  // Handle list items
+                  if (line.startsWith('- ')) {
+                    const content = line.replace('- ', '');
+                    // Check for inline code in list items
+                    if (content.includes('`')) {
+                      const parts = content.split(/(`[^`]+`)/g);
+                      return (
+                        <div key={idx} className="flex items-start gap-2 ml-2 mb-1">
+                          <span className="text-purple-400 mt-1.5">•</span>
+                          <span className="text-white/70 text-sm">
+                            {parts.map((part, i) => 
+                              part.startsWith('`') && part.endsWith('`') 
+                                ? <code key={i} className="px-1.5 py-0.5 bg-purple-500/20 rounded text-purple-300 text-xs font-mono border border-purple-500/30">{part.slice(1, -1)}</code>
+                                : part
+                            )}
+                          </span>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div key={idx} className="flex items-start gap-2 ml-2 mb-1">
+                        <span className="text-purple-400 mt-1.5">•</span>
+                        <span className="text-white/70 text-sm">{content}</span>
+                      </div>
+                    );
+                  }
+                  // Handle numbered list items (1. 2. 3. etc)
+                  const numberedMatch = line.match(/^(\d+)\.\s+(.*)$/);
+                  if (numberedMatch) {
+                    return (
+                      <div key={idx} className="flex items-start gap-2 ml-2 mb-1">
+                        <span className="text-purple-400 font-medium text-sm min-w-[1.2rem]">{numberedMatch[1]}.</span>
+                        <span className="text-white/70 text-sm">{numberedMatch[2]}</span>
+                      </div>
+                    );
+                  }
+                  // Handle code blocks (inline)
+                  if (line.includes('`')) {
+                    const parts = line.split(/(`[^`]+`)/g);
+                    return (
+                      <p key={idx} className="text-white/70 text-sm mb-1.5 leading-relaxed">
+                        {parts.map((part, i) => 
+                          part.startsWith('`') && part.endsWith('`') 
+                            ? <code key={i} className="px-1.5 py-0.5 bg-purple-500/20 rounded text-purple-300 text-xs font-mono border border-purple-500/30">{part.slice(1, -1)}</code>
+                            : part
+                        )}
+                      </p>
+                    );
+                  }
+                  // Empty lines become spacing
+                  if (line.trim() === '') {
+                    return <div key={idx} className="h-3" />;
+                  }
+                  // Regular paragraphs
+                  return <p key={idx} className="text-white/70 text-sm mb-1.5 leading-relaxed">{line}</p>;
+                })}
+              </div>
             </div>
 
             {/* Tags */}
             <div>
-              <h3 className="text-sm font-medium text-white mb-2">Tags</h3>
-              <div className="flex flex-wrap gap-1">
+              <h3 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
+                <Tag className="w-4 h-4 text-blue-400" />
+                Tags
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
                 {server.tags.map(tag => (
-                  <span key={tag} className="px-2 py-0.5 bg-white/10 rounded text-xs text-white/60">{tag}</span>
+                  <span key={tag} className="px-2.5 py-1 bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-white/10 rounded-full text-xs text-white/70 hover:text-white hover:border-purple-500/30 transition-colors">{tag}</span>
                 ))}
               </div>
             </div>
@@ -165,14 +251,18 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
             {/* Required Env Vars */}
             {server.requiredEnvVars.length > 0 && (
               <div>
-                <h3 className="text-sm font-medium text-white mb-2 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-yellow-400" /> Required Configuration
+                <h3 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-yellow-400" />
+                  Required Configuration
                 </h3>
                 <div className="space-y-2">
                   {server.requiredEnvVars.map(env => (
-                    <div key={env.name} className="p-2 bg-yellow-500/10 border border-yellow-500/20 rounded-md">
-                      <code className="text-xs text-yellow-300">{env.name}</code>
-                      <p className="text-xs text-white/60 mt-1">{env.description}</p>
+                    <div key={env.name} className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+                      <div className="flex items-center gap-2 mb-1">
+                        <code className="px-2 py-0.5 bg-yellow-500/20 rounded text-xs text-yellow-300 font-mono">{env.name}</code>
+                        <span className="px-1.5 py-0.5 bg-red-500/20 text-red-300 text-[10px] rounded">Required</span>
+                      </div>
+                      <p className="text-xs text-white/60 leading-relaxed">{env.description}</p>
                     </div>
                   ))}
                 </div>
@@ -181,21 +271,24 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
 
             {/* Links */}
             <div>
-              <h3 className="text-sm font-medium text-white mb-2">Links</h3>
+              <h3 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
+                <ExternalLink className="w-4 h-4 text-green-400" />
+                Links
+              </h3>
               <div className="flex flex-wrap gap-2">
                 {server.repositoryUrl && (
-                  <a href={server.repositoryUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 bg-white/10 rounded text-xs text-white/70 hover:text-white">
-                    <GitBranch className="w-3 h-3" /> Repository
+                  <a href={server.repositoryUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white/70 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all">
+                    <GitBranch className="w-3.5 h-3.5" /> Repository
                   </a>
                 )}
                 {server.documentationUrl && (
-                  <a href={server.documentationUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 bg-white/10 rounded text-xs text-white/70 hover:text-white">
-                    <FileText className="w-3 h-3" /> Docs
+                  <a href={server.documentationUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white/70 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all">
+                    <FileText className="w-3.5 h-3.5" /> Documentation
                   </a>
                 )}
                 {server.homepageUrl && (
-                  <a href={server.homepageUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 bg-white/10 rounded text-xs text-white/70 hover:text-white">
-                    <ExternalLink className="w-3 h-3" /> Homepage
+                  <a href={server.homepageUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white/70 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all">
+                    <ExternalLink className="w-3.5 h-3.5" /> Homepage
                   </a>
                 )}
               </div>

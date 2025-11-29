@@ -38,9 +38,11 @@ const MCPConfigModal: React.FC<MCPConfigModalProps> = ({ server, registryServer,
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose}>
       <div className="bg-black/95 border border-white/20 rounded-xl shadow-2xl w-[500px] max-h-[80vh] overflow-hidden" onClick={e => e.stopPropagation()}>
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-          <h2 className="text-lg font-semibold text-white">Configure {server.name}</h2>
-          <button onClick={onClose} className="p-1.5 hover:bg-white/10 rounded-md transition-colors">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 gap-2">
+          <h2 className="text-lg font-semibold text-white truncate flex-1 min-w-0" title={`Configure ${server.name}`}>
+            Configure <span className="text-purple-300">{server.name}</span>
+          </h2>
+          <button onClick={onClose} className="p-1.5 hover:bg-white/10 rounded-md transition-colors flex-shrink-0">
             <X className="w-4 h-4 text-white/70" />
           </button>
         </div>

@@ -1,8 +1,6 @@
 import React, { useState, useRef, useEffect } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card"
 import { Button } from "../ui/button"
-import { Input } from "../ui/input"
-import { X, Send, Loader2 } from "lucide-react"
+import { X, Send, Loader2, Bot } from "lucide-react"
 
 interface Message {
   role: "user" | "assistant"
@@ -14,11 +12,39 @@ interface ChatWindowProps {
   onClose: () => void
 }
 
+interface AISettings {
+  selectedProvider: string
+  providers: Record<string, { selectedChatModel?: string; name?: string }>
+}
+
 const ChatWindow: React.FC<ChatWindowProps> = ({ onClose }) => {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [aiStatus, setAiStatus] = useState<{ provider: string; model: string } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  // Load AI settings to show current provider/model
+  useEffect(() => {
+    const loadAIStatus = async () => {
+      try {
+        const settings = await window.electronAPI.getAISettings() as AISettings | null
+        if (settings?.selectedProvider && settings?.providers) {
+          const provider = settings.selectedProvider
+          const providerConfig = settings.providers[provider]
+          if (providerConfig?.selectedChatModel) {
+            setAiStatus({
+              provider: providerConfig.name || provider,
+              model: providerConfig.selectedChatModel
+            })
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load AI settings:', error)
+      }
+    }
+    loadAIStatus()
+  }, [])
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -42,20 +68,23 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose }) => {
     setIsLoading(true)
 
     try {
-      const response = await window.electronAPI.sendChatMessage(input)
+      const response = await window.electronAPI.sendChatMessage(input) as { text?: string; message?: string }
+      
+      // Handle response - ChatHelper returns { text: string }
+      const responseText = response?.text || response?.message || "I'm here to help!"
 
       const assistantMessage: Message = {
         role: "assistant",
-        content: response.message || "I'm here to help!",
+        content: responseText,
         timestamp: Date.now()
       }
 
       setMessages(prev => [...prev, assistantMessage])
-    } catch (error) {
+    } catch (error: any) {
       console.error("Chat error:", error)
       const errorMessage: Message = {
         role: "assistant",
-        content: "Sorry, I encountered an error. Please try again.",
+        content: error?.message || "Sorry, I encountered an error. Please try again.",
         timestamp: Date.now()
       }
       setMessages(prev => [...prev, errorMessage])
@@ -72,12 +101,27 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose }) => {
   }
 
   return (
-    <div className="w-72 max-h-[380px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden">
+    <div className="w-80 max-h-[420px] flex flex-col bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
-        <div>
-          <h3 className="text-sm font-semibold text-white">AI Assistant</h3>
-          <p className="text-[10px] text-white/50">Ask anything</p>
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-gradient-to-r from-blue-500/10 to-purple-500/10">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500/30 to-purple-500/30 flex items-center justify-center">
+            <Bot className="w-4 h-4 text-blue-300" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-white">AI Assistant</h3>
+            {aiStatus ? (
+              <p className="text-[10px] text-white/50 flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span>
+                {aiStatus.provider} • {aiStatus.model.length > 20 ? aiStatus.model.slice(0, 20) + '...' : aiStatus.model}
+              </p>
+            ) : (
+              <p className="text-[10px] text-yellow-400/70 flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
+                Configure AI in Settings
+              </p>
+            )}
+          </div>
         </div>
         <Button
           variant="ghost"
