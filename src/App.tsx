@@ -251,7 +251,7 @@ const App: React.FC = () => {
                         onNavigateToSettings={handleNavigateToSettings}
                         onNavigateToAudio={handleNavigateToAudio}
                         onNavigateToMCPStore={handleNavigateToMCPStore}
-                        showChat={view === "chat"}
+                        showChat={false}
                         view={view}
                       />
                     )

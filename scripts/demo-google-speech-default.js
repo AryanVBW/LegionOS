@@ -50,7 +50,7 @@ console.log('🎯 GOOGLE SPEECH-TO-TEXT SETUP (RECOMMENDED)');
 console.log('='.repeat(60));
 console.log('Google Speech-to-Text is the default and best provider for:');
 console.log('  • Real-time streaming transcription (50ms latency)');
-console.log('  • Superior accuracy for technical interviews');
+console.log('  • Superior accuracy for complex conversations');
 console.log('  • Continuous listening without interruption');
 console.log('  • Enhanced vocabulary for coding terms');
 console.log('');

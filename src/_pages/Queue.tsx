@@ -94,7 +94,7 @@ interface QueueProps {
   onNavigateToAudio: () => void
   onNavigateToMCPStore?: () => void
   showChat: boolean
-  view: string
+  view: "queue" | "settings" | "chat" | "audio" | "mcp-store"
 }
 
 const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNavigateToAudio, onNavigateToMCPStore, showChat, view }) => {

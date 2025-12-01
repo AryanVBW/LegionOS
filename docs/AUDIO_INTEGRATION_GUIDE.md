@@ -2,7 +2,7 @@
 
 ## Overview
 
-Nexus-V now includes a comprehensive audio integration system that continuously monitors both system audio and microphone input to provide real-time assistance during technical interviews and meetings. The system automatically detects questions, generates AI-powered suggestions, and records conversation interactions.
+Nexus-V (VoxKernel) now includes a comprehensive audio integration system that continuously monitors both system audio and microphone input to provide real-time assistance. Complexity ends here. The system automatically detects questions, generates AI-powered suggestions, and records conversation interactions.
 
 ## Key Features
 
@@ -112,7 +112,7 @@ Follow the platform-specific instructions above to install the required audio dr
 
 #### Response Generation
 - AI generates contextually relevant answers
-- Considers technical interview context
+- Considers contextual requirements
 - Provides multiple response options when appropriate
 - Adapts to conversation style and complexity
 

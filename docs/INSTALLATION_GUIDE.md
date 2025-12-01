@@ -1,10 +1,10 @@
 # 📦 Nexus-V Installation Guide
 
-**The Ultimate AI-Powered Technical Interview Assistant**
+**VoxKernel - Complexity ends here.**
 
 > **Invisible. Intelligent. Instant.**
 > 
-> Nexus-V helps you pass technical interviews with AI-powered analysis, instant answers, and undetectable operation.
+> Nexus-V provides AI-powered analysis, instant answers, and undetectable operation.
 
 ---
 
@@ -325,7 +325,7 @@ Nexus-V includes automatic update checking:
 
 ## 🎉 You're Ready!
 
-Congratulations! Nexus-V is now installed and ready to help you ace your technical interviews.
+Congratulations! Nexus-V (VoxKernel) is now installed and ready. Complexity ends here.
 
 **Next Steps:**
 1. ⚙️ Configure your AI provider in Settings
@@ -337,4 +337,4 @@ Congratulations! Nexus-V is now installed and ready to help you ace your technic
 
 ---
 
-*Nexus-V - Your invisible advantage in technical interviews* 🚀
+*Nexus-V (VoxKernel) - Complexity ends here.* 🚀
