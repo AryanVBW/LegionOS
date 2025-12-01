@@ -26,7 +26,7 @@ export const ContentSection = ({
     </h2>
     {isLoading ? (
       <div className="flex">
-        <p className="text-[10px] bg-gradient-to-r from-blue-300 via-white to-blue-300 bg-clip-text text-transparent animate-pulse">
+        <p className="text-[10px] text-blue-300 animate-pulse">
           Extracting...
         </p>
       </div>
@@ -52,7 +52,7 @@ const SolutionSection = ({
     </h2>
     {isLoading ? (
       <div className="flex">
-        <p className="text-[10px] bg-gradient-to-r from-blue-300 via-white to-blue-300 bg-clip-text text-transparent animate-pulse">
+        <p className="text-[10px] text-blue-300 animate-pulse">
           Loading...
         </p>
       </div>
@@ -97,7 +97,7 @@ export const ComplexitySection = ({
       Complexity
     </h2>
     {isLoading ? (
-      <p className="text-[10px] bg-gradient-to-r from-blue-300 via-white to-blue-300 bg-clip-text text-transparent animate-pulse">
+      <p className="text-[10px] text-blue-300 animate-pulse">
         Calculating...
       </p>
     ) : (
@@ -385,7 +385,7 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
                     />
                     {problemStatementData && (
                       <div className="mt-2 flex">
-                        <p className="text-xs bg-gradient-to-r from-gray-300 via-gray-100 to-gray-300 bg-clip-text text-transparent animate-pulse">
+                        <p className="text-xs text-white/70 animate-pulse">
                           Generating solutions...
                         </p>
                       </div>
