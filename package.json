@@ -21,11 +21,13 @@
     "app:build:linux": "npm run build:linux",
     "app:build:all": "npm run build:all",
     "setup:signing": "node scripts/setup-signing.js",
+    "version": "node scripts/version.js",
     "watch": "tsc -p electron/tsconfig.json --watch"
   },
   "build": {
     "appId": "nexus.v.id",
     "productName": "Nexus-V",
+    "copyright": "Copyright © 2024 The-Nexus-V and AryanVBW",
     "protocols": {
       "name": "Nexus-V Protocol",
       "schemes": [
@@ -40,7 +42,7 @@
     ],
     "directories": {
       "output": "release",
-      "buildResources": "assets"
+      "buildResources": "assets/icons"
     },
     "mac": {
       "category": "public.app-category.developer-tools",
@@ -60,16 +62,9 @@
           ]
         }
       ],
-      "icon": "assets/icons/mac/icon.icns",
-      "hardenedRuntime": true,
-      "gatekeeperAssess": false,
-      "entitlements": "build/entitlements.mac.plist",
-      "entitlementsInherit": "build/entitlements.mac.plist",
-      "notarize": {
-        "teamId": "${APPLE_TEAM_ID}"
-      },
-      "type": "distribution",
-      "bundleVersion": "1"
+      "icon": "mac/icon.icns",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
     },
     "win": {
       "target": [
@@ -141,11 +136,11 @@
       ],
       "icon": "assets/icons/png/",
       "category": "Development",
-      "synopsis": "An invisible desktop application to help you pass your technical interviews",
-      "description": "Nexus-V is a powerful desktop application designed to assist with technical interviews through AI-powered analysis and solutions.",
+      "synopsis": "VoxKernel - Complexity ends here. An invisible AI-powered desktop application.",
+      "description": "Nexus-V (VoxKernel) is a powerful desktop application with AI-powered analysis and solutions. Complexity ends here.",
       "desktop": {
         "Name": "Nexus-V",
-        "Comment": "Technical Interview Assistant",
+        "Comment": "VoxKernel - Complexity ends here.",
         "Categories": "Development;Utility;"
       },
       "maintainer": "The-Nexus-V and AryanVBW"
@@ -167,7 +162,7 @@
   ],
   "author": "The-Nexus-V and AryanVBW",
   "license": "ISC",
-  "description": "An invisible desktop application to help you pass your technical interviews. Built and produced by The-Nexus-V and AryanVBW.",
+  "description": "VoxKernel - Complexity ends here. An invisible AI-powered desktop application. Built and produced by The-Nexus-V and AryanVBW.",
   "devDependencies": {
     "@types/color": "^4.2.0",
     "@types/diff": "^6.0.0",

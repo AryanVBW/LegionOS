@@ -1,10 +1,10 @@
 # 🚀 Nexus-V
 
-**The Ultimate AI-Powered Technical Interview Assistant**
+**VoxKernel - Complexity ends here.**
 
 > **Invisible. Intelligent. Instant.**
 > 
-> An advanced desktop application that helps you excel in technical interviews with AI-powered analysis, instant answers, and undetectable operation.
+> An advanced AI-powered desktop application with intelligent analysis, instant answers, and undetectable operation.
 
 [![Download](https://img.shields.io/badge/Download-Latest%20Release-blue?style=for-the-badge)](https://github.com/The-Nexus-V/nexus-v/releases)
 [![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey?style=for-the-badge)](#installation)
@@ -290,7 +290,7 @@ npm run app:build
 
 ## 🎉 Ready to Ace Your Interviews?
 
-**Download Nexus-V today and transform your technical interview experience!**
+**Download Nexus-V today - VoxKernel: Complexity ends here!**
 
 🚀 **[Get Started Now](https://github.com/The-Nexus-V/nexus-v/releases)** 🚀
 

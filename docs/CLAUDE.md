@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Nexus-V is an invisible desktop application designed to help users pass technical interviews. Built with Electron, React, and TypeScript, it provides AI-powered analysis of coding problems captured via screenshots, generates solutions, and offers debugging assistance while remaining undetectable by most screen capture methods.
+Nexus-V (VoxKernel) - Complexity ends here. An invisible AI-powered desktop application built with Electron, React, and TypeScript. It provides intelligent analysis of problems captured via screenshots, generates solutions, and offers debugging assistance while remaining undetectable by most screen capture methods.
 
 ## Development Commands
 
