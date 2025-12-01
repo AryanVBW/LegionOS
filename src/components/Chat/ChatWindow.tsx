@@ -2,8 +2,8 @@ import React, { useState, useRef, useEffect, useCallback } from "react"
 import { Button } from "../ui/button"
 import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap, ExternalLink, Plus, Wrench, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Play, RefreshCw, Monitor } from "lucide-react"
 import MarkdownRenderer from "./MarkdownRenderer"
-import MCPConsole, { MCPLogEntry } from "./MCPConsole"
-import TerminalConsole, { TerminalLogEntry } from "./TerminalConsole"
+import { MCPLogEntry } from "./MCPConsole"
+import { TerminalLogEntry } from "./TerminalConsole"
 
 interface Message {
   role: "user" | "assistant"
@@ -44,7 +44,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
   const [aiStatus, setAiStatus] = useState<{ provider: string; model: string } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const chatContainerRef = useRef<HTMLDivElement>(null)
-  const [containerBounds, setContainerBounds] = useState({ width: 0, height: 0 })
+  
+  // Console window visibility state (now separate windows)
+  const [mcpConsoleVisible, setMcpConsoleVisible] = useState(false)
+  const [terminalConsoleVisible, setTerminalConsoleVisible] = useState(false)
   
   // MCP Integration State
   const [showMCPConsole, setShowMCPConsole] = useState(false)
@@ -250,19 +253,31 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
     scrollToBottom()
   }, [messages])
 
-  // Track container bounds for constraining console windows
+  // Listen for console window visibility changes
   useEffect(() => {
-    const updateBounds = () => {
-      // Use viewport dimensions as bounds since consoles are fixed positioned
-      setContainerBounds({
-        width: window.innerWidth,
-        height: window.innerHeight
-      })
-    }
+    const unsubMCPClosed = window.electronAPI?.onConsoleMCPClosed?.(() => {
+      setMcpConsoleVisible(false)
+    })
+    const unsubTerminalClosed = window.electronAPI?.onConsoleTerminalClosed?.(() => {
+      setTerminalConsoleVisible(false)
+    })
+    const unsubMCPVisibility = window.electronAPI?.onConsoleMCPVisibilityChanged?.((isVisible: boolean) => {
+      setMcpConsoleVisible(isVisible)
+    })
+    const unsubTerminalVisibility = window.electronAPI?.onConsoleTerminalVisibilityChanged?.((isVisible: boolean) => {
+      setTerminalConsoleVisible(isVisible)
+    })
     
-    updateBounds()
-    window.addEventListener('resize', updateBounds)
-    return () => window.removeEventListener('resize', updateBounds)
+    // Check initial visibility state
+    window.electronAPI?.consoleIsVisible?.('mcp').then(setMcpConsoleVisible)
+    window.electronAPI?.consoleIsVisible?.('terminal').then(setTerminalConsoleVisible)
+    
+    return () => {
+      unsubMCPClosed?.()
+      unsubTerminalClosed?.()
+      unsubMCPVisibility?.()
+      unsubTerminalVisibility?.()
+    }
   }, [])
 
   // MCP keyword detection for showing console
@@ -348,9 +363,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
     const missing = checkMissingMCPs(relevantMCPs)
     setMissingMCPs(missing)
 
-    // Show MCP console if relevant MCPs detected
+    // Open MCP console window if relevant MCPs detected
     if (relevantMCPs.length > 0) {
-      setShowMCPConsole(true)
+      window.electronAPI?.consoleOpen?.('mcp')
+      setMcpConsoleVisible(true)
       
       // Log the detection
       addMCPLog({
@@ -594,46 +610,54 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                 </span>
               )}
             </button>
-            {/* Terminal Console Button */}
+            {/* Terminal Console Button - Opens separate window */}
             <button
-              onClick={() => setShowTerminalConsole(!showTerminalConsole)}
+              onClick={async () => {
+                const result = await window.electronAPI?.consoleToggle?.('terminal')
+                if (result?.isVisible !== undefined) {
+                  setTerminalConsoleVisible(result.isVisible)
+                }
+              }}
               className={`p-1.5 rounded-md transition-colors relative ${
-                showTerminalConsole 
+                terminalConsoleVisible 
                   ? 'bg-emerald-500/20 text-emerald-400' 
                   : 'text-white/40 hover:text-white/60 hover:bg-white/10'
               }`}
-              title={`Terminal Console (${terminalLogs.length} logs)`}
+              title={`Terminal Console (${terminalLogs.length} logs) - Opens in separate window`}
             >
               <Monitor className="w-3.5 h-3.5" />
               {isTerminalExecuting && (
                 <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
               )}
-              {terminalLogs.length > 0 && !showTerminalConsole && (
+              {terminalLogs.length > 0 && !terminalConsoleVisible && (
                 <span className="absolute -bottom-0.5 -right-0.5 min-w-[10px] h-2.5 px-0.5 bg-emerald-500 text-[7px] text-white rounded-full flex items-center justify-center">
                   {terminalLogs.length > 99 ? '99+' : terminalLogs.length}
                 </span>
               )}
             </button>
-            {/* MCP Console Button */}
+            {/* MCP Console Button - Opens separate window */}
             <button
-              onClick={() => {
+              onClick={async () => {
                 if (!showInlineLogs && mcpLogs.length > 0) {
                   setShowInlineLogs(true)
                 }
-                setShowMCPConsole(!showMCPConsole)
+                const result = await window.electronAPI?.consoleToggle?.('mcp')
+                if (result?.isVisible !== undefined) {
+                  setMcpConsoleVisible(result.isVisible)
+                }
               }}
               className={`p-1.5 rounded-md transition-colors relative ${
-                showMCPConsole 
+                mcpConsoleVisible 
                   ? 'bg-purple-500/20 text-purple-400' 
                   : 'text-white/40 hover:text-white/60 hover:bg-white/10'
               }`}
-              title={`MCP Console (${activeMCPs.length} active, ${mcpLogs.length} logs)`}
+              title={`MCP Console (${activeMCPs.length} active, ${mcpLogs.length} logs) - Opens in separate window`}
             >
               <Terminal className="w-3.5 h-3.5" />
               {activeMCPs.length > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-400 rounded-full"></span>
               )}
-              {mcpLogs.length > 0 && !showMCPConsole && (
+              {mcpLogs.length > 0 && !mcpConsoleVisible && (
                 <span className="absolute -bottom-0.5 -right-0.5 min-w-[10px] h-2.5 px-0.5 bg-purple-500 text-[7px] text-white rounded-full flex items-center justify-center">
                   {mcpLogs.length > 99 ? '99+' : mcpLogs.length}
                 </span>
@@ -833,10 +857,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                 </div>
                 <div className="flex items-center gap-1">
                   <button
-                    onClick={() => setShowMCPConsole(true)}
+                    onClick={() => {
+                      window.electronAPI?.consoleOpen?.('mcp')
+                      setMcpConsoleVisible(true)
+                    }}
                     className="text-[8px] text-purple-400 hover:text-purple-300"
                   >
-                    Expand
+                    Open Window
                   </button>
                   <button
                     onClick={() => setShowInlineLogs(false)}
@@ -898,36 +925,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         </div>
       </div>
 
-      {/* MCP Console - Draggable & Resizable */}
-      <MCPConsole
-        logs={mcpLogs}
-        isVisible={showMCPConsole}
-        onClose={() => setShowMCPConsole(false)}
-        onClear={() => setMcpLogs([])}
-        onOpenPowerHub={handleOpenPowerHub}
-        activeMCPs={activeMCPs}
-        missingMCPs={missingMCPs}
-        containerBounds={containerBounds}
-      />
-
-      {/* Terminal Console - Draggable & Resizable */}
-      <TerminalConsole
-        logs={terminalLogs}
-        isVisible={showTerminalConsole}
-        onClose={() => setShowTerminalConsole(false)}
-        onClear={() => setTerminalLogs([])}
-        isExecuting={isTerminalExecuting}
-        onCancelExecution={async () => {
-          // Cancel any running terminal commands
-          const history = await window.electronAPI.terminalGetCommandHistory?.()
-          const runningCmd = history?.find((cmd: any) => cmd.status === 'running')
-          if (runningCmd) {
-            await window.electronAPI.terminalCancelCommand?.(runningCmd.id)
-          }
-          setIsTerminalExecuting(false)
-        }}
-        containerBounds={containerBounds}
-      />
+      {/* Console windows are now separate Electron windows - no embedded components needed */}
+      {/* Logs are synced via IPC to the separate console windows */}
     </>
   )
 }

@@ -12,9 +12,18 @@ import { useEffect, useMemo, useRef, useState, createContext, useContext } from 
 import Settings from "./_pages/Settings"
 import { Audio } from "./_pages/Audio"
 import MCPStore from "./_pages/MCPStore"
+import ConsolePage from "./_pages/ConsolePage"
 import { QueryClient, QueryClientProvider } from "react-query"
 import ChatWindow from "./components/Chat/ChatWindow"
 import { useClickThrough } from "./hooks/useClickThrough"
+
+// Check if this is a console window based on URL hash
+const getConsoleType = (): 'mcp' | 'terminal' | null => {
+  const hash = window.location.hash
+  if (hash === '#/console/mcp') return 'mcp'
+  if (hash === '#/console/terminal') return 'terminal'
+  return null
+}
 
 // No need to redeclare global Window interface here as we have it in types/global.d.ts
 
@@ -44,6 +53,18 @@ export function useToast() {
 }
 
 const App: React.FC = () => {
+  // Check if this is a console window
+  const consoleType = getConsoleType()
+  
+  // If this is a console window, render the ConsolePage directly
+  if (consoleType) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ConsolePage type={consoleType} />
+      </QueryClientProvider>
+    )
+  }
+  
   const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store">("queue")
   const containerRef = useRef<HTMLDivElement>(null)
   const [toastOpen, setToastOpen] = useState(false)
