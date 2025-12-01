@@ -180,6 +180,27 @@ interface ElectronAPI {
   terminalGetCommandHistory: () => Promise<any[]>
   terminalGetSystemInfo: () => Promise<Record<string, string>>
   terminalGetAvailableIntents: () => Promise<string[]>
+  
+  // Console Window methods - Separate windows for MCP and Terminal consoles
+  consoleOpen: (type: 'mcp' | 'terminal') => Promise<{ success: boolean }>
+  consoleClose: (type: 'mcp' | 'terminal') => Promise<{ success: boolean }>
+  consoleToggle: (type: 'mcp' | 'terminal') => Promise<{ success: boolean; isVisible: boolean }>
+  consoleIsVisible: (type: 'mcp' | 'terminal') => Promise<boolean>
+  consoleSendMCPLogs: (logs: any[]) => Promise<{ success: boolean }>
+  consoleSendTerminalLogs: (logs: any[]) => Promise<{ success: boolean }>
+  consoleClearMCP: () => Promise<{ success: boolean }>
+  consoleClearTerminal: () => Promise<{ success: boolean }>
+  consoleGetState: (type: 'mcp' | 'terminal') => Promise<{ isVisible: boolean; position: { x: number; y: number }; size: { width: number; height: number } }>
+  
+  // Console event listeners
+  onConsoleMCPClosed: (callback: () => void) => () => void
+  onConsoleTerminalClosed: (callback: () => void) => () => void
+  onConsoleMCPVisibilityChanged: (callback: (isVisible: boolean) => void) => () => void
+  onConsoleTerminalVisibilityChanged: (callback: (isVisible: boolean) => void) => () => void
+  onMCPLog: (callback: (log: any) => void) => () => void
+  onTerminalLog: (callback: (log: any) => void) => () => void
+  onMCPClearLogs: (callback: () => void) => () => void
+  onTerminalClearLogs: (callback: () => void) => () => void
 }
 
 export const PROCESSING_EVENTS = {
@@ -501,7 +522,85 @@ contextBridge.exposeInMainWorld("electronAPI", {
   terminalGetSystemInfo: () => 
     ipcRenderer.invoke("terminal-get-system-info"),
   terminalGetAvailableIntents: () => 
-    ipcRenderer.invoke("terminal-get-available-intents")
+    ipcRenderer.invoke("terminal-get-available-intents"),
+  
+  // Console Window methods - Separate windows for MCP and Terminal consoles
+  consoleOpen: (type: 'mcp' | 'terminal') => 
+    ipcRenderer.invoke("console-open", type),
+  consoleClose: (type: 'mcp' | 'terminal') => 
+    ipcRenderer.invoke("console-close", type),
+  consoleToggle: (type: 'mcp' | 'terminal') => 
+    ipcRenderer.invoke("console-toggle", type),
+  consoleIsVisible: (type: 'mcp' | 'terminal') => 
+    ipcRenderer.invoke("console-is-visible", type),
+  consoleSendMCPLogs: (logs: any[]) => 
+    ipcRenderer.invoke("console-send-mcp-logs", logs),
+  consoleSendTerminalLogs: (logs: any[]) => 
+    ipcRenderer.invoke("console-send-terminal-logs", logs),
+  consoleClearMCP: () => 
+    ipcRenderer.invoke("console-clear-mcp"),
+  consoleClearTerminal: () => 
+    ipcRenderer.invoke("console-clear-terminal"),
+  consoleGetState: (type: 'mcp' | 'terminal') => 
+    ipcRenderer.invoke("console-get-state", type),
+  
+  // Console event listeners
+  onConsoleMCPClosed: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("console-mcp-closed", subscription)
+    return () => {
+      ipcRenderer.removeListener("console-mcp-closed", subscription)
+    }
+  },
+  onConsoleTerminalClosed: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("console-terminal-closed", subscription)
+    return () => {
+      ipcRenderer.removeListener("console-terminal-closed", subscription)
+    }
+  },
+  onConsoleMCPVisibilityChanged: (callback: (isVisible: boolean) => void) => {
+    const subscription = (_: any, isVisible: boolean) => callback(isVisible)
+    ipcRenderer.on("console-mcp-visibility-changed", subscription)
+    return () => {
+      ipcRenderer.removeListener("console-mcp-visibility-changed", subscription)
+    }
+  },
+  onConsoleTerminalVisibilityChanged: (callback: (isVisible: boolean) => void) => {
+    const subscription = (_: any, isVisible: boolean) => callback(isVisible)
+    ipcRenderer.on("console-terminal-visibility-changed", subscription)
+    return () => {
+      ipcRenderer.removeListener("console-terminal-visibility-changed", subscription)
+    }
+  },
+  onMCPLog: (callback: (log: any) => void) => {
+    const subscription = (_: any, log: any) => callback(log)
+    ipcRenderer.on("mcp-log", subscription)
+    return () => {
+      ipcRenderer.removeListener("mcp-log", subscription)
+    }
+  },
+  onTerminalLog: (callback: (log: any) => void) => {
+    const subscription = (_: any, log: any) => callback(log)
+    ipcRenderer.on("terminal-log", subscription)
+    return () => {
+      ipcRenderer.removeListener("terminal-log", subscription)
+    }
+  },
+  onMCPClearLogs: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("mcp-clear-logs", subscription)
+    return () => {
+      ipcRenderer.removeListener("mcp-clear-logs", subscription)
+    }
+  },
+  onTerminalClearLogs: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("terminal-clear-logs", subscription)
+    return () => {
+      ipcRenderer.removeListener("terminal-clear-logs", subscription)
+    }
+  }
 } as ElectronAPI)
 
 // Auth API exposure

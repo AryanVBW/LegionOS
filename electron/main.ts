@@ -11,6 +11,7 @@ import { autoUpdater } from "electron-updater"
 import { initAutoUpdater } from "./autoUpdater"
 import { AuthManager } from "./AuthManager"
 import { URL } from "url"
+import { consoleWindowManager } from "./ConsoleWindowManager"
 
 export class AppState {
   private static instance: AppState | null = null
@@ -125,6 +126,11 @@ export class AppState {
   // Window management methods
   public createWindow(): void {
     this.windowHelper.createWindow()
+    // Set main window reference for console window manager
+    const mainWindow = this.windowHelper.getMainWindow()
+    if (mainWindow) {
+      consoleWindowManager.setMainWindow(mainWindow)
+    }
   }
 
   public hideMainWindow(): void {

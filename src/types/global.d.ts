@@ -203,6 +203,27 @@ interface Window {
     terminalGetCommandHistory: () => Promise<any[]>
     terminalGetSystemInfo: () => Promise<Record<string, string>>
     terminalGetAvailableIntents: () => Promise<string[]>
+    
+    // Console Window methods - Separate windows for MCP and Terminal consoles
+    consoleOpen: (type: 'mcp' | 'terminal') => Promise<{ success: boolean }>
+    consoleClose: (type: 'mcp' | 'terminal') => Promise<{ success: boolean }>
+    consoleToggle: (type: 'mcp' | 'terminal') => Promise<{ success: boolean; isVisible: boolean }>
+    consoleIsVisible: (type: 'mcp' | 'terminal') => Promise<boolean>
+    consoleSendMCPLogs: (logs: any[]) => Promise<{ success: boolean }>
+    consoleSendTerminalLogs: (logs: any[]) => Promise<{ success: boolean }>
+    consoleClearMCP: () => Promise<{ success: boolean }>
+    consoleClearTerminal: () => Promise<{ success: boolean }>
+    consoleGetState: (type: 'mcp' | 'terminal') => Promise<{ isVisible: boolean; position: { x: number; y: number }; size: { width: number; height: number } }>
+    
+    // Console event listeners
+    onConsoleMCPClosed: (callback: () => void) => () => void
+    onConsoleTerminalClosed: (callback: () => void) => () => void
+    onConsoleMCPVisibilityChanged: (callback: (isVisible: boolean) => void) => () => void
+    onConsoleTerminalVisibilityChanged: (callback: (isVisible: boolean) => void) => () => void
+    onMCPLog: (callback: (log: any) => void) => () => void
+    onTerminalLog: (callback: (log: any) => void) => () => void
+    onMCPClearLogs: (callback: () => void) => () => void
+    onTerminalClearLogs: (callback: () => void) => () => void
   }
   authAPI: {
     requestPair: (deviceLabel?: string) => Promise<{ success: boolean; id?: string; code?: string; expires_at?: string; error?: string }>
