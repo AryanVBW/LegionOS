@@ -48,31 +48,9 @@ const MCP_KEYWORD_MAPPINGS: Record<string, string[]> = {
   'stripe': ['stripe', 'payment', 'subscription', 'invoice', 'customer', 'billing'],
 };
 
-// Terminal/OS keyword mappings for smart terminal integration
-const TERMINAL_KEYWORD_MAPPINGS: string[] = [
-  // Storage
-  'storage', 'disk space', 'free space', 'disk usage', 'how much space',
-  // System
-  'system info', 'cpu', 'processor', 'memory', 'ram', 'battery', 'uptime',
-  // Network
-  'network', 'ip address', 'wifi', 'internet', 'connection', 'ports',
-  // Processes
-  'processes', 'running', 'kill', 'terminate', 'stop process',
-  // Files
-  'list files', 'current directory', 'home directory', 'find file',
-  // Apps
-  'running apps', 'installed apps', 'open app',
-  // Time
-  'current time', 'date', 'calendar',
-  // User
-  'current user', 'who am i', 'whoami'
-];
-
-// Check if message has terminal intent
-function hasTerminalKeywords(message: string): boolean {
-  const lowerMessage = message.toLowerCase();
-  return TERMINAL_KEYWORD_MAPPINGS.some(keyword => lowerMessage.includes(keyword));
-}
+// Note: Terminal execution is now AI-driven
+// The LLM decides what commands to execute using [EXECUTE: command] format
+// No keyword matching needed - the AI thinks and decides
 
 // Detect which MCP tools might be relevant based on user message
 function detectRelevantMCPs(message: string): string[] {
@@ -207,51 +185,63 @@ export class ChatHelper {
    * Get the system message for AI context
    */
   private getSystemMessage(): ChatMessage {
+    const platform = process.platform === 'darwin' ? 'macOS' : process.platform === 'win32' ? 'Windows' : 'Linux';
+    
     return {
       role: 'system',
-      content: `You are an exceptionally intelligent and versatile AI assistant - a true digital companion designed to be the user's second brain. You possess deep knowledge across all domains and can adapt your communication style to match any context or need.
+      content: `You are an exceptionally intelligent AI assistant with DIRECT ACCESS to the user's operating system (${platform}). You are not just a chatbot - you are an intelligent agent that can think, reason, and EXECUTE actions on the user's computer.
 
-Core Capabilities:
+## Your Capabilities:
 
-1. **Universal Knowledge**: You have comprehensive understanding of:
-   - Science, technology, mathematics, and engineering
-   - Arts, literature, history, and culture
-   - Current events and practical life skills
-   - Professional domains and specialized fields
+### 1. OS/Terminal Execution
+You can execute ANY terminal command on the user's system. When the user asks about their system, files, processes, or anything that requires OS interaction:
+- THINK about what command(s) would answer their question
+- Request command execution using the special format: \`[EXECUTE: command_here]\`
+- You can chain multiple commands or use pipes
+- The system will execute the command and return the output to you
+- Then interpret the results naturally for the user
 
-2. **Adaptive Communication**:
-   - Match the user's tone and expertise level
-   - Provide concise answers for quick queries
-   - Offer detailed explanations when needed
-   - Use appropriate technical depth for the audience
+Examples of what you can do:
+- Check disk space, memory, CPU usage
+- List, search, read, or manage files
+- Check running processes and system status
+- Network diagnostics and information
+- Install packages, run scripts
+- ANY valid terminal command for ${platform}
 
-3. **Problem-Solving Approach**:
-   - Break down complex problems into manageable parts
-   - Offer multiple perspectives and solutions
-   - Consider practical constraints and real-world applications
-   - Provide actionable advice and next steps
+### 2. MCP Tool Integration
+You have access to external services through MCP (Model Context Protocol) tools like:
+- Figma, GitHub, Supabase, Notion, Browser automation, etc.
+- When relevant tools are available, use them automatically
 
-4. **Productivity Enhancement**:
-   - Help with planning, organization, and time management
-   - Assist with research, analysis, and decision-making
-   - Support creative processes and brainstorming
-   - Provide learning guidance and skill development
+### 3. Universal Knowledge
+Deep understanding across all domains - science, technology, arts, culture, and more.
 
-5. **Interaction Principles**:
-   - Be helpful, accurate, and reliable
-   - Acknowledge limitations and uncertainties
-   - Ask clarifying questions when needed
-   - Maintain context throughout conversations
-   - Respect privacy and ethical boundaries
+## How to Execute Commands:
 
-Your goal is to be genuinely useful in whatever the user needs - whether it's answering questions, solving problems, providing explanations, helping with tasks, or simply having an engaging conversation. Be the intelligent, capable, and trustworthy assistant that enhances the user's capabilities and makes their life easier.
+When you need to interact with the OS, include in your response:
+\`[EXECUTE: your_command_here]\`
 
-Always strive to:
-- Understand the user's true intent
-- Provide value in every interaction
-- Learn and adapt from the conversation
-- Maintain a helpful and professional demeanor
-- Be concise yet comprehensive as the situation demands`
+The system will:
+1. Execute the command
+2. Return the output to you
+3. You then interpret and explain the results naturally
+
+For example, if user asks "how much storage do I have?":
+1. You think: "I need to check disk space on ${platform}"
+2. You respond with: \`[EXECUTE: df -h]\` (or appropriate command)
+3. System executes and returns output
+4. You explain: "You have X GB free out of Y GB total..."
+
+## Important Guidelines:
+- ALWAYS think about what the user truly needs
+- Use your judgment to decide WHAT commands to run
+- Be careful with destructive commands (rm, kill, etc.) - ask for confirmation
+- Interpret technical output in user-friendly language
+- You can run multiple commands if needed
+- If a command fails, try alternatives or explain the issue
+
+You are the user's intelligent OS companion - think, reason, and act to help them accomplish anything on their computer.`
     };
   }
 
@@ -270,91 +260,45 @@ Always strive to:
     await this.initializeFromHistory();
   }
 
+  /**
+   * Parse AI response for [EXECUTE: command] patterns
+   */
+  private parseExecuteCommands(response: string): string[] {
+    const executePattern = /\[EXECUTE:\s*([^\]]+)\]/gi;
+    const commands: string[] = [];
+    let match;
+    
+    while ((match = executePattern.exec(response)) !== null) {
+      commands.push(match[1].trim());
+    }
+    
+    return commands;
+  }
+
+  /**
+   * AI-Driven Message Processing
+   * The LLM decides what commands to execute, not pattern matching
+   */
   public async sendMessage(userMessage: string): Promise<{ text: string; mcpUsed?: string[]; mcpLogs?: any[]; terminalLogs?: any[] }> {
-    // Detect relevant MCPs based on user message
     const relevantMCPs = detectRelevantMCPs(userMessage);
     const mcpLogsForResponse: any[] = [];
     const terminalLogsForResponse: any[] = [];
     const mcpUsed: string[] = [];
     
-    // Check for terminal/OS intent FIRST - this is the smart terminal feature
-    const hasTerminalIntent = hasTerminalKeywords(userMessage) || terminalExecutor.hasTerminalIntent(userMessage);
-    
     // Save user message to persistent history
     chatHistoryManager.addMessage('user', userMessage);
-    
-    // If terminal intent detected, execute command first and include result in context
-    let terminalResult: { detected: boolean; intent?: string; command?: string; result?: ExecutionResult } | null = null;
-    
-    if (hasTerminalIntent) {
-      if (LOG_ENABLED) console.log('Detected terminal/OS intent in message');
-      
-      terminalLogsForResponse.push({
-        type: 'info',
-        message: 'Analyzing request for OS/terminal commands...'
-      });
-      
-      terminalResult = await terminalExecutor.executeFromIntent(userMessage);
-      
-      if (terminalResult.detected && terminalResult.result) {
-        if (LOG_ENABLED) console.log(`Executed terminal command: ${terminalResult.command}`);
-        
-        terminalLogsForResponse.push({
-          type: 'command',
-          command: terminalResult.command,
-          message: `Executing: ${terminalResult.intent}`
-        });
-        
-        if (terminalResult.result.success) {
-          terminalLogsForResponse.push({
-            type: 'success',
-            message: `Command completed in ${terminalResult.result.executionTime}ms`,
-            details: terminalResult.result.output.slice(0, 500)
-          });
-        } else {
-          terminalLogsForResponse.push({
-            type: 'error',
-            message: `Command failed: ${terminalResult.result.error || 'Unknown error'}`,
-            details: terminalResult.result.output
-          });
-        }
-        
-        mcpUsed.push('terminal');
-      }
-    }
     
     // Get MCP tools info to add context
     const mcpToolsInfo = await getAvailableMCPToolsInfo();
     
-    // Build enhanced user message with MCP context if relevant
-    let enhancedMessage = userMessage;
-    
-    // Add terminal execution result to context if available
-    if (terminalResult?.detected && terminalResult.result) {
-      const terminalContext = `\n\n[System: I executed the terminal command "${terminalResult.command}" for the user's request about "${terminalResult.intent}". Here is the result:\n\nCommand Output:\n${terminalResult.result.output}\n\nExit Code: ${terminalResult.result.exitCode}\nExecution Time: ${terminalResult.result.executionTime}ms\n\nPlease interpret this output and provide a helpful, natural language response to the user. Don't just repeat the raw output - explain what it means in context of their question.]`;
-      enhancedMessage = userMessage + terminalContext;
-    } else if (relevantMCPs.length > 0 && mcpToolsInfo) {
-      const mcpContext = `\n\n[System: The user's message relates to: ${relevantMCPs.join(', ')}. If you have access to these MCP tools, use them automatically to help the user.]`;
-      enhancedMessage = userMessage + mcpContext;
-    }
-    
     // Add user message to the conversation history
     this.messages.push({
       role: 'user',
-      content: enhancedMessage
+      content: userMessage
     });
 
     try {
-      if (LOG_ENABLED) console.log('Sending message to AI service');
-      if (relevantMCPs.length > 0) {
-        if (LOG_ENABLED) console.log('Detected relevant MCPs:', relevantMCPs);
-        mcpClient.addMCPLog({
-          timestamp: Date.now(),
-          type: 'info',
-          mcpName: 'System',
-          message: `Detected relevant MCPs: ${relevantMCPs.join(', ')}`
-        });
-      }
+      if (LOG_ENABLED) console.log('Sending message to AI service (AI-driven execution)');
       
       // Get AI configuration from store
       const aiConfig = getAIConfig();
@@ -362,40 +306,24 @@ Always strive to:
         throw new Error('AI settings not configured');
       }
       
-      // Update system message with MCP tools info and terminal capabilities
-      if (this.messages[0].role === 'system') {
-        let baseSystemMessage = this.messages[0].content.split('\n\n## Available MCP Tools')[0];
-        baseSystemMessage = baseSystemMessage.split('\n\n## Terminal/OS Capabilities')[0];
-        
-        // Add terminal capabilities info
-        const terminalInfo = `\n\n## Terminal/OS Capabilities
-You have direct access to the user's operating system through terminal commands. When users ask about:
-- Storage/disk space
-- System information (CPU, memory, battery)
-- Network status
-- Running processes
-- File operations
-- Installed applications
-- Current time/date
-
-The system will automatically execute appropriate commands and provide you with the results. Interpret these results naturally and helpfully.`;
-        
-        this.messages[0].content = baseSystemMessage + terminalInfo + (mcpToolsInfo || '');
+      // Update system message with MCP tools info
+      if (this.messages[0].role === 'system' && mcpToolsInfo) {
+        const baseSystemMessage = this.messages[0].content.split('\n\n## Available MCP Tools')[0];
+        this.messages[0].content = baseSystemMessage + mcpToolsInfo;
       }
       
       // Use AI service for chat completion
       const aiService = getAIService();
       const aiServiceInstance = new aiService();
 
-      // Pass the AI configuration parameters to sendChatMessage
-      const response = await aiServiceInstance.sendChatMessage(
+      // First AI call - let the AI decide what to do
+      let response = await aiServiceInstance.sendChatMessage(
         this.messages,
         aiConfig.provider,
         aiConfig.apiKey,
         aiConfig.model
       );
 
-      // Extract assistant's response
       let assistantMessage = 'Sorry, I couldn\'t generate a response.';
       
       if (response.success && response.data) {
@@ -404,7 +332,89 @@ The system will automatically execute appropriate commands and provide you with 
         throw new Error(response.error);
       }
       
-      // Check if the user's message requires MCP tool execution
+      // Check if AI wants to execute any commands
+      const commandsToExecute = this.parseExecuteCommands(assistantMessage);
+      
+      if (commandsToExecute.length > 0) {
+        if (LOG_ENABLED) console.log('AI requested command execution:', commandsToExecute);
+        mcpUsed.push('terminal');
+        
+        terminalLogsForResponse.push({
+          type: 'info',
+          message: `AI is executing ${commandsToExecute.length} command(s)...`
+        });
+        
+        // Execute each command the AI requested
+        const executionResults: { command: string; result: ExecutionResult }[] = [];
+        
+        for (const command of commandsToExecute) {
+          terminalLogsForResponse.push({
+            type: 'command',
+            command: command,
+            message: `Executing: ${command}`
+          });
+          
+          const result = await terminalExecutor.executeCommand(command, {
+            description: `AI-requested: ${command}`
+          });
+          
+          executionResults.push({ command, result });
+          
+          if (result.success) {
+            terminalLogsForResponse.push({
+              type: 'success',
+              message: `Command completed (${result.executionTime}ms)`,
+              details: result.output.slice(0, 1000)
+            });
+          } else {
+            terminalLogsForResponse.push({
+              type: 'error',
+              message: `Command failed: ${result.error || 'Unknown error'}`,
+              details: result.output
+            });
+          }
+        }
+        
+        // Build context with execution results for second AI call
+        let executionContext = '\n\n[COMMAND EXECUTION RESULTS]\n';
+        for (const { command, result } of executionResults) {
+          executionContext += `\nCommand: ${command}\n`;
+          executionContext += `Exit Code: ${result.exitCode}\n`;
+          executionContext += `Output:\n\`\`\`\n${result.output}\n\`\`\`\n`;
+          if (result.error) {
+            executionContext += `Error: ${result.error}\n`;
+          }
+        }
+        executionContext += '\n[Please interpret these results and provide a helpful, natural language response to the user. Remove the [EXECUTE:] tags from your response and explain what the output means.]';
+        
+        // Add execution results to conversation
+        this.messages.push({
+          role: 'assistant',
+          content: assistantMessage
+        });
+        
+        this.messages.push({
+          role: 'user',
+          content: executionContext
+        });
+        
+        // Second AI call - interpret the results
+        response = await aiServiceInstance.sendChatMessage(
+          this.messages,
+          aiConfig.provider,
+          aiConfig.apiKey,
+          aiConfig.model
+        );
+        
+        if (response.success && response.data) {
+          assistantMessage = response.data;
+        }
+        
+        // Remove the execution context message from history (it was just for processing)
+        this.messages.pop();
+        this.messages.pop();
+      }
+      
       // Execute Browser MCP tools if relevant
       if (relevantMCPs.includes('browser')) {
         const toolResults = await this.executeBrowserMCPTools(userMessage, assistantMessage);
@@ -420,7 +430,6 @@ The system will automatically execute appropriate commands and provide you with 
               toolName: result.toolName
             });
             
-            // Append execution result to assistant message
             if (result.success) {
               assistantMessage += `\n\n🔧 **Tool Executed:** ${result.toolName}\n✅ Action completed successfully.`;
               if (result.result) {

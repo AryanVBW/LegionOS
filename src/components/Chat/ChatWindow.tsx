@@ -368,17 +368,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
     }
 
     try {
-      // Check if message might trigger terminal execution
-      const hasTerminalIntent = await window.electronAPI.terminalHasIntent?.(input)
-      if (hasTerminalIntent) {
-        setShowTerminalConsole(true)
-        setIsTerminalExecuting(true)
-        addTerminalLog({
-          type: 'info',
-          message: 'Analyzing request for OS/terminal commands...'
-        })
-      }
-
+      // AI-driven execution - the LLM decides what commands to run
+      // No pre-detection needed, just send the message
       const response = await window.electronAPI.sendChatMessage(input) as { 
         text?: string; 
         message?: string;
@@ -395,8 +386,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         response.mcpLogs.forEach(log => addMCPLog(log))
       }
 
-      // Add any terminal logs from the response
-      if (response?.terminalLogs) {
+      // Add any terminal logs from the response (AI-driven execution)
+      if (response?.terminalLogs && response.terminalLogs.length > 0) {
+        setIsTerminalExecuting(true)
         response.terminalLogs.forEach((log: any) => addTerminalLog({
           type: log.type || 'info',
           command: log.command,
