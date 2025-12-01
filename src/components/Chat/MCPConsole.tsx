@@ -27,22 +27,34 @@ interface MCPConsoleProps {
   missingMCPs?: { name: string; reason: string }[];
 }
 
-const MCPConsole: React.FC<MCPConsoleProps> = ({
+interface MCPConsolePropsExtended extends MCPConsoleProps {
+  containerBounds?: { width: number; height: number };
+}
+
+const MCPConsole: React.FC<MCPConsolePropsExtended> = ({
   logs,
   isVisible,
   onClose,
   onClear,
   onOpenPowerHub,
   activeMCPs,
-  missingMCPs = []
+  missingMCPs = [],
+  containerBounds
 }) => {
   const [isMinimized, setIsMinimized] = useState(false);
   const [position, setPosition] = useState({ x: 20, y: 100 });
+  const [size, setSize] = useState({ width: 320, height: 300 });
   const [isDragging, setIsDragging] = useState(false);
+  const [isResizing, setIsResizing] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
   const consoleRef = useRef<HTMLDivElement>(null);
   const logsEndRef = useRef<HTMLDivElement>(null);
+
+  const MIN_WIDTH = 200;
+  const MAX_WIDTH = 500;
+  const MIN_HEIGHT = 150;
+  const MAX_HEIGHT = 400;
 
   // Auto-scroll to bottom when new logs arrive
   useEffect(() => {
@@ -51,9 +63,45 @@ const MCPConsole: React.FC<MCPConsoleProps> = ({
     }
   }, [logs, isMinimized]);
 
+  // Get container bounds (chat window or viewport)
+  const getBounds = useCallback(() => {
+    if (containerBounds) {
+      return { width: containerBounds.width, height: containerBounds.height };
+    }
+    // Default to viewport bounds
+    return { width: window.innerWidth, height: window.innerHeight };
+  }, [containerBounds]);
+
+  // Constrain position within bounds
+  const constrainPosition = useCallback((x: number, y: number, currentWidth: number, currentHeight: number) => {
+    const bounds = getBounds();
+    const consoleWidth = isMinimized ? MIN_WIDTH : currentWidth;
+    const consoleHeight = isMinimized ? 40 : currentHeight;
+    
+    const maxX = Math.max(0, bounds.width - consoleWidth - 10);
+    const maxY = Math.max(0, bounds.height - consoleHeight - 10);
+    
+    return {
+      x: Math.max(10, Math.min(maxX, x)),
+      y: Math.max(10, Math.min(maxY, y))
+    };
+  }, [getBounds, isMinimized]);
+
   // Dragging handlers
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('.console-header')) {
+    const target = e.target as HTMLElement;
+    
+    // Check for resize handles
+    if (target.classList.contains('resize-handle')) {
+      const direction = target.dataset.direction;
+      if (direction) {
+        setIsResizing(direction);
+        e.preventDefault();
+        return;
+      }
+    }
+    
+    if (target.closest('.console-header')) {
       setIsDragging(true);
       setDragOffset({
         x: e.clientX - position.x,
@@ -64,18 +112,63 @@ const MCPConsole: React.FC<MCPConsoleProps> = ({
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (isDragging) {
-      const newX = Math.max(0, Math.min(window.innerWidth - 300, e.clientX - dragOffset.x));
-      const newY = Math.max(0, Math.min(window.innerHeight - 100, e.clientY - dragOffset.y));
+      const newPos = constrainPosition(
+        e.clientX - dragOffset.x,
+        e.clientY - dragOffset.y,
+        size.width,
+        size.height
+      );
+      setPosition(newPos);
+    } else if (isResizing) {
+      const bounds = getBounds();
+      let newWidth = size.width;
+      let newHeight = size.height;
+      let newX = position.x;
+      let newY = position.y;
+
+      if (isResizing.includes('e')) {
+        newWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, e.clientX - position.x));
+        // Ensure it doesn't exceed bounds
+        if (position.x + newWidth > bounds.width - 10) {
+          newWidth = bounds.width - position.x - 10;
+        }
+      }
+      if (isResizing.includes('w')) {
+        const deltaX = position.x - e.clientX;
+        const potentialWidth = size.width + deltaX;
+        if (potentialWidth >= MIN_WIDTH && potentialWidth <= MAX_WIDTH && e.clientX >= 10) {
+          newWidth = potentialWidth;
+          newX = e.clientX;
+        }
+      }
+      if (isResizing.includes('s')) {
+        newHeight = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, e.clientY - position.y));
+        // Ensure it doesn't exceed bounds
+        if (position.y + newHeight > bounds.height - 10) {
+          newHeight = bounds.height - position.y - 10;
+        }
+      }
+      if (isResizing.includes('n')) {
+        const deltaY = position.y - e.clientY;
+        const potentialHeight = size.height + deltaY;
+        if (potentialHeight >= MIN_HEIGHT && potentialHeight <= MAX_HEIGHT && e.clientY >= 10) {
+          newHeight = potentialHeight;
+          newY = e.clientY;
+        }
+      }
+
+      setSize({ width: newWidth, height: newHeight });
       setPosition({ x: newX, y: newY });
     }
-  }, [isDragging, dragOffset]);
+  }, [isDragging, isResizing, dragOffset, position, size, constrainPosition, getBounds]);
 
   const handleMouseUp = useCallback(() => {
     setIsDragging(false);
+    setIsResizing(null);
   }, []);
 
   useEffect(() => {
-    if (isDragging) {
+    if (isDragging || isResizing) {
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
       return () => {
@@ -83,7 +176,15 @@ const MCPConsole: React.FC<MCPConsoleProps> = ({
         document.removeEventListener('mouseup', handleMouseUp);
       };
     }
-  }, [isDragging, handleMouseMove, handleMouseUp]);
+  }, [isDragging, isResizing, handleMouseMove, handleMouseUp]);
+
+  // Re-constrain position when bounds change or minimize state changes
+  useEffect(() => {
+    const constrained = constrainPosition(position.x, position.y, size.width, size.height);
+    if (constrained.x !== position.x || constrained.y !== position.y) {
+      setPosition(constrained);
+    }
+  }, [containerBounds, isMinimized]);
 
   const toggleLogExpand = (logId: string) => {
     setExpandedLogs(prev => {
@@ -149,12 +250,28 @@ const MCPConsole: React.FC<MCPConsoleProps> = ({
       style={{
         left: position.x,
         top: position.y,
-        width: isMinimized ? 200 : 320,
+        width: isMinimized ? MIN_WIDTH : size.width,
+        height: isMinimized ? 'auto' : size.height,
         cursor: isDragging ? 'grabbing' : 'default'
       }}
       onMouseDown={handleMouseDown}
     >
-      <div className="bg-black/95 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden">
+      <div className="bg-black/95 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden h-full flex flex-col relative">
+        {/* Resize handles */}
+        {!isMinimized && (
+          <>
+            {/* Edge handles */}
+            <div className="resize-handle absolute top-0 left-2 right-2 h-1 cursor-n-resize hover:bg-purple-500/30 transition-colors" data-direction="n" />
+            <div className="resize-handle absolute bottom-0 left-2 right-2 h-1 cursor-s-resize hover:bg-purple-500/30 transition-colors" data-direction="s" />
+            <div className="resize-handle absolute left-0 top-2 bottom-2 w-1 cursor-w-resize hover:bg-purple-500/30 transition-colors" data-direction="w" />
+            <div className="resize-handle absolute right-0 top-2 bottom-2 w-1 cursor-e-resize hover:bg-purple-500/30 transition-colors" data-direction="e" />
+            {/* Corner handles */}
+            <div className="resize-handle absolute top-0 left-0 w-3 h-3 cursor-nw-resize hover:bg-purple-500/30 transition-colors rounded-tl-lg" data-direction="nw" />
+            <div className="resize-handle absolute top-0 right-0 w-3 h-3 cursor-ne-resize hover:bg-purple-500/30 transition-colors rounded-tr-lg" data-direction="ne" />
+            <div className="resize-handle absolute bottom-0 left-0 w-3 h-3 cursor-sw-resize hover:bg-purple-500/30 transition-colors rounded-bl-lg" data-direction="sw" />
+            <div className="resize-handle absolute bottom-0 right-0 w-3 h-3 cursor-se-resize hover:bg-purple-500/30 transition-colors rounded-br-lg" data-direction="se" />
+          </>
+        )}
         {/* Header */}
         <div className="console-header flex items-center justify-between px-3 py-2 border-b border-white/10 bg-gradient-to-r from-purple-500/20 to-blue-500/20 cursor-grab active:cursor-grabbing">
           <div className="flex items-center gap-2">
@@ -233,7 +350,7 @@ const MCPConsole: React.FC<MCPConsoleProps> = ({
             )}
 
             {/* Logs */}
-            <div className="max-h-[200px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/20">
+            <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-white/20">
               {logs.length === 0 ? (
                 <div className="px-3 py-6 text-center">
                   <Terminal className="w-6 h-6 text-white/20 mx-auto mb-2" />
