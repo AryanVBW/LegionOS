@@ -10,7 +10,7 @@ try {
 
   // Step 2: Build TypeScript
   console.log("🔨 Building TypeScript...")
-  execSync("cross-env NODE_ENV=production tsc", { stdio: "inherit" })
+  execSync("tsc", { stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } })
 
   // Step 3: Build Vite
   console.log("⚡ Building Vite...")
