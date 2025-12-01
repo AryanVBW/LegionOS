@@ -2,7 +2,8 @@ import { useEffect, useCallback, useRef } from 'react'
 
 export function useClickThrough() {
   // Track ghost mode state - click-through only works in ghost mode
-  const ghostModeRef = useRef(true)
+  // Default to false (Visible Mode)
+  const ghostModeRef = useRef(false)
   
   // Fetch initial ghost mode state and listen for changes
   useEffect(() => {

@@ -260,11 +260,11 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
 
   return (
     <div ref={contentRef} className="bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto inline-block w-80 overflow-visible">
-      {/* Header with Back Button */}
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10">
+      {/* Header with Back Button - Drag region for window movement */}
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10 drag-region cursor-move">
         <button
           onClick={onNavigateToQueue}
-          className="flex items-center gap-1 px-2 py-1 text-white/80 hover:text-white bg-white/8 hover:bg-white/15 rounded-md border border-white/10 transition-all duration-200 group"
+          className="flex items-center gap-1 px-2 py-1 text-white/80 hover:text-white bg-white/8 hover:bg-white/15 rounded-md border border-white/10 transition-all duration-200 group no-drag"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />

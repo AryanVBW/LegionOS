@@ -21,7 +21,7 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
   view
 }) => {
   const [isTooltipVisible, setIsTooltipVisible] = useState(false)
-  const [ghostModeEnabled, setGhostModeEnabled] = useState(true)
+  const [ghostModeEnabled, setGhostModeEnabled] = useState(false)
   const tooltipRef = useRef<HTMLDivElement>(null)
 
   // Fetch initial ghost mode state

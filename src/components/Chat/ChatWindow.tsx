@@ -530,8 +530,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
   return (
     <>
       <div className="w-[360px] max-h-[480px] flex flex-col bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-gradient-to-r from-blue-500/10 to-purple-500/10">
+        {/* Header - Drag region for window movement */}
+        <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-gradient-to-r from-blue-500/10 to-purple-500/10 drag-region cursor-move">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
               <Bot className="w-4 h-4 text-blue-300" />
@@ -551,7 +551,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 no-drag">
             {/* New Conversation Button */}
             <button
               onClick={handleNewConversation}
