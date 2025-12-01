@@ -108,19 +108,25 @@ jobs:
           EOF
           echo "release_notes_file=release_notes.md" >> $GITHUB_OUTPUT
           
+      - name: Create and push tag
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git tag -a v${{ steps.get_version.outputs.version }} -m "Release v${{ steps.get_version.outputs.version }}"
+          git push origin v${{ steps.get_version.outputs.version }}
+          
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: Nexus-V v${{ steps.get_version.outputs.version }}
           body_path: release_notes.md
           files: |
-            release/*.dmg
-            release/*.zip
+            release/*.tar.gz
           draft: false
           prerelease: false
           generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          overwrite_files: true
+          token: ${{ secrets.GITHUB_TOKEN }}
           
       - name: Upload build artifacts as backup
         if: always()
