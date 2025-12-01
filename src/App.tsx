@@ -53,9 +53,29 @@ const App: React.FC = () => {
     variant: "neutral"
   })
   const [showChat, setShowChat] = useState(false)
+  const [ghostMode, setGhostMode] = useState(true)
 
   // Initialize click-through behavior
   useClickThrough()
+  
+  // Fetch and track ghost mode state
+  useEffect(() => {
+    const fetchGhostMode = async () => {
+      try {
+        const result = await window.electronAPI.getGhostMode()
+        if (result.success) {
+          setGhostMode(result.enabled)
+        }
+      } catch (error) {
+        console.warn('Failed to get ghost mode state:', error)
+      }
+    }
+    fetchGhostMode()
+    
+    // Poll for ghost mode changes
+    const interval = setInterval(fetchGhostMode, 300)
+    return () => clearInterval(interval)
+  }, [])
 
   // Navigation handlers
   const handleNavigateToSettings = () => {
@@ -200,8 +220,8 @@ const App: React.FC = () => {
         <ToastProvider>
           <ToastContext.Provider value={useMemo(() => ({ showToast }), [])}>
 
-            {/* Main Content - pointer-events-none for click-through */}
-            <div className="pointer-events-none relative z-10">
+            {/* Main Content - pointer-events-none only in Ghost Mode for click-through */}
+            <div className={`${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'} relative z-10`}>
               {useMemo(() => {
                 switch (view) {
                   case "queue":

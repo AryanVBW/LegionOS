@@ -328,11 +328,23 @@ export class WindowHelper {
   }
 
   // Ghost mode (content protection) methods
+  // Ghost Mode ON: invisible to screen capture + click-through enabled
+  // Ghost Mode OFF (Visible): visible to screen capture + solid window (no click-through)
   public setGhostMode(enable: boolean): void {
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return
     
     this.mainWindow.setContentProtection(enable)
     this.ghostModeEnabled = enable
+    
+    // In Ghost Mode, enable click-through by default (will be temporarily disabled on interactive elements)
+    // In Visible Mode, disable click-through completely (solid window)
+    if (enable) {
+      // Ghost Mode: enable click-through
+      this.mainWindow.setIgnoreMouseEvents(true, { forward: true })
+    } else {
+      // Visible Mode: disable click-through (solid window)
+      this.mainWindow.setIgnoreMouseEvents(false)
+    }
   }
 
   public toggleGhostMode(): boolean {
