@@ -14,9 +14,6 @@ on:
 jobs:
   build-macos:
     runs-on: macos-latest
-    strategy:
-      matrix:
-        arch: [x64, arm64]
     
     steps:
       - name: Checkout code
@@ -63,45 +60,25 @@ jobs:
       - name: Build Vite
         run: npx vite build
         
-      - name: Build Electron app (${{ matrix.arch }})
+      - name: Build Electron app
         run: |
-          # Remove electron-builder.env to prevent loading signing config
           rm -f electron-builder.env
-          # Use custom config file
-          npx electron-builder --mac --${{ matrix.arch }} --publish never --config electron-builder.config.js
+          npx electron-builder --mac --arm64 --publish never --config electron-builder.config.js
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
-          CSC_LINK: ""
-          CSC_KEY_PASSWORD: ""
           NOTARIZE: false
-          APPLE_ID: ""
-          APPLE_ID_PASSWORD: ""
-          APPLE_TEAM_ID: ""
           ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
-          DEBUG: electron-builder
           
       - name: List artifacts
         run: ls -la release/
           
-      - name: Rename artifacts
-        run: |
-          cd release
-          for file in *.dmg; do
-            if [[ -f "$file" && ! "$file" =~ "${{ matrix.arch }}" ]]; then
-              mv "$file" "${file%.dmg}-${{ matrix.arch }}.dmg"
-            fi
-          done
-          for file in *.zip; do
-            if [[ -f "$file" && ! "$file" =~ "${{ matrix.arch }}" ]]; then
-              mv "$file" "${file%.zip}-${{ matrix.arch }}.zip"
-            fi
-          done
-          
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: macos-${{ matrix.arch }}
-          path: release/
+          name: macos-arm64
+          path: |
+            release/*.dmg
+            release/*.zip
           retention-days: 7
 
   release:
@@ -126,39 +103,23 @@ jobs:
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           
-      - name: Download x64 artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: macos-x64
-          path: artifacts/x64
-          
-      - name: Download arm64 artifacts
+      - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
           name: macos-arm64
-          path: artifacts/arm64
-          
-      - name: Prepare release files
-        run: |
-          mkdir -p release-files
-          cp artifacts/x64/* release-files/ 2>/dev/null || true
-          cp artifacts/arm64/* release-files/ 2>/dev/null || true
+          path: release-files
           
       - name: Create release notes
         run: |
           cat > release_notes.md << 'EOF'
           # VoxKernel v${{ steps.get_version.outputs.version }}
           
-          AI-powered desktop application.
+          AI-powered desktop application for Apple Silicon.
           
           ## Installation
-          1. Download DMG for your architecture (Intel or Apple Silicon)
+          1. Download DMG
           2. Open DMG and drag app to Applications
           3. Run: `xattr -cr /Applications/Nexus-V.app`
-          
-          ## Files
-          - Intel (x64): Nexus-V-${{ steps.get_version.outputs.version }}-x64.dmg
-          - Apple Silicon: Nexus-V-${{ steps.get_version.outputs.version }}-arm64.dmg
           EOF
           
       - name: Create tag
@@ -174,6 +135,8 @@ jobs:
           name: "VoxKernel v${{ steps.get_version.outputs.version }}"
           tag_name: v${{ steps.get_version.outputs.version }}
           body_path: release_notes.md
-          files: release-files/*
+          files: |
+            release-files/*.dmg
+            release-files/*.zip
           repository: The-Nexus-V/nexus
           token: ${{ secrets.RELEASE_TOKEN }}
