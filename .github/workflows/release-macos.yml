@@ -50,7 +50,7 @@ jobs:
           
       - name: Update package.json version
         run: |
-          npm version $VERSION --no-git-tag-version --allow-same-version
+          npm run version $VERSION
           
       - name: Build unsigned macOS app
         run: |

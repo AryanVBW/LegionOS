@@ -1,5 +1,0 @@
-{
-  "project": "contexengine",
-  "openapi_spec": "openapi.json",
-  "stainless_config": "stainless.yml"
-}
