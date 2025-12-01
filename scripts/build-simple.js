@@ -10,11 +10,11 @@ try {
 
   // Step 2: Build TypeScript
   console.log("🔨 Building TypeScript...")
-  execSync("tsc", { stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } })
+  execSync("npx tsc", { stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } })
 
   // Step 3: Build Vite
   console.log("⚡ Building Vite...")
-  execSync("vite build", { stdio: "inherit" })
+  execSync("npx vite build", { stdio: "inherit" })
 
   // Step 4: Build with electron-builder (minimal config)
   console.log("📦 Building electron app...")
