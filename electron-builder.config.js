@@ -12,7 +12,17 @@ module.exports = {
   files: [
     "dist/**/*",
     "dist-electron/**/*",
-    "package.json"
+    "package.json",
+    "!**/*.env",
+    "!**/*.env.*",
+    "!**/credentials/**",
+    "!**/.github/**",
+    "!**/electron-builder.env",
+    "!**/*.pem",
+    "!**/*.key",
+    "!**/*.p12",
+    "!**/secrets/**",
+    "!**/.git/**"
   ],
   
   // Don't include electron folder in asar (it's already compiled)
