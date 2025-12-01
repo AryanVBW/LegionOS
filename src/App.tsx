@@ -222,7 +222,7 @@ const App: React.FC = () => {
                   case "mcp-store":
                     return <MCPStore onNavigateBack={handleNavigateToQueue} />
                   case "chat":
-                    return <ChatWindow onClose={() => setShowChat(false)} />
+                    return <ChatWindow onClose={() => setShowChat(false)} onOpenPowerHub={handleNavigateToMCPStore} />
                   default:
                     return null
                 }
@@ -240,7 +240,13 @@ const App: React.FC = () => {
                   maxHeight: 'calc(100vh - 1.5rem)'
                 }}
               >
-                <ChatWindow onClose={() => setShowChat(false)} />
+                <ChatWindow 
+                  onClose={() => setShowChat(false)} 
+                  onOpenPowerHub={() => {
+                    setShowChat(false);
+                    handleNavigateToMCPStore();
+                  }}
+                />
               </div>
             )}
           </ToastContext.Provider>

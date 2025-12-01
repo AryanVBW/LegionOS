@@ -3,7 +3,7 @@ import { useToast } from "../App";
 import {
   Search, Filter, Download, Star, CheckCircle, XCircle, RefreshCw,
   Package, Settings, Play, Square, Trash2, ExternalLink, ChevronDown,
-  Tag, Clock, Shield, Zap, AlertTriangle, Info, ArrowLeft, Grid, List
+  Tag, Clock, Shield, Zap, AlertTriangle, Info, ArrowLeft, Grid, List, Plus
 } from "lucide-react";
 import {
   MCPRegistryServer, MCPInstalledServer, MCPStoreFilters, MCPCategory,
@@ -13,6 +13,7 @@ import MCPServerCard from "../components/MCP/MCPServerCard";
 import MCPServerDetail from "../components/MCP/MCPServerDetail";
 import MCPConfigModal from "../components/MCP/MCPConfigModal";
 import MCPFilters from "../components/MCP/MCPFilters";
+import MCPCustomInstallModal from "../components/MCP/MCPCustomInstallModal";
 
 interface MCPStoreProps {
   onNavigateBack: () => void;
@@ -33,6 +34,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
   const [activeTab, setActiveTab] = useState<'browse' | 'installed'>('installed');
   const [showFilters, setShowFilters] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(null);
+  const [showCustomInstall, setShowCustomInstall] = useState(false);
 
   // Load data on mount
   useEffect(() => {
@@ -235,7 +237,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
   return (
     <div ref={contentRef} className="bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-[680px] h-[85vh] min-h-[600px] overflow-hidden flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-gradient-to-r from-purple-500/10 to-blue-500/10">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-purple-500/10">
         <div className="flex items-center gap-3">
           <button onClick={onNavigateBack} className="p-1.5 hover:bg-white/10 rounded-md transition-colors">
             <ArrowLeft className="w-4 h-4 text-white/70" />
@@ -249,6 +251,14 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button 
+            onClick={() => setShowCustomInstall(true)} 
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 rounded-md transition-colors"
+            title="Add Custom MCP"
+          >
+            <Plus className="w-3.5 h-3.5 text-purple-400" />
+            <span className="text-xs text-purple-300">Custom</span>
+          </button>
           <button onClick={refreshRegistry} disabled={isLoading} className="p-2 hover:bg-white/10 rounded-md transition-colors disabled:opacity-50">
             <RefreshCw className={`w-4 h-4 text-white/70 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -341,7 +351,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
                       <button
                         key={server.id}
                         onClick={() => setSelectedServerId(server.id)}
-                        className="flex flex-col items-center gap-1.5 p-2.5 bg-gradient-to-br from-purple-500/10 to-blue-500/10 hover:from-purple-500/20 hover:to-blue-500/20 border border-white/10 hover:border-purple-500/30 rounded-lg transition-all group relative"
+                        className="flex flex-col items-center gap-1.5 p-2.5 bg-purple-500/10 hover:bg-purple-500/20 border border-white/10 hover:border-purple-500/30 rounded-lg transition-all group relative"
                       >
                         <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
                           {server.id === 'mcp-server-browser' && <img src="/mcp-icons/browser-use.svg" alt="Browser MCP" className="w-5 h-5" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
@@ -407,6 +417,17 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
             await window.electronAPI?.mcpUpdateConfig?.(configServerId, updates);
             loadData();
             setConfigServerId(null);
+          }}
+        />
+      )}
+
+      {/* Custom Install Modal */}
+      {showCustomInstall && (
+        <MCPCustomInstallModal
+          onClose={() => setShowCustomInstall(false)}
+          onInstalled={() => {
+            loadData();
+            showToast('Success', 'Custom MCP installed successfully', 'success');
           }}
         />
       )}

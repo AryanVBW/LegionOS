@@ -62,6 +62,20 @@ class OpenAIService {
 
   async sendChatMessage(messages: ChatMessage[], model: string): Promise<any> {
     try {
+      // Validate and sanitize messages
+      const sanitizedMessages = messages.map(msg => ({
+        role: msg.role,
+        content: msg.content || '' // Ensure content is never null/undefined
+      })).filter(msg => msg.content.trim().length > 0 || msg.role === 'system')
+
+      // Ensure we have at least one message
+      if (sanitizedMessages.length === 0) {
+        throw new Error('No valid messages to send')
+      }
+
+      // Validate model name
+      const validModel = model && model.trim() ? model.trim() : 'gpt-4o-mini'
+
       const response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -69,14 +83,33 @@ class OpenAIService {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model,
-          messages,
+          model: validModel,
+          messages: sanitizedMessages,
           max_tokens: 4096
         })
       })
 
       if (!response.ok) {
-        throw new Error(`OpenAI API error: ${response.status}`)
+        let errorMessage = `OpenAI API error: ${response.status}`
+        try {
+          const errorData = await response.json()
+          if (errorData.error) {
+            errorMessage = `OpenAI API error: ${errorData.error.message || errorData.error.code || response.status}`
+            console.error('OpenAI API error details:', errorData)
+          }
+        } catch (e) {
+          // Ignore JSON parse errors
+        }
+        
+        if (response.status === 429) {
+          throw new Error('API Key out of credits. Please refill your OpenAI API credits and try again.')
+        } else if (response.status === 400) {
+          throw new Error(`Bad Request: ${errorMessage}`)
+        } else if (response.status === 401) {
+          throw new Error('Invalid API Key. Please check your OpenAI API key in settings.')
+        }
+        
+        throw new Error(errorMessage)
       }
 
       const data = await response.json()
@@ -292,33 +325,88 @@ class GoogleService {
 
   async sendChatMessage(messages: ChatMessage[], model: string): Promise<any> {
     try {
+      // Extract system message for system instruction (Gemini's way of handling system prompts)
+      const systemMessage = messages.find(msg => msg.role === 'system')
+      const nonSystemMessages = messages.filter(msg => msg.role !== 'system')
+
+      // Validate and sanitize messages
+      const sanitizedMessages = nonSystemMessages
+        .map(msg => ({
+          role: msg.role,
+          content: msg.content || ''
+        }))
+        .filter(msg => msg.content.trim().length > 0)
+
+      // Ensure we have at least one message
+      if (sanitizedMessages.length === 0) {
+        throw new Error('No valid messages to send')
+      }
+
       // Convert messages to Google's format
-      const contents = messages.map(msg => ({
+      const contents = sanitizedMessages.map(msg => ({
         role: msg.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: msg.content }]
       }))
 
+      // Validate model name
+      const validModel = model && model.trim() ? model.trim() : 'gemini-1.5-flash'
+
+      // Build request body
+      const requestBody: any = {
+        contents,
+        generationConfig: {
+          maxOutputTokens: 4096
+        }
+      }
+
+      // Add system instruction if we have a system message
+      if (systemMessage && systemMessage.content) {
+        requestBody.systemInstruction = {
+          parts: [{ text: systemMessage.content }]
+        }
+      }
+
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${this.apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${validModel}:generateContent?key=${this.apiKey}`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({
-            contents,
-            generationConfig: {
-              maxOutputTokens: 4096
-            }
-          })
+          body: JSON.stringify(requestBody)
         }
       )
 
       if (!response.ok) {
-        throw new Error(`Google API error: ${response.status}`)
+        let errorMessage = `Google API error: ${response.status}`
+        try {
+          const errorData = await response.json()
+          if (errorData.error) {
+            errorMessage = `Google API error: ${errorData.error.message || errorData.error.code || response.status}`
+            console.error('Google API error details:', errorData)
+          }
+        } catch (e) {
+          // Ignore JSON parse errors
+        }
+        
+        if (response.status === 429) {
+          throw new Error('API quota exceeded. Please wait a moment and try again, or check your Google API quota.')
+        } else if (response.status === 400) {
+          throw new Error(`Bad Request: ${errorMessage}`)
+        } else if (response.status === 401 || response.status === 403) {
+          throw new Error('Invalid API Key. Please check your Google API key in settings.')
+        }
+        
+        throw new Error(errorMessage)
       }
 
       const data = await response.json()
+      
+      // Handle potential missing response
+      if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+        throw new Error('No response generated. The model may have blocked the content.')
+      }
+      
       return data.candidates[0].content.parts[0].text
     } catch (error) {
       console.error('Google sendChatMessage error:', error)

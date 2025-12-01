@@ -60,9 +60,12 @@ const AuthStatus: React.FC = () => {
         <span className="text-[10px]">Code: <span className="font-mono tracking-widest">{pairData.code}</span></span>
       ) : (
         <>
-          <button onClick={startPair} className="text-[10px] bg-white/15 hover:bg-white/25 rounded px-2 py-0.5">
-            Sign in
-          </button>
+          <button 
+              onClick={startPair} 
+              className="text-[10px] font-medium bg-blue-500/90 hover:bg-blue-500 text-white rounded-md px-3 py-1 shadow-sm border border-blue-400/30 transition-all duration-200 hover:shadow-md"
+            >
+              Sign in
+            </button>
           <button
             onClick={async () => {
               const code = prompt('Enter code from website (if shown)')?.trim()
@@ -295,7 +298,7 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
           {isLoading ? (
             <div className="space-y-1.5">
               <div className="mt-4 flex">
-                <p className="text-xs bg-gradient-to-r from-gray-300 via-gray-100 to-gray-300 bg-clip-text text-transparent animate-pulse">
+                <p className="text-xs text-white/70 animate-pulse">
                   Loading solutions...
                 </p>
               </div>
@@ -346,30 +349,6 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
           {/* Divider */}
           <div className="h-3.5 w-px bg-white/20" />
           
-          {/* Show/Hide */}
-          <div className="flex items-center gap-1 bg-white/8 rounded-md px-1.5 py-0.5 border border-white/10 hover:bg-white/12 transition-colors">
-            <span className="text-[10px] font-medium text-white/60">Hide</span>
-            <div className="flex gap-0.5">
-              <kbd className="bg-white/10 rounded px-1 py-0.5 text-[9px] text-white/80 font-mono flex items-center">
-                <Command className="w-2.5 h-2.5" />
-              </kbd>
-              <kbd className="bg-white/10 rounded px-1 py-0.5 text-[9px] text-white/80 font-mono">B</kbd>
-            </div>
-          </div>
-
-          {/* Screenshot */}
-          <div className="flex items-center gap-1 bg-white/8 rounded-md px-1.5 py-0.5 border border-white/10 hover:bg-white/12 transition-colors">
-            <span className="text-[10px] font-medium text-white/60">
-              {screenshots.length === 0 ? "Capture" : `Shot (${screenshots.length})`}
-            </span>
-            <div className="flex gap-0.5">
-              <kbd className="bg-white/10 rounded px-1 py-0.5 text-[9px] text-white/80 font-mono flex items-center">
-                <Command className="w-2.5 h-2.5" />
-              </kbd>
-              <kbd className="bg-white/10 rounded px-1 py-0.5 text-[9px] text-white/80 font-mono">H</kbd>
-            </div>
-          </div>
-
           {/* Solve Command */}
           {screenshots.length > 0 && (
             <button
@@ -466,7 +445,7 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
                       isLoading={!problemStatementData}
                     />
                     <div className="mt-2 flex">
-                      <p className="text-sm bg-gradient-to-r from-blue-300 via-white to-blue-300 bg-clip-text text-transparent animate-pulse font-medium">
+                      <p className="text-sm text-blue-300 animate-pulse font-medium">
                         Generating solutions...
                       </p>
                     </div>

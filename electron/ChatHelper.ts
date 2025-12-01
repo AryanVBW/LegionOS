@@ -303,14 +303,20 @@ Always strive to:
     } catch (error: any) {
       if (LOG_ENABLED) console.error('Error calling AI service:', error);
       
-      if (error.message?.includes('credits') || error.message?.includes('429')) {
-        return { text: 'API Key out of credits. Please refill your API credits and try again.' };
-      } else if (error.message?.includes('401')) {
-        return { text: 'Authentication failed. Please check your API key in settings.' };
-      } else if (error.message?.includes('AI settings not configured')) {
-        return { text: 'AI settings not configured. Please configure your AI provider and API key in settings.' };
+      const errorMsg = error.message || '';
+      
+      if (errorMsg.includes('credits') || errorMsg.includes('429') || errorMsg.includes('quota')) {
+        return { text: '⚠️ API quota exceeded. Please wait a moment and try again, or check your API credits/quota.' };
+      } else if (errorMsg.includes('401') || errorMsg.includes('403') || errorMsg.includes('Invalid API Key')) {
+        return { text: '🔑 Authentication failed. Please check your API key in settings.' };
+      } else if (errorMsg.includes('AI settings not configured')) {
+        return { text: '⚙️ AI settings not configured. Please configure your AI provider and API key in settings.' };
+      } else if (errorMsg.includes('400') || errorMsg.includes('Bad Request')) {
+        return { text: `❌ Request error: ${errorMsg}. Please try rephrasing your message.` };
+      } else if (errorMsg.includes('No valid messages')) {
+        return { text: '📝 Please enter a message to send.' };
       } else {
-        return { text: 'Failed to communicate with the AI service. Please try again later.' };
+        return { text: `❌ Error: ${errorMsg || 'Failed to communicate with the AI service. Please try again.'}` };
       }
     }
   }

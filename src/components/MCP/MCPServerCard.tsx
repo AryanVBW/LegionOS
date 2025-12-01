@@ -80,7 +80,7 @@ const MCPServerCard: React.FC<MCPServerCardProps> = ({
   const renderIcon = () => {
     const customIcon = getServerIcon();
     return (
-      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
+      <div className="w-10 h-10 rounded-lg bg-purple-500/15 flex items-center justify-center">
         {customIcon}
         <span className={customIcon ? 'hidden' : 'text-xl'}>{getCategoryIcon(server.category)}</span>
       </div>

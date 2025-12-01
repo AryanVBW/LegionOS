@@ -105,65 +105,60 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
 
       {/* Tooltip Content */}
       {isTooltipVisible && (
-        <div ref={tooltipRef} className="absolute top-full right-0 mt-2 w-64 z-50">
-          <div className="p-3 text-[11px] bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 text-white/90 shadow-2xl">
-            <div className="space-y-2.5">
-              <h3 className="font-semibold text-white text-xs">Keyboard Shortcuts</h3>
-              <div className="space-y-2">
-                {/* Toggle Command */}
-                <div className="flex items-center justify-between py-1 border-b border-white/10">
-                  <span className="text-white/80">Toggle Window</span>
-                  <div className="flex gap-0.5">
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
-                      <Command className="w-2.5 h-2.5" />
-                    </kbd>
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono">B</kbd>
-                  </div>
+        <div ref={tooltipRef} className="absolute top-full right-0 mt-2 w-56 z-50">
+          <div className="p-3 text-[11px] bg-black/95 backdrop-blur-xl rounded-lg border border-white/15 text-white/90 shadow-2xl">
+            <h3 className="font-semibold text-white text-xs mb-2.5 pb-1.5 border-b border-white/10">Keyboard Shortcuts</h3>
+            <div className="space-y-1">
+              {/* Toggle Command */}
+              <div className="flex items-center justify-between py-1.5 px-2 bg-white/5 rounded-md">
+                <span className="text-white/80 text-[10px]">Toggle Window</span>
+                <div className="flex gap-0.5">
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70 flex items-center">
+                    <Command className="w-2.5 h-2.5" />
+                  </kbd>
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70">B</kbd>
                 </div>
-                {/* Screenshot Command */}
-                <div className="flex items-center justify-between py-1 border-b border-white/10">
-                  <span className="text-white/80">Take Screenshot</span>
-                  <div className="flex gap-0.5">
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
-                      <Command className="w-2.5 h-2.5" />
-                    </kbd>
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono">H</kbd>
-                  </div>
+              </div>
+              {/* Screenshot Command */}
+              <div className="flex items-center justify-between py-1.5 px-2 bg-white/5 rounded-md">
+                <span className="text-white/80 text-[10px]">Take Screenshot</span>
+                <div className="flex gap-0.5">
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70 flex items-center">
+                    <Command className="w-2.5 h-2.5" />
+                  </kbd>
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70">H</kbd>
                 </div>
-
-                {/* Solve Command */}
-                <div className="flex items-center justify-between py-1 border-b border-white/10">
-                  <span className="text-white/80">Solve Problem</span>
-                  <div className="flex gap-0.5">
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
-                      <Command className="w-2.5 h-2.5" />
-                    </kbd>
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
-                      <CornerDownLeft className="w-2.5 h-2.5" />
-                    </kbd>
-                  </div>
+              </div>
+              {/* Solve Command */}
+              <div className="flex items-center justify-between py-1.5 px-2 bg-white/5 rounded-md">
+                <span className="text-white/80 text-[10px]">Solve Problem</span>
+                <div className="flex gap-0.5">
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70 flex items-center">
+                    <Command className="w-2.5 h-2.5" />
+                  </kbd>
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70 flex items-center">
+                    <CornerDownLeft className="w-2.5 h-2.5" />
+                  </kbd>
                 </div>
-
-                {/* Chat Command */}
-                <div className="flex items-center justify-between py-1 border-b border-white/10">
-                  <span className="text-white/80">Toggle Chat</span>
-                  <div className="flex gap-0.5">
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
-                      <Command className="w-2.5 h-2.5" />
-                    </kbd>
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono">/</kbd>
-                  </div>
+              </div>
+              {/* Chat Command */}
+              <div className="flex items-center justify-between py-1.5 px-2 bg-white/5 rounded-md">
+                <span className="text-white/80 text-[10px]">Toggle Chat</span>
+                <div className="flex gap-0.5">
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70 flex items-center">
+                    <Command className="w-2.5 h-2.5" />
+                  </kbd>
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70">/</kbd>
                 </div>
-
-                {/* Settings Command */}
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-white/80">Settings</span>
-                  <div className="flex gap-0.5">
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono flex items-center">
-                      <Command className="w-2.5 h-2.5" />
-                    </kbd>
-                    <kbd className="bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-mono">,</kbd>
-                  </div>
+              </div>
+              {/* Settings Command */}
+              <div className="flex items-center justify-between py-1.5 px-2 bg-white/5 rounded-md">
+                <span className="text-white/80 text-[10px]">Settings</span>
+                <div className="flex gap-0.5">
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70 flex items-center">
+                    <Command className="w-2.5 h-2.5" />
+                  </kbd>
+                  <kbd className="bg-white/10 border border-white/10 px-1.5 py-0.5 rounded text-[9px] font-mono text-white/70">,</kbd>
                 </div>
               </div>
             </div>

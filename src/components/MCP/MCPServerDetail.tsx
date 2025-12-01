@@ -57,12 +57,12 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
   return (
     <div className="bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-[680px] h-[85vh] min-h-[600px] overflow-hidden flex flex-col">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-white/10 bg-gradient-to-r from-purple-500/10 to-blue-500/10">
+      <div className="px-4 py-3 border-b border-white/10 bg-purple-500/10">
         <div className="flex items-center gap-3 mb-3">
           <button onClick={onBack} className="p-1.5 hover:bg-white/10 rounded-md transition-colors">
             <ArrowLeft className="w-4 h-4 text-white/70" />
           </button>
-          <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-500/30 to-blue-500/30 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-lg bg-purple-500/20 flex items-center justify-center">
             {iconPath ? (
               <img src={iconPath} alt={server.name} className="w-7 h-7 object-contain" />
             ) : (
@@ -243,7 +243,7 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
               </h3>
               <div className="flex flex-wrap gap-1.5">
                 {server.tags.map(tag => (
-                  <span key={tag} className="px-2.5 py-1 bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-white/10 rounded-full text-xs text-white/70 hover:text-white hover:border-purple-500/30 transition-colors">{tag}</span>
+                  <span key={tag} className="px-2.5 py-1 bg-purple-500/10 border border-white/10 rounded-full text-xs text-white/70 hover:text-white hover:border-purple-500/30 transition-colors">{tag}</span>
                 ))}
               </div>
             </div>

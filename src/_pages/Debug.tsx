@@ -103,7 +103,7 @@ const CodeComparisonSection = ({
       {isLoading ? (
         <div className="space-y-1">
           <div className="mt-3 flex">
-            <p className="text-xs bg-gradient-to-r from-gray-300 via-gray-100 to-gray-300 bg-clip-text text-transparent animate-pulse">
+            <p className="text-xs text-white/70 animate-pulse">
               Loading code comparison...
             </p>
           </div>

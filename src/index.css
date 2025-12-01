@@ -118,10 +118,29 @@
   }
 
   .text-gradient {
-    background: linear-gradient(135deg, hsl(var(--color-primary)), hsl(var(--color-secondary)));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: hsl(var(--color-primary));
+  }
+
+  /* Grainy noise texture overlay */
+  .grainy {
+    position: relative;
+  }
+
+  .grainy::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url('https://grainy-gradients.vercel.app/noise.svg');
+    opacity: 0.15;
+    pointer-events: none;
+    z-index: 1;
+    border-radius: inherit;
+  }
+
+  /* Grainy background utility - for elements that need the texture */
+  .bg-grainy {
+    background-image: url('https://grainy-gradients.vercel.app/noise.svg');
+    background-repeat: repeat;
   }
 
   .scrollbar-thin {
