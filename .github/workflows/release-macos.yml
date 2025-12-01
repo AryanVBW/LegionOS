@@ -16,6 +16,7 @@ jobs:
     runs-on: macos-latest
     permissions:
       contents: write
+      workflows: write
       
     steps:
       - name: Checkout code
