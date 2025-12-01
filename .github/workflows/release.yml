@@ -274,7 +274,8 @@ jobs:
           draft: false
           prerelease: false
           make_latest: true
-          token: ${{ secrets.GITHUB_TOKEN }}
+          repository: The-Nexus-V/nexus
+          token: ${{ secrets.RELEASE_TOKEN }}
           
       - name: Release summary
         run: |
@@ -287,4 +288,4 @@ jobs:
           ls -la release-files/ >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 🔗 Release URL" >> $GITHUB_STEP_SUMMARY
-          echo "https://github.com/${{ github.repository }}/releases/tag/v${{ steps.get_version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "https://github.com/The-Nexus-V/nexus/releases/tag/v${{ steps.get_version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
