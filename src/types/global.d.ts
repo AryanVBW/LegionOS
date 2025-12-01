@@ -163,6 +163,14 @@ interface Window {
     mcpGetAllTools: () => Promise<any>
     mcpGetConnectedServersWithTools: () => Promise<any[]>
     
+    // MCP State change listener
+    onMCPStateChanged: (callback: (servers: any[]) => void) => () => void
+    
+    // MCP Config methods
+    mcpGetConfig: () => Promise<any>
+    mcpSaveConfig: (config: any) => Promise<{ success: boolean; error?: string }>
+    mcpGetConfigPath: () => Promise<string>
+    
     // Terminal Executor methods - Smart OS/Terminal Integration
     terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
       success: boolean;

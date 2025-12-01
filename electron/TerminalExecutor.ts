@@ -1,11 +1,12 @@
 // electron/TerminalExecutor.ts
-// Smart Terminal Executor - Inspired by ContexEngine patterns (gemini-cli, codex)
-// Provides OS-level command execution with streaming output and logging
+// AI-Driven Terminal Execution Service
+// The LLM decides what commands to execute based on user intent
+// This service provides the execution layer for AI-generated commands
 
 import { spawn, ChildProcess, exec } from 'child_process';
 import { EventEmitter } from 'events';
-import os from 'os';
-import path from 'path';
+import * as os from 'os';
+import * as path from 'path';
 import fs from 'fs';
 
 export interface TerminalCommand {
