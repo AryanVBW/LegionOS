@@ -59,8 +59,5 @@ module.exports = {
   },
   
   // Disable code signing
-  afterSign: null,
-  
-  // Don't notarize
-  notarize: false
+  afterSign: null
 };
