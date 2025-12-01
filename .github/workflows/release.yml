@@ -1,4 +1,4 @@
-name: Release VoxKernel
+name: Release
 
 on:
   push:
@@ -7,13 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g., 1.0.0)'
+        description: 'Version (e.g., 1.0.0)'
         required: true
         default: '1.0.0'
-
-env:
-  APP_NAME: Nexus-V
-  PRODUCT_NAME: VoxKernel
 
 jobs:
   build-macos:
@@ -32,7 +28,7 @@ jobs:
           node-version: '18'
           cache: 'npm'
           
-      - name: Setup Python (for native modules)
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -48,7 +44,6 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "📦 Building version: $VERSION for ${{ matrix.arch }}"
           
       - name: Install dependencies
         run: |
@@ -85,47 +80,34 @@ jobs:
           ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
           DEBUG: electron-builder
           
-      - name: List build artifacts
-        run: |
-          echo "📁 Build artifacts for ${{ matrix.arch }}:"
-          ls -la release/ || echo "No release directory"
-          find release -type f \( -name "*.dmg" -o -name "*.zip" \) 2>/dev/null || echo "No DMG/ZIP files found"
+      - name: List artifacts
+        run: ls -la release/
           
-      - name: Rename artifacts with architecture
+      - name: Rename artifacts
         run: |
           cd release
           for file in *.dmg; do
             if [[ -f "$file" && ! "$file" =~ "${{ matrix.arch }}" ]]; then
-              newname="${file%.dmg}-${{ matrix.arch }}.dmg"
-              mv "$file" "$newname" 2>/dev/null || true
-              echo "Renamed: $file -> $newname"
+              mv "$file" "${file%.dmg}-${{ matrix.arch }}.dmg"
             fi
           done
           for file in *.zip; do
             if [[ -f "$file" && ! "$file" =~ "${{ matrix.arch }}" ]]; then
-              newname="${file%.zip}-${{ matrix.arch }}.zip"
-              mv "$file" "$newname" 2>/dev/null || true
-              echo "Renamed: $file -> $newname"
+              mv "$file" "${file%.zip}-${{ matrix.arch }}.zip"
             fi
           done
-          ls -la
           
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: macos-${{ matrix.arch }}-${{ steps.get_version.outputs.version }}
-          path: |
-            release/*.dmg
-            release/*.zip
+          name: macos-${{ matrix.arch }}
+          path: release/
           retention-days: 7
-          if-no-files-found: error
 
   release:
     needs: build-macos
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      
+          
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -145,122 +127,42 @@ jobs:
       - name: Download x64 artifacts
         uses: actions/download-artifact@v4
         with:
-          name: macos-x64-${{ steps.get_version.outputs.version }}
+          name: macos-x64
           path: artifacts/x64
           
       - name: Download arm64 artifacts
         uses: actions/download-artifact@v4
         with:
-          name: macos-arm64-${{ steps.get_version.outputs.version }}
+          name: macos-arm64
           path: artifacts/arm64
           
       - name: Prepare release files
         run: |
           mkdir -p release-files
-          cp artifacts/x64/*.dmg release-files/ 2>/dev/null || true
-          cp artifacts/x64/*.zip release-files/ 2>/dev/null || true
-          cp artifacts/arm64/*.dmg release-files/ 2>/dev/null || true
-          cp artifacts/arm64/*.zip release-files/ 2>/dev/null || true
-          echo "📦 Release files:"
-          ls -la release-files/
+          cp artifacts/x64/* release-files/ 2>/dev/null || true
+          cp artifacts/arm64/* release-files/ 2>/dev/null || true
           
       - name: Create release notes
         run: |
-          cat > release_notes.md << 'RELEASE_EOF'
-          # 🚀 VoxKernel v${{ steps.get_version.outputs.version }}
+          cat > release_notes.md << 'EOF'
+          # VoxKernel v${{ steps.get_version.outputs.version }}
           
-          **Complexity ends here.**
+          AI-powered desktop application.
           
-          VoxKernel (Nexus-V) is an invisible AI-powered desktop application for intelligent assistance.
+          ## Installation
+          1. Download DMG for your architecture (Intel or Apple Silicon)
+          2. Open DMG and drag app to Applications
+          3. Run: `xattr -cr /Applications/Nexus-V.app`
           
-          ---
+          ## Files
+          - Intel (x64): Nexus-V-${{ steps.get_version.outputs.version }}-x64.dmg
+          - Apple Silicon: Nexus-V-${{ steps.get_version.outputs.version }}-arm64.dmg
+          EOF
           
-          ## 📥 Download
-          
-          | Platform | Architecture | Download |
-          |----------|--------------|----------|
-          | macOS | Intel (x64) | `Nexus-V-${{ steps.get_version.outputs.version }}-x64.dmg` |
-          | macOS | Apple Silicon (arm64) | `Nexus-V-${{ steps.get_version.outputs.version }}-arm64.dmg` |
-          | macOS | Intel (x64) ZIP | `Nexus-V-${{ steps.get_version.outputs.version }}-x64.zip` |
-          | macOS | Apple Silicon (arm64) ZIP | `Nexus-V-${{ steps.get_version.outputs.version }}-arm64.zip` |
-          
-          ---
-          
-          ## ⚠️ Important: Unsigned Application
-          
-          **This application is NOT code-signed.** macOS will show security warnings.
-          
-          ### Installation Steps:
-          
-          1. **Download** the appropriate `.dmg` file for your Mac:
-             - **Intel Mac**: Download the `x64` version
-             - **Apple Silicon (M1/M2/M3)**: Download the `arm64` version
-          
-          2. **Open** the `.dmg` file and drag `Nexus-V.app` to `/Applications`
-          
-          3. **Remove quarantine** - Run this command in Terminal:
-             ```bash
-             xattr -cr /Applications/Nexus-V.app
-             ```
-          
-          4. **Launch** Nexus-V from Applications or Spotlight
-          
-          > 💡 If you still see "App is damaged" or security warnings, go to **System Settings → Privacy & Security** and click **"Open Anyway"**
-          
-          ---
-          
-          ## ✨ Features
-          
-          - 🧠 **AI-Powered Assistance** - Intelligent help powered by advanced AI models
-          - 👻 **Invisible Mode** - Runs seamlessly in the background
-          - 📸 **Screen Capture** - Analyze and understand screen content
-          - 🎤 **Voice Integration** - Voice commands and audio processing
-          - 🔌 **PowerHub Store** - MCP server integrations (Supabase, Notion, Figma, etc.)
-          - ⌨️ **Global Shortcuts** - Quick access from anywhere
-          
-          ---
-          
-          ## 💻 System Requirements
-          
-          - **macOS** 10.15 (Catalina) or later
-          - **Intel** or **Apple Silicon** (M1/M2/M3/M4) Mac
-          - 4GB RAM minimum (8GB recommended)
-          - 500MB disk space
-          
-          ---
-          
-          ## 🐛 Known Issues
-          
-          - Unsigned builds require manual quarantine removal
-          - Some antivirus software may flag the app (false positive)
-          
-          ---
-          
-          ## 📚 Documentation
-          
-          - [Installation Guide](https://github.com/The-Nexus-V/nexus/blob/main/docs/INSTALLATION_GUIDE.md)
-          - [Release Notes](https://github.com/The-Nexus-V/nexus/blob/main/docs/RELEASE_NOTES.md)
-          - [Audio Integration](https://github.com/The-Nexus-V/nexus/blob/main/docs/AUDIO_INTEGRATION_GUIDE.md)
-          
-          ---
-          
-          ## 🆘 Support
-          
-          - **Issues**: [GitHub Issues](https://github.com/The-Nexus-V/nexus/issues)
-          - **Discussions**: [GitHub Discussions](https://github.com/The-Nexus-V/nexus/discussions)
-          
-          ---
-          
-          **Made with ❤️ by The Nexus-V Team**
-          
-          RELEASE_EOF
-          
-      - name: Create or update tag
+      - name: Create tag
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          # Delete existing tag if it exists (for workflow_dispatch)
-          git push origin :refs/tags/v${{ steps.get_version.outputs.version }} 2>/dev/null || true
           git tag -fa v${{ steps.get_version.outputs.version }} -m "Release v${{ steps.get_version.outputs.version }}"
           git push origin v${{ steps.get_version.outputs.version }} --force
           
@@ -271,21 +173,5 @@ jobs:
           tag_name: v${{ steps.get_version.outputs.version }}
           body_path: release_notes.md
           files: release-files/*
-          draft: false
-          prerelease: false
-          make_latest: true
           repository: The-Nexus-V/nexus
           token: ${{ secrets.RELEASE_TOKEN }}
-          
-      - name: Release summary
-        run: |
-          echo "## 🎉 Release Created Successfully!" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Version**: v${{ steps.get_version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### 📦 Artifacts" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          ls -la release-files/ >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### 🔗 Release URL" >> $GITHUB_STEP_SUMMARY
-          echo "https://github.com/The-Nexus-V/nexus/releases/tag/v${{ steps.get_version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
