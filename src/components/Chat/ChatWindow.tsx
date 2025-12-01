@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from "react"
 import { Button } from "../ui/button"
-import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap, ExternalLink, Plus, Wrench, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Play, RefreshCw } from "lucide-react"
+import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap, ExternalLink, Plus, Wrench, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Play, RefreshCw, Monitor } from "lucide-react"
 import MarkdownRenderer from "./MarkdownRenderer"
 import MCPConsole, { MCPLogEntry } from "./MCPConsole"
+import TerminalConsole, { TerminalLogEntry } from "./TerminalConsole"
 
 interface Message {
   role: "user" | "assistant"
@@ -56,6 +57,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null)
   const [showInlineLogs, setShowInlineLogs] = useState(true)
   const [isRefreshingTools, setIsRefreshingTools] = useState(false)
+  
+  // Terminal Integration State
+  const [showTerminalConsole, setShowTerminalConsole] = useState(false)
+  const [terminalLogs, setTerminalLogs] = useState<TerminalLogEntry[]>([])
+  const [isTerminalExecuting, setIsTerminalExecuting] = useState(false)
 
   // Load AI settings, MCP data, and chat history
   useEffect(() => {
@@ -298,6 +304,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
     setMcpLogs(prev => [...prev, newLog])
   }, [])
 
+  const addTerminalLog = useCallback((log: Omit<TerminalLogEntry, 'id' | 'timestamp'>) => {
+    const newLog: TerminalLogEntry = {
+      ...log,
+      id: `tlog-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      timestamp: Date.now()
+    }
+    setTerminalLogs(prev => [...prev, newLog])
+  }, [])
+
   const handleSend = async () => {
     if (!input.trim() || isLoading) return
 
@@ -353,11 +368,23 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
     }
 
     try {
+      // Check if message might trigger terminal execution
+      const hasTerminalIntent = await window.electronAPI.terminalHasIntent?.(input)
+      if (hasTerminalIntent) {
+        setShowTerminalConsole(true)
+        setIsTerminalExecuting(true)
+        addTerminalLog({
+          type: 'info',
+          message: 'Analyzing request for OS/terminal commands...'
+        })
+      }
+
       const response = await window.electronAPI.sendChatMessage(input) as { 
         text?: string; 
         message?: string;
         mcpUsed?: string[];
         mcpLogs?: MCPLogEntry[];
+        terminalLogs?: any[];
       }
       
       // Handle response - ChatHelper returns { text: string }
@@ -366,6 +393,17 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
       // Add any MCP logs from the response
       if (response?.mcpLogs) {
         response.mcpLogs.forEach(log => addMCPLog(log))
+      }
+
+      // Add any terminal logs from the response
+      if (response?.terminalLogs) {
+        response.terminalLogs.forEach((log: any) => addTerminalLog({
+          type: log.type || 'info',
+          command: log.command,
+          message: log.message,
+          details: log.details
+        }))
+        setShowTerminalConsole(true)
       }
 
       // Log success if MCPs were used
@@ -377,6 +415,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         })
       }
 
+      // Check if terminal was used
+      const terminalUsed = response?.mcpUsed?.includes('terminal')
+      
       const assistantMessage: Message = {
         role: "assistant",
         content: responseText,
@@ -406,6 +447,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
       setMessages(prev => [...prev, errorMessage])
     } finally {
       setIsLoading(false)
+      setIsTerminalExecuting(false)
     }
   }
 
@@ -540,6 +582,26 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               {totalToolsCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 min-w-[12px] h-3 px-0.5 bg-blue-500 text-[8px] text-white rounded-full flex items-center justify-center">
                   {totalToolsCount}
+                </span>
+              )}
+            </button>
+            {/* Terminal Console Button */}
+            <button
+              onClick={() => setShowTerminalConsole(!showTerminalConsole)}
+              className={`p-1.5 rounded-md transition-colors relative ${
+                showTerminalConsole 
+                  ? 'bg-emerald-500/20 text-emerald-400' 
+                  : 'text-white/40 hover:text-white/60 hover:bg-white/10'
+              }`}
+              title={`Terminal Console (${terminalLogs.length} logs)`}
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              {isTerminalExecuting && (
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
+              )}
+              {terminalLogs.length > 0 && !showTerminalConsole && (
+                <span className="absolute -bottom-0.5 -right-0.5 min-w-[10px] h-2.5 px-0.5 bg-emerald-500 text-[7px] text-white rounded-full flex items-center justify-center">
+                  {terminalLogs.length > 99 ? '99+' : terminalLogs.length}
                 </span>
               )}
             </button>
@@ -836,6 +898,24 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         onOpenPowerHub={handleOpenPowerHub}
         activeMCPs={activeMCPs}
         missingMCPs={missingMCPs}
+      />
+
+      {/* Terminal Console - Draggable */}
+      <TerminalConsole
+        logs={terminalLogs}
+        isVisible={showTerminalConsole}
+        onClose={() => setShowTerminalConsole(false)}
+        onClear={() => setTerminalLogs([])}
+        isExecuting={isTerminalExecuting}
+        onCancelExecution={async () => {
+          // Cancel any running terminal commands
+          const history = await window.electronAPI.terminalGetCommandHistory?.()
+          const runningCmd = history?.find((cmd: any) => cmd.status === 'running')
+          if (runningCmd) {
+            await window.electronAPI.terminalCancelCommand?.(runningCmd.id)
+          }
+          setIsTerminalExecuting(false)
+        }}
       />
     </>
   )

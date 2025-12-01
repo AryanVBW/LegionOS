@@ -7,6 +7,7 @@ import { store, StoredMCPLogEntry } from './store';
 import { getInstalledServers, startServer } from './MCPManager';
 import { chatHistoryManager } from './ChatHistoryManager';
 import { mcpClient, MCPToolCallResult } from './MCPClient';
+import { terminalExecutor, ExecutionResult, TerminalLogEntry } from './TerminalExecutor';
 
 // Control logging to prevent duplicate messages
 // Only log in the main process, not in the renderer process
@@ -46,6 +47,32 @@ const MCP_KEYWORD_MAPPINGS: Record<string, string[]> = {
   'linear': ['linear', 'issue', 'task', 'project', 'sprint', 'backlog'],
   'stripe': ['stripe', 'payment', 'subscription', 'invoice', 'customer', 'billing'],
 };
+
+// Terminal/OS keyword mappings for smart terminal integration
+const TERMINAL_KEYWORD_MAPPINGS: string[] = [
+  // Storage
+  'storage', 'disk space', 'free space', 'disk usage', 'how much space',
+  // System
+  'system info', 'cpu', 'processor', 'memory', 'ram', 'battery', 'uptime',
+  // Network
+  'network', 'ip address', 'wifi', 'internet', 'connection', 'ports',
+  // Processes
+  'processes', 'running', 'kill', 'terminate', 'stop process',
+  // Files
+  'list files', 'current directory', 'home directory', 'find file',
+  // Apps
+  'running apps', 'installed apps', 'open app',
+  // Time
+  'current time', 'date', 'calendar',
+  // User
+  'current user', 'who am i', 'whoami'
+];
+
+// Check if message has terminal intent
+function hasTerminalKeywords(message: string): boolean {
+  const lowerMessage = message.toLowerCase();
+  return TERMINAL_KEYWORD_MAPPINGS.some(keyword => lowerMessage.includes(keyword));
+}
 
 // Detect which MCP tools might be relevant based on user message
 function detectRelevantMCPs(message: string): string[] {
@@ -243,21 +270,70 @@ Always strive to:
     await this.initializeFromHistory();
   }
 
-  public async sendMessage(userMessage: string): Promise<{ text: string; mcpUsed?: string[]; mcpLogs?: any[] }> {
+  public async sendMessage(userMessage: string): Promise<{ text: string; mcpUsed?: string[]; mcpLogs?: any[]; terminalLogs?: any[] }> {
     // Detect relevant MCPs based on user message
     const relevantMCPs = detectRelevantMCPs(userMessage);
     const mcpLogsForResponse: any[] = [];
+    const terminalLogsForResponse: any[] = [];
     const mcpUsed: string[] = [];
+    
+    // Check for terminal/OS intent FIRST - this is the smart terminal feature
+    const hasTerminalIntent = hasTerminalKeywords(userMessage) || terminalExecutor.hasTerminalIntent(userMessage);
     
     // Save user message to persistent history
     chatHistoryManager.addMessage('user', userMessage);
+    
+    // If terminal intent detected, execute command first and include result in context
+    let terminalResult: { detected: boolean; intent?: string; command?: string; result?: ExecutionResult } | null = null;
+    
+    if (hasTerminalIntent) {
+      if (LOG_ENABLED) console.log('Detected terminal/OS intent in message');
+      
+      terminalLogsForResponse.push({
+        type: 'info',
+        message: 'Analyzing request for OS/terminal commands...'
+      });
+      
+      terminalResult = await terminalExecutor.executeFromIntent(userMessage);
+      
+      if (terminalResult.detected && terminalResult.result) {
+        if (LOG_ENABLED) console.log(`Executed terminal command: ${terminalResult.command}`);
+        
+        terminalLogsForResponse.push({
+          type: 'command',
+          command: terminalResult.command,
+          message: `Executing: ${terminalResult.intent}`
+        });
+        
+        if (terminalResult.result.success) {
+          terminalLogsForResponse.push({
+            type: 'success',
+            message: `Command completed in ${terminalResult.result.executionTime}ms`,
+            details: terminalResult.result.output.slice(0, 500)
+          });
+        } else {
+          terminalLogsForResponse.push({
+            type: 'error',
+            message: `Command failed: ${terminalResult.result.error || 'Unknown error'}`,
+            details: terminalResult.result.output
+          });
+        }
+        
+        mcpUsed.push('terminal');
+      }
+    }
     
     // Get MCP tools info to add context
     const mcpToolsInfo = await getAvailableMCPToolsInfo();
     
     // Build enhanced user message with MCP context if relevant
     let enhancedMessage = userMessage;
-    if (relevantMCPs.length > 0 && mcpToolsInfo) {
+    
+    // Add terminal execution result to context if available
+    if (terminalResult?.detected && terminalResult.result) {
+      const terminalContext = `\n\n[System: I executed the terminal command "${terminalResult.command}" for the user's request about "${terminalResult.intent}". Here is the result:\n\nCommand Output:\n${terminalResult.result.output}\n\nExit Code: ${terminalResult.result.exitCode}\nExecution Time: ${terminalResult.result.executionTime}ms\n\nPlease interpret this output and provide a helpful, natural language response to the user. Don't just repeat the raw output - explain what it means in context of their question.]`;
+      enhancedMessage = userMessage + terminalContext;
+    } else if (relevantMCPs.length > 0 && mcpToolsInfo) {
       const mcpContext = `\n\n[System: The user's message relates to: ${relevantMCPs.join(', ')}. If you have access to these MCP tools, use them automatically to help the user.]`;
       enhancedMessage = userMessage + mcpContext;
     }
@@ -286,10 +362,25 @@ Always strive to:
         throw new Error('AI settings not configured');
       }
       
-      // Update system message with MCP tools info if available
-      if (mcpToolsInfo && this.messages[0].role === 'system') {
-        const baseSystemMessage = this.messages[0].content.split('\n\n## Available MCP Tools')[0];
-        this.messages[0].content = baseSystemMessage + mcpToolsInfo;
+      // Update system message with MCP tools info and terminal capabilities
+      if (this.messages[0].role === 'system') {
+        let baseSystemMessage = this.messages[0].content.split('\n\n## Available MCP Tools')[0];
+        baseSystemMessage = baseSystemMessage.split('\n\n## Terminal/OS Capabilities')[0];
+        
+        // Add terminal capabilities info
+        const terminalInfo = `\n\n## Terminal/OS Capabilities
+You have direct access to the user's operating system through terminal commands. When users ask about:
+- Storage/disk space
+- System information (CPU, memory, battery)
+- Network status
+- Running processes
+- File operations
+- Installed applications
+- Current time/date
+
+The system will automatically execute appropriate commands and provide you with the results. Interpret these results naturally and helpfully.`;
+        
+        this.messages[0].content = baseSystemMessage + terminalInfo + (mcpToolsInfo || '');
       }
       
       // Use AI service for chat completion
@@ -367,7 +458,8 @@ Always strive to:
       return { 
         text: assistantMessage, 
         mcpUsed: mcpUsed.length > 0 ? mcpUsed : undefined,
-        mcpLogs: mcpLogsForResponse.length > 0 ? mcpLogsForResponse : undefined
+        mcpLogs: mcpLogsForResponse.length > 0 ? mcpLogsForResponse : undefined,
+        terminalLogs: terminalLogsForResponse.length > 0 ? terminalLogsForResponse : undefined
       };
     } catch (error: any) {
       if (LOG_ENABLED) console.error('Error calling AI service:', error);

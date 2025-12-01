@@ -147,6 +147,39 @@ interface ElectronAPI {
   mcpGetConfig: () => Promise<any>
   mcpSaveConfig: (config: any) => Promise<{ success: boolean; error?: string }>
   mcpGetConfigPath: () => Promise<string>
+  
+  // Terminal Executor methods - Smart OS/Terminal Integration
+  terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
+    success: boolean;
+    output: string;
+    error?: string;
+    exitCode: number | null;
+    signal: string | null;
+    executionTime: number;
+    pid?: number;
+  }>
+  terminalExecuteFromIntent: (userMessage: string) => Promise<{
+    detected: boolean;
+    intent?: string;
+    command?: string;
+    result?: {
+      success: boolean;
+      output: string;
+      error?: string;
+      exitCode: number | null;
+      signal: string | null;
+      executionTime: number;
+    };
+  }>
+  terminalDetectIntent: (message: string) => Promise<{ intent: string; command: string; arg?: string } | null>
+  terminalHasIntent: (message: string) => Promise<boolean>
+  terminalCancelCommand: (commandId: string) => Promise<boolean>
+  terminalGetLogs: () => Promise<any[]>
+  terminalGetRecentLogs: (count?: number) => Promise<any[]>
+  terminalClearLogs: () => Promise<{ success: boolean; error?: string }>
+  terminalGetCommandHistory: () => Promise<any[]>
+  terminalGetSystemInfo: () => Promise<Record<string, string>>
+  terminalGetAvailableIntents: () => Promise<string[]>
 }
 
 export const PROCESSING_EVENTS = {
@@ -444,7 +477,31 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // MCP Config methods
   mcpGetConfig: () => ipcRenderer.invoke("mcp-get-config"),
   mcpSaveConfig: (config: any) => ipcRenderer.invoke("mcp-save-config", config),
-  mcpGetConfigPath: () => ipcRenderer.invoke("mcp-get-config-path")
+  mcpGetConfigPath: () => ipcRenderer.invoke("mcp-get-config-path"),
+  
+  // Terminal Executor methods - Smart OS/Terminal Integration
+  terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => 
+    ipcRenderer.invoke("terminal-execute-command", command, options),
+  terminalExecuteFromIntent: (userMessage: string) => 
+    ipcRenderer.invoke("terminal-execute-from-intent", userMessage),
+  terminalDetectIntent: (message: string) => 
+    ipcRenderer.invoke("terminal-detect-intent", message),
+  terminalHasIntent: (message: string) => 
+    ipcRenderer.invoke("terminal-has-intent", message),
+  terminalCancelCommand: (commandId: string) => 
+    ipcRenderer.invoke("terminal-cancel-command", commandId),
+  terminalGetLogs: () => 
+    ipcRenderer.invoke("terminal-get-logs"),
+  terminalGetRecentLogs: (count?: number) => 
+    ipcRenderer.invoke("terminal-get-recent-logs", count),
+  terminalClearLogs: () => 
+    ipcRenderer.invoke("terminal-clear-logs"),
+  terminalGetCommandHistory: () => 
+    ipcRenderer.invoke("terminal-get-command-history"),
+  terminalGetSystemInfo: () => 
+    ipcRenderer.invoke("terminal-get-system-info"),
+  terminalGetAvailableIntents: () => 
+    ipcRenderer.invoke("terminal-get-available-intents")
 } as ElectronAPI)
 
 // Auth API exposure

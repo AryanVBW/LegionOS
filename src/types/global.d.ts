@@ -160,6 +160,41 @@ interface Window {
     mcpClearLogs: () => Promise<{ success: boolean; error?: string }>
     mcpGetConnectedServers: () => Promise<any[]>
     mcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => Promise<any>
+    mcpGetAllTools: () => Promise<any>
+    mcpGetConnectedServersWithTools: () => Promise<any[]>
+    
+    // Terminal Executor methods - Smart OS/Terminal Integration
+    terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
+      success: boolean;
+      output: string;
+      error?: string;
+      exitCode: number | null;
+      signal: string | null;
+      executionTime: number;
+      pid?: number;
+    }>
+    terminalExecuteFromIntent: (userMessage: string) => Promise<{
+      detected: boolean;
+      intent?: string;
+      command?: string;
+      result?: {
+        success: boolean;
+        output: string;
+        error?: string;
+        exitCode: number | null;
+        signal: string | null;
+        executionTime: number;
+      };
+    }>
+    terminalDetectIntent: (message: string) => Promise<{ intent: string; command: string; arg?: string } | null>
+    terminalHasIntent: (message: string) => Promise<boolean>
+    terminalCancelCommand: (commandId: string) => Promise<boolean>
+    terminalGetLogs: () => Promise<any[]>
+    terminalGetRecentLogs: (count?: number) => Promise<any[]>
+    terminalClearLogs: () => Promise<{ success: boolean; error?: string }>
+    terminalGetCommandHistory: () => Promise<any[]>
+    terminalGetSystemInfo: () => Promise<Record<string, string>>
+    terminalGetAvailableIntents: () => Promise<string[]>
   }
   authAPI: {
     requestPair: (deviceLabel?: string) => Promise<{ success: boolean; id?: string; code?: string; expires_at?: string; error?: string }>
