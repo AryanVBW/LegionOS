@@ -31,9 +31,10 @@ interface ConversationInteraction {
 
 interface AudioProps {
   onNavigateToSettings?: () => void;
+  onNavigateBack?: () => void;
 }
 
-export function Audio({ onNavigateToSettings }: AudioProps = {}) {
+export function Audio({ onNavigateToSettings, onNavigateBack }: AudioProps = {}) {
   // Refs for scrolling
   const transcriptScrollRef = useRef<HTMLDivElement>(null);
   const historyScrollRef = useRef<HTMLDivElement>(null);
@@ -333,10 +334,23 @@ export function Audio({ onNavigateToSettings }: AudioProps = {}) {
       {/* Header - Drag region for window movement */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move">
         <div className="flex items-center gap-2">
-          <Headphones className="w-4 h-4 text-purple-400" />
-          <div>
-            <CardTitle className="text-sm text-white font-semibold">Audio Assistant</CardTitle>
-            <CardDescription className="text-[10px] text-white/50">Real-time analysis</CardDescription>
+          {onNavigateBack && (
+            <button
+              onClick={onNavigateBack}
+              className="flex items-center gap-1 px-2 py-1 text-white/80 hover:text-white bg-white/8 hover:bg-white/15 rounded-md border border-white/10 transition-all duration-200 group no-drag"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+              <span className="text-xs font-medium">Back</span>
+            </button>
+          )}
+          <div className="flex items-center gap-2">
+            <Headphones className="w-4 h-4 text-purple-400" />
+            <div>
+              <CardTitle className="text-sm text-white font-semibold">Audio Assistant</CardTitle>
+              <CardDescription className="text-[10px] text-white/50">Real-time analysis</CardDescription>
+            </div>
           </div>
         </div>
         <Button

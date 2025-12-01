@@ -52,7 +52,6 @@ const App: React.FC = () => {
     description: "",
     variant: "neutral"
   })
-  const [showChat, setShowChat] = useState(false)
   const [ghostMode, setGhostMode] = useState(false)
 
   // Initialize click-through behavior
@@ -116,7 +115,7 @@ const App: React.FC = () => {
 
     // Add IPC listener for the toggle-chat event from the main process
     const handleToggleChat = () => {
-      setShowChat(prev => !prev);
+      setView(prev => prev === "chat" ? "queue" : "chat");
     };
 
     // Add IPC listener for the toggle-settings event from the main process
@@ -227,48 +226,27 @@ const App: React.FC = () => {
                   case "queue":
                     return (
                       <Queue
-                        onToggleChat={() => setShowChat((prev) => !prev)}
+                        onToggleChat={() => setView(prev => prev === "chat" ? "queue" : "chat")}
                         onNavigateToSettings={handleNavigateToSettings}
                         onNavigateToAudio={handleNavigateToAudio}
                         onNavigateToMCPStore={handleNavigateToMCPStore}
-                        showChat={showChat}
+                        showChat={view === "chat"}
                         view={view}
                       />
                     )
                   case "settings":
                     return <Settings onNavigateToQueue={handleNavigateToQueue} />
                   case "audio":
-                    return <Audio onNavigateToSettings={handleNavigateToSettings} />
+                    return <Audio onNavigateToSettings={handleNavigateToSettings} onNavigateBack={handleNavigateToQueue} />
                   case "mcp-store":
                     return <MCPStore onNavigateBack={handleNavigateToQueue} />
                   case "chat":
-                    return <ChatWindow onClose={() => setShowChat(false)} onOpenPowerHub={handleNavigateToMCPStore} />
+                    return <ChatWindow onClose={() => setView("queue")} onOpenPowerHub={handleNavigateToMCPStore} />
                   default:
                     return null
                 }
-              }, [view, showChat])}
+              }, [view])}
             </div>
-
-            {/* Floating chat window - positioned above all content */}
-            {showChat && view !== "chat" && (
-              <div
-                className="fixed top-3 right-3 bg-transparent pointer-events-auto"
-                style={{
-                  zIndex: 2147483647,
-                  isolation: 'isolate',
-                  maxWidth: 'calc(100vw - 1.5rem)',
-                  maxHeight: 'calc(100vh - 1.5rem)'
-                }}
-              >
-                <ChatWindow 
-                  onClose={() => setShowChat(false)} 
-                  onOpenPowerHub={() => {
-                    setShowChat(false);
-                    handleNavigateToMCPStore();
-                  }}
-                />
-              </div>
-            )}
           </ToastContext.Provider>
           <Toast
             open={toastOpen}

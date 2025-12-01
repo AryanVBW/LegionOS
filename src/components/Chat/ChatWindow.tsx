@@ -43,6 +43,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
   const [isLoading, setIsLoading] = useState(false)
   const [aiStatus, setAiStatus] = useState<{ provider: string; model: string } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const chatContainerRef = useRef<HTMLDivElement>(null)
+  const [containerBounds, setContainerBounds] = useState({ width: 0, height: 0 })
   
   // MCP Integration State
   const [showMCPConsole, setShowMCPConsole] = useState(false)
@@ -247,6 +249,21 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
   useEffect(() => {
     scrollToBottom()
   }, [messages])
+
+  // Track container bounds for constraining console windows
+  useEffect(() => {
+    const updateBounds = () => {
+      // Use viewport dimensions as bounds since consoles are fixed positioned
+      setContainerBounds({
+        width: window.innerWidth,
+        height: window.innerHeight
+      })
+    }
+    
+    updateBounds()
+    window.addEventListener('resize', updateBounds)
+    return () => window.removeEventListener('resize', updateBounds)
+  }, [])
 
   // MCP keyword detection for showing console
   const MCP_KEYWORDS: Record<string, string[]> = {
@@ -881,7 +898,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         </div>
       </div>
 
-      {/* MCP Console - Draggable */}
+      {/* MCP Console - Draggable & Resizable */}
       <MCPConsole
         logs={mcpLogs}
         isVisible={showMCPConsole}
@@ -890,9 +907,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         onOpenPowerHub={handleOpenPowerHub}
         activeMCPs={activeMCPs}
         missingMCPs={missingMCPs}
+        containerBounds={containerBounds}
       />
 
-      {/* Terminal Console - Draggable */}
+      {/* Terminal Console - Draggable & Resizable */}
       <TerminalConsole
         logs={terminalLogs}
         isVisible={showTerminalConsole}
@@ -908,6 +926,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           }
           setIsTerminalExecuting(false)
         }}
+        containerBounds={containerBounds}
       />
     </>
   )
