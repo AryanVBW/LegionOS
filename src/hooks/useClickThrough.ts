@@ -1,8 +1,34 @@
-import { useEffect, useCallback } from 'react'
+import { useEffect, useCallback, useRef } from 'react'
 
 export function useClickThrough() {
+  // Track ghost mode state - click-through only works in ghost mode
+  const ghostModeRef = useRef(true)
+  
+  // Fetch initial ghost mode state and listen for changes
+  useEffect(() => {
+    const fetchGhostMode = async () => {
+      try {
+        const result = await window.electronAPI.getGhostMode()
+        if (result.success) {
+          ghostModeRef.current = result.enabled
+        }
+      } catch (error) {
+        console.warn('Failed to get ghost mode state:', error)
+      }
+    }
+    fetchGhostMode()
+    
+    // Poll for ghost mode changes (since we don't have an event listener for it)
+    const interval = setInterval(fetchGhostMode, 500)
+    return () => clearInterval(interval)
+  }, [])
+
   // Handle mouse enter on interactive elements (disable click-through)
+  // Only applies in Ghost Mode
   const handleMouseEnter = useCallback(async (event: Event) => {
+    // Only manage click-through in Ghost Mode
+    if (!ghostModeRef.current) return
+    
     const target = event.target as Element
     if (target && isInteractiveElement(target)) {
       try {
@@ -14,7 +40,11 @@ export function useClickThrough() {
   }, [])
 
   // Handle mouse leave on interactive elements (enable click-through)
+  // Only applies in Ghost Mode
   const handleMouseLeave = useCallback(async (event: Event) => {
+    // Only manage click-through in Ghost Mode
+    if (!ghostModeRef.current) return
+    
     const target = event.target as Element
     if (target && isInteractiveElement(target)) {
       try {
@@ -26,7 +56,11 @@ export function useClickThrough() {
   }, [])
 
   // Handle focus events for keyboard navigation
+  // Only applies in Ghost Mode
   const handleFocus = useCallback(async (event: Event) => {
+    // Only manage click-through in Ghost Mode
+    if (!ghostModeRef.current) return
+    
     const target = event.target as Element
     if (target && isInteractiveElement(target)) {
       try {
@@ -38,6 +72,9 @@ export function useClickThrough() {
   }, [])
 
   const handleBlur = useCallback(async (event: Event) => {
+    // Only manage click-through in Ghost Mode
+    if (!ghostModeRef.current) return
+    
     const target = event.target as Element
     if (target && isInteractiveElement(target)) {
       try {
@@ -83,9 +120,11 @@ export function useClickThrough() {
     }
   }, [handleMouseEnter, handleMouseLeave, handleFocus, handleBlur])
 
-  // Return functions to manually control click-through
+  // Return functions to manually control click-through (only works in Ghost Mode)
   return {
     enableClickThrough: async () => {
+      // Only enable click-through in Ghost Mode
+      if (!ghostModeRef.current) return
       try {
         await window.electronAPI.enableClickThrough()
       } catch (error) {
@@ -93,11 +132,15 @@ export function useClickThrough() {
       }
     },
     disableClickThrough: async () => {
+      // Only disable click-through in Ghost Mode (in Visible mode it's already disabled)
+      if (!ghostModeRef.current) return
       try {
         await window.electronAPI.disableClickThrough()
       } catch (error) {
         console.warn('Failed to disable click-through:', error)
       }
-    }
+    },
+    // Expose ghost mode state for components that need it
+    isGhostMode: () => ghostModeRef.current
   }
 }
