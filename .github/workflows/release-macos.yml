@@ -119,6 +119,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Nexus-V v${{ steps.get_version.outputs.version }}
+          tag_name: v${{ steps.get_version.outputs.version }}
           body_path: release_notes.md
           files: |
             release/*.tar.gz
