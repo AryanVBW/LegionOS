@@ -78,6 +78,11 @@ interface Window {
     enableClickThrough: () => Promise<{ success: boolean; error?: string }>
     disableClickThrough: () => Promise<{ success: boolean; error?: string }>
     
+    // Ghost mode (content protection) methods
+    setGhostMode: (enable: boolean) => Promise<{ success: boolean; enabled?: boolean; error?: string }>
+    toggleGhostMode: () => Promise<{ success: boolean; enabled?: boolean; error?: string }>
+    getGhostMode: () => Promise<{ success: boolean; enabled: boolean; error?: string }>
+    
     // Chat settings methods
     getChatSettings: () => Promise<{
       width: number;
@@ -137,6 +142,24 @@ interface Window {
     mcpUpdateConfig: (serverId: string, updates: any) => Promise<boolean>
     mcpCheckHealth: (serverId: string) => Promise<any>
     mcpCheckUpdates: () => Promise<Record<string, string>>
+    
+    // Chat History methods
+    chatGetSessions: () => Promise<any[]>
+    chatGetCurrentSession: () => Promise<any>
+    chatGetSessionMessages: (sessionId?: string) => Promise<any[]>
+    chatCreateNewSession: (title?: string) => Promise<string | null>
+    chatSwitchSession: (sessionId: string) => Promise<boolean>
+    chatDeleteSession: (sessionId: string) => Promise<{ success: boolean; error?: string }>
+    chatClearAllHistory: () => Promise<{ success: boolean; error?: string }>
+    chatExportHistory: () => Promise<any>
+    chatSearchMessages: (query: string) => Promise<any[]>
+    
+    // MCP Logs methods
+    mcpGetLogs: () => Promise<any[]>
+    mcpGetCurrentSessionLogs: () => Promise<any[]>
+    mcpClearLogs: () => Promise<{ success: boolean; error?: string }>
+    mcpGetConnectedServers: () => Promise<any[]>
+    mcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => Promise<any>
   }
   authAPI: {
     requestPair: (deviceLabel?: string) => Promise<{ success: boolean; id?: string; code?: string; expires_at?: string; error?: string }>

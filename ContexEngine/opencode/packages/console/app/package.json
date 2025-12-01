@@ -1,0 +1,35 @@
+{
+  "name": "@contexengine/console-app",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsgo --noEmit",
+    "dev": "vinxi dev --host 0.0.0.0",
+    "dev:remote": "VITE_AUTH_URL=https://auth.dev.contexengine.ai bun sst shell --stage=dev bun dev",
+    "build": "./script/generate-sitemap.ts && vinxi build && ../../contexengine/script/schema.ts ./.output/public/config.json",
+    "start": "vinxi start",
+    "version": "1.0.78"
+  },
+  "dependencies": {
+    "@ibm/plex": "6.4.1",
+    "@jsx-email/render": "1.1.1",
+    "@kobalte/core": "catalog:",
+    "@openauthjs/openauth": "catalog:",
+    "@contexengine/console-core": "workspace:*",
+    "@contexengine/console-mail": "workspace:*",
+    "@contexengine/console-resource": "workspace:*",
+    "@solidjs/meta": "^0.29.4",
+    "@solidjs/router": "^0.15.0",
+    "@solidjs/start": "^1.1.0",
+    "chart.js": "4.5.1",
+    "solid-js": "catalog:",
+    "vinxi": "^0.5.7",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "@typescript/native-preview": "catalog:"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,29 @@
+name: "ContexEngine GitHub Action"
+description: "Run ContexEngine in GitHub Actions workflows"
+branding:
+  icon: "code"
+  color: "orange"
+
+inputs:
+  model:
+    description: "Model to use"
+    required: true
+
+  share:
+    description: "Share the ContexEngine session (defaults to true for public repos)"
+    required: false
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install ContexEngine
+      shell: bash
+      run: curl -fsSL https://contexengine.ai/install | bash
+
+    - name: Run ContexEngine
+      shell: bash
+      id: run_contexengine
+      run: contexengine github run
+      env:
+        MODEL: ${{ inputs.model }}
+        SHARE: ${{ inputs.share }}

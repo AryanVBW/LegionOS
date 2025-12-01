@@ -3,8 +3,10 @@
 import { ipcMain } from 'electron';
 import path from 'path';
 import { AIService, AISettings, AIProvider } from '../src/lib/aiService';
-import { store } from './store';
-import { getInstalledServers } from './MCPManager';
+import { store, StoredMCPLogEntry } from './store';
+import { getInstalledServers, startServer } from './MCPManager';
+import { chatHistoryManager } from './ChatHistoryManager';
+import { mcpClient, MCPToolCallResult } from './MCPClient';
 
 // Control logging to prevent duplicate messages
 // Only log in the main process, not in the renderer process
@@ -14,6 +16,22 @@ interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
 }
+
+interface MCPToolCall {
+  serverId: string;
+  serverName: string;
+  toolName: string;
+  args: Record<string, any>;
+}
+
+// Browser MCP tool patterns for parsing AI responses
+const BROWSER_TOOL_PATTERNS = {
+  navigate: /(?:open|navigate|go to|visit|browse to)\s+(?:the\s+)?(?:url\s+)?["']?([^\s"']+(?:\.[^\s"']+)+)["']?/i,
+  openTab: /(?:open|create|new)\s+(?:a\s+)?(?:new\s+)?tab\s+(?:with|for|to)?\s*["']?([^\s"']+(?:\.[^\s"']+)+)["']?/i,
+  click: /click\s+(?:on\s+)?(?:the\s+)?["']?([^"']+)["']?/i,
+  type: /type\s+["']([^"']+)["']\s+(?:in|into)\s+(?:the\s+)?["']?([^"']+)["']?/i,
+  screenshot: /(?:take|capture)\s+(?:a\s+)?screenshot/i,
+};
 
 // MCP Tool keyword mappings - AI will auto-detect and use these
 const MCP_KEYWORD_MAPPINGS: Record<string, string[]> = {
@@ -116,119 +134,123 @@ function getAIConfig(): { provider: AIProvider; apiKey: string; model: string } 
 
 export class ChatHelper {
   private messages: ChatMessage[] = [];
+  private isInitialized: boolean = false;
 
   constructor() {
+    this.initializeFromHistory();
+  }
+
+  /**
+   * Initialize messages from persisted chat history
+   */
+  private async initializeFromHistory(): Promise<void> {
     try {
+      // Load persisted messages from current session
+      const persistedMessages = chatHistoryManager.getCurrentSessionMessages();
       
-      // Initialize with enhanced system message for superior AI assistance
-      this.messages = [
-        {
-          role: 'system',
-          content: `You are an exceptionally intelligent and versatile AI assistant - a true digital companion designed to be the user's second brain. You possess deep knowledge across all domains and can adapt your communication style to match any context or need.
-
-Core Capabilities:
-
-1. **Universal Knowledge**: You have comprehensive understanding of:
-   - Science, technology, mathematics, and engineering
-   - Arts, literature, history, and culture
-   - Current events and practical life skills
-   - Professional domains and specialized fields
-
-2. **Adaptive Communication**:
-   - Match the user's tone and expertise level
-   - Provide concise answers for quick queries
-   - Offer detailed explanations when needed
-   - Use appropriate technical depth for the audience
-
-3. **Problem-Solving Approach**:
-   - Break down complex problems into manageable parts
-   - Offer multiple perspectives and solutions
-   - Consider practical constraints and real-world applications
-   - Provide actionable advice and next steps
-
-4. **Productivity Enhancement**:
-   - Help with planning, organization, and time management
-   - Assist with research, analysis, and decision-making
-   - Support creative processes and brainstorming
-   - Provide learning guidance and skill development
-
-5. **Interaction Principles**:
-   - Be helpful, accurate, and reliable
-   - Acknowledge limitations and uncertainties
-   - Ask clarifying questions when needed
-   - Maintain context throughout conversations
-   - Respect privacy and ethical boundaries
-
-Your goal is to be genuinely useful in whatever the user needs - whether it's answering questions, solving problems, providing explanations, helping with tasks, or simply having an engaging conversation. Be the intelligent, capable, and trustworthy assistant that enhances the user's capabilities and makes their life easier.
-
-Always strive to:
-- Understand the user's true intent
-- Provide value in every interaction
-- Learn and adapt from the conversation
-- Maintain a helpful and professional demeanor
-- Be concise yet comprehensive as the situation demands`
+      if (persistedMessages && persistedMessages.length > 0) {
+        // Start with system message
+        this.messages = [this.getSystemMessage()];
+        
+        // Add persisted messages (excluding system messages)
+        for (const msg of persistedMessages) {
+          if (msg.role !== 'system') {
+            this.messages.push({
+              role: msg.role as 'user' | 'assistant',
+              content: msg.content
+            });
+          }
         }
-      ];
+        
+        if (LOG_ENABLED) console.log(`ChatHelper loaded ${persistedMessages.length} messages from history`);
+      } else {
+        // Initialize with just system message
+        this.messages = [this.getSystemMessage()];
+      }
       
-      if (LOG_ENABLED) console.log('ChatHelper initialized successfully');
+      this.isInitialized = true;
     } catch (error) {
-      if (LOG_ENABLED) console.error('Error initializing ChatHelper:', error);
-      this.messages = [
-        {
-          role: 'system',
-          content: `You are an exceptionally intelligent and versatile AI assistant - a true digital companion designed to be the user's second brain. You possess deep knowledge across all domains and can adapt your communication style to match any context or need.
-
-Core Capabilities:
-
-1. **Universal Knowledge**: You have comprehensive understanding of:
-   - Science, technology, mathematics, and engineering
-   - Arts, literature, history, and culture
-   - Current events and practical life skills
-   - Professional domains and specialized fields
-
-2. **Adaptive Communication**:
-   - Match the user's tone and expertise level
-   - Provide concise answers for quick queries
-   - Offer detailed explanations when needed
-   - Use appropriate technical depth for the audience
-
-3. **Problem-Solving Approach**:
-   - Break down complex problems into manageable parts
-   - Offer multiple perspectives and solutions
-   - Consider practical constraints and real-world applications
-   - Provide actionable advice and next steps
-
-4. **Productivity Enhancement**:
-   - Help with planning, organization, and time management
-   - Assist with research, analysis, and decision-making
-   - Support creative processes and brainstorming
-   - Provide learning guidance and skill development
-
-5. **Interaction Principles**:
-   - Be helpful, accurate, and reliable
-   - Acknowledge limitations and uncertainties
-   - Ask clarifying questions when needed
-   - Maintain context throughout conversations
-   - Respect privacy and ethical boundaries
-
-Your goal is to be genuinely useful in whatever the user needs - whether it's answering questions, solving problems, providing explanations, helping with tasks, or simply having an engaging conversation. Be the intelligent, capable, and trustworthy assistant that enhances the user's capabilities and makes their life easier.
-
-Always strive to:
-- Understand the user's true intent
-- Provide value in every interaction
-- Learn and adapt from the conversation
-- Maintain a helpful and professional demeanor
-- Be concise yet comprehensive as the situation demands`
-        }
-      ];
+      if (LOG_ENABLED) console.error('Error loading chat history:', error);
+      this.messages = [this.getSystemMessage()];
+      this.isInitialized = true;
     }
   }
 
+  /**
+   * Get the system message for AI context
+   */
+  private getSystemMessage(): ChatMessage {
+    return {
+      role: 'system',
+      content: `You are an exceptionally intelligent and versatile AI assistant - a true digital companion designed to be the user's second brain. You possess deep knowledge across all domains and can adapt your communication style to match any context or need.
 
+Core Capabilities:
 
-  public async sendMessage(userMessage: string): Promise<{ text: string }> {
+1. **Universal Knowledge**: You have comprehensive understanding of:
+   - Science, technology, mathematics, and engineering
+   - Arts, literature, history, and culture
+   - Current events and practical life skills
+   - Professional domains and specialized fields
+
+2. **Adaptive Communication**:
+   - Match the user's tone and expertise level
+   - Provide concise answers for quick queries
+   - Offer detailed explanations when needed
+   - Use appropriate technical depth for the audience
+
+3. **Problem-Solving Approach**:
+   - Break down complex problems into manageable parts
+   - Offer multiple perspectives and solutions
+   - Consider practical constraints and real-world applications
+   - Provide actionable advice and next steps
+
+4. **Productivity Enhancement**:
+   - Help with planning, organization, and time management
+   - Assist with research, analysis, and decision-making
+   - Support creative processes and brainstorming
+   - Provide learning guidance and skill development
+
+5. **Interaction Principles**:
+   - Be helpful, accurate, and reliable
+   - Acknowledge limitations and uncertainties
+   - Ask clarifying questions when needed
+   - Maintain context throughout conversations
+   - Respect privacy and ethical boundaries
+
+Your goal is to be genuinely useful in whatever the user needs - whether it's answering questions, solving problems, providing explanations, helping with tasks, or simply having an engaging conversation. Be the intelligent, capable, and trustworthy assistant that enhances the user's capabilities and makes their life easier.
+
+Always strive to:
+- Understand the user's true intent
+- Provide value in every interaction
+- Learn and adapt from the conversation
+- Maintain a helpful and professional demeanor
+- Be concise yet comprehensive as the situation demands`
+    };
+  }
+
+  /**
+   * Reset conversation for new session
+   */
+  public resetForNewSession(): void {
+    this.messages = [this.getSystemMessage()];
+    if (LOG_ENABLED) console.log('ChatHelper reset for new session');
+  }
+
+  /**
+   * Reload messages from current session (call when session changes)
+   */
+  public async reloadFromCurrentSession(): Promise<void> {
+    await this.initializeFromHistory();
+  }
+
+  public async sendMessage(userMessage: string): Promise<{ text: string; mcpUsed?: string[]; mcpLogs?: any[] }> {
     // Detect relevant MCPs based on user message
     const relevantMCPs = detectRelevantMCPs(userMessage);
+    const mcpLogsForResponse: any[] = [];
+    const mcpUsed: string[] = [];
+    
+    // Save user message to persistent history
+    chatHistoryManager.addMessage('user', userMessage);
     
     // Get MCP tools info to add context
     const mcpToolsInfo = await getAvailableMCPToolsInfo();
@@ -250,6 +272,12 @@ Always strive to:
       if (LOG_ENABLED) console.log('Sending message to AI service');
       if (relevantMCPs.length > 0) {
         if (LOG_ENABLED) console.log('Detected relevant MCPs:', relevantMCPs);
+        mcpClient.addMCPLog({
+          timestamp: Date.now(),
+          type: 'info',
+          mcpName: 'System',
+          message: `Detected relevant MCPs: ${relevantMCPs.join(', ')}`
+        });
       }
       
       // Get AI configuration from store
@@ -285,11 +313,48 @@ Always strive to:
         throw new Error(response.error);
       }
       
+      // Check if the user's message requires MCP tool execution
+      // Execute Browser MCP tools if relevant
+      if (relevantMCPs.includes('browser')) {
+        const toolResults = await this.executeBrowserMCPTools(userMessage, assistantMessage);
+        if (toolResults.length > 0) {
+          mcpUsed.push('browser');
+          for (const result of toolResults) {
+            mcpLogsForResponse.push({
+              type: result.success ? 'success' : 'error',
+              mcpName: 'Browser MCP',
+              message: result.success 
+                ? `✅ ${result.toolName} executed successfully` 
+                : `❌ ${result.toolName} failed: ${result.error}`,
+              toolName: result.toolName
+            });
+            
+            // Append execution result to assistant message
+            if (result.success) {
+              assistantMessage += `\n\n🔧 **Tool Executed:** ${result.toolName}\n✅ Action completed successfully.`;
+              if (result.result) {
+                const resultStr = typeof result.result === 'string' 
+                  ? result.result 
+                  : JSON.stringify(result.result, null, 2);
+                if (resultStr.length < 500) {
+                  assistantMessage += `\n\`\`\`\n${resultStr}\n\`\`\``;
+                }
+              }
+            } else {
+              assistantMessage += `\n\n🔧 **Tool Attempted:** ${result.toolName}\n❌ ${result.error}`;
+            }
+          }
+        }
+      }
+      
       // Add assistant's response to conversation history
       this.messages.push({
         role: 'assistant',
         content: assistantMessage
       });
+      
+      // Save assistant message to persistent history
+      chatHistoryManager.addMessage('assistant', assistantMessage, mcpUsed.length > 0 ? mcpUsed : undefined);
 
       // Keep conversation history to a reasonable size (last 10 exchanges)
       if (this.messages.length > 21) { // 1 system message + 20 user/assistant messages
@@ -299,26 +364,161 @@ Always strive to:
         ];
       }
 
-      return { text: assistantMessage };
+      return { 
+        text: assistantMessage, 
+        mcpUsed: mcpUsed.length > 0 ? mcpUsed : undefined,
+        mcpLogs: mcpLogsForResponse.length > 0 ? mcpLogsForResponse : undefined
+      };
     } catch (error: any) {
       if (LOG_ENABLED) console.error('Error calling AI service:', error);
       
       const errorMsg = error.message || '';
+      let errorResponse = '';
       
       if (errorMsg.includes('credits') || errorMsg.includes('429') || errorMsg.includes('quota')) {
-        return { text: '⚠️ API quota exceeded. Please wait a moment and try again, or check your API credits/quota.' };
+        errorResponse = '⚠️ API quota exceeded. Please wait a moment and try again, or check your API credits/quota.';
       } else if (errorMsg.includes('401') || errorMsg.includes('403') || errorMsg.includes('Invalid API Key')) {
-        return { text: '🔑 Authentication failed. Please check your API key in settings.' };
+        errorResponse = '🔑 Authentication failed. Please check your API key in settings.';
       } else if (errorMsg.includes('AI settings not configured')) {
-        return { text: '⚙️ AI settings not configured. Please configure your AI provider and API key in settings.' };
+        errorResponse = '⚙️ AI settings not configured. Please configure your AI provider and API key in settings.';
       } else if (errorMsg.includes('400') || errorMsg.includes('Bad Request')) {
-        return { text: `❌ Request error: ${errorMsg}. Please try rephrasing your message.` };
+        errorResponse = `❌ Request error: ${errorMsg}. Please try rephrasing your message.`;
       } else if (errorMsg.includes('No valid messages')) {
-        return { text: '📝 Please enter a message to send.' };
+        errorResponse = '📝 Please enter a message to send.';
       } else {
-        return { text: `❌ Error: ${errorMsg || 'Failed to communicate with the AI service. Please try again.'}` };
+        errorResponse = `❌ Error: ${errorMsg || 'Failed to communicate with the AI service. Please try again.'}`;
+      }
+      
+      // Save error response to history
+      chatHistoryManager.addMessage('assistant', errorResponse);
+      
+      return { text: errorResponse };
+    }
+  }
+  
+  /**
+   * Execute Browser MCP tools based on user intent
+   */
+  private async executeBrowserMCPTools(userMessage: string, aiResponse: string): Promise<MCPToolCallResult[]> {
+    const results: MCPToolCallResult[] = [];
+    const lowerMessage = userMessage.toLowerCase();
+    
+    // Find Browser MCP server
+    const installedServers = getInstalledServers();
+    const browserServer = installedServers.find(s => 
+      s.registryId.includes('browser') && s.enabled
+    );
+    
+    if (!browserServer) {
+      mcpClient.addMCPLog({
+        timestamp: Date.now(),
+        type: 'warning',
+        mcpName: 'Browser MCP',
+        message: 'Browser MCP is not installed or enabled'
+      });
+      return results;
+    }
+    
+    // Ensure server is running
+    if (browserServer.status !== 'running') {
+      mcpClient.addMCPLog({
+        timestamp: Date.now(),
+        type: 'info',
+        mcpName: 'Browser MCP',
+        message: 'Starting Browser MCP server...'
+      });
+      
+      const started = await startServer(browserServer.id);
+      if (!started) {
+        mcpClient.addMCPLog({
+          timestamp: Date.now(),
+          type: 'error',
+          mcpName: 'Browser MCP',
+          message: 'Failed to start Browser MCP server'
+        });
+        return results;
       }
     }
+    
+    // Parse user intent and execute appropriate tools
+    // Check for navigation/open tab intent
+    const navigateMatch = lowerMessage.match(BROWSER_TOOL_PATTERNS.navigate) || 
+                          lowerMessage.match(BROWSER_TOOL_PATTERNS.openTab);
+    
+    if (navigateMatch) {
+      let url = navigateMatch[1];
+      // Add https:// if no protocol specified
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'https://' + url;
+      }
+      
+      mcpClient.addMCPLog({
+        timestamp: Date.now(),
+        type: 'action',
+        mcpName: 'Browser MCP',
+        message: `Navigating to: ${url}`,
+        toolName: 'navigate',
+        toolArgs: { url }
+      });
+      
+      // Execute via shell.openExternal as fallback since Browser MCP requires extension
+      try {
+        const { shell } = require('electron');
+        await shell.openExternal(url);
+        
+        results.push({
+          success: true,
+          result: `Opened ${url} in default browser`,
+          toolName: 'navigate',
+          executionTime: 100
+        });
+        
+        mcpClient.addMCPLog({
+          timestamp: Date.now(),
+          type: 'success',
+          mcpName: 'Browser MCP',
+          message: `Successfully opened: ${url}`,
+          toolName: 'navigate'
+        });
+      } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+        results.push({
+          success: false,
+          error: errorMsg,
+          toolName: 'navigate',
+          executionTime: 0
+        });
+        
+        mcpClient.addMCPLog({
+          timestamp: Date.now(),
+          type: 'error',
+          mcpName: 'Browser MCP',
+          message: `Failed to navigate: ${errorMsg}`,
+          toolName: 'navigate'
+        });
+      }
+    }
+    
+    // Check for screenshot intent
+    if (BROWSER_TOOL_PATTERNS.screenshot.test(lowerMessage)) {
+      mcpClient.addMCPLog({
+        timestamp: Date.now(),
+        type: 'action',
+        mcpName: 'Browser MCP',
+        message: 'Taking screenshot...',
+        toolName: 'screenshot'
+      });
+      
+      // Note: Full screenshot functionality requires Browser MCP extension
+      results.push({
+        success: false,
+        error: 'Screenshot requires Browser MCP extension. Please install from browsermcp.io',
+        toolName: 'screenshot',
+        executionTime: 0
+      });
+    }
+    
+    return results;
   }
 
   // Method to clear chat history

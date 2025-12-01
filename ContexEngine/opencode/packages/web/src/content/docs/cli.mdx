@@ -1,0 +1,271 @@
+---
+title: CLI
+description: ContexEngine CLI options and commands.
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components"
+
+The ContexEngine CLI by default starts the [TUI](/docs/tui) when run without any arguments.
+
+```bash
+ContexEngine
+```
+
+But it also accepts commands as documented on this page. This allows you to interact with ContexEngine programmatically.
+
+```bash
+ContexEngine run "Explain how closures work in JavaScript"
+```
+
+---
+
+### tui
+
+Start the ContexEngine terminal user interface.
+
+```bash
+ContexEngine [project]
+```
+
+#### Flags
+
+| Flag         | Short | Description                                |
+| ------------ | ----- | ------------------------------------------ |
+| `--continue` | `-c`  | Continue the last session                  |
+| `--session`  | `-s`  | Session ID to continue                     |
+| `--prompt`   | `-p`  | Prompt to use                              |
+| `--model`    | `-m`  | Model to use in the form of provider/model |
+| `--agent`    |       | Agent to use                               |
+| `--port`     |       | Port to listen on                          |
+| `--hostname` |       | Hostname to listen on                      |
+
+---
+
+## Commands
+
+The ContexEngine CLI also has the following commands.
+
+---
+
+### agent
+
+Manage agents for ContexEngine.
+
+```bash
+ContexEngine agent [command]
+```
+
+---
+
+#### create
+
+Create a new agent with custom configuration.
+
+```bash
+ContexEngine agent create
+```
+
+This command will guide you through creating a new agent with a custom system prompt and tool configuration.
+
+---
+
+### auth
+
+Command to manage credentials and login for providers.
+
+```bash
+ContexEngine auth [command]
+```
+
+---
+
+#### login
+
+ContexEngine is powered by the provider list at [Models.dev](https://models.dev), so you can use `ContexEngine auth login` to configure API keys for any provider you'd like to use. This is stored in `~/.local/share/ContexEngine/auth.json`.
+
+```bash
+ContexEngine auth login
+```
+
+When ContexEngine starts up it loads the providers from the credentials file. And if there are any keys defined in your environments or a `.env` file in your project.
+
+---
+
+#### list
+
+Lists all the authenticated providers as stored in the credentials file.
+
+```bash
+ContexEngine auth list
+```
+
+Or the short version.
+
+```bash
+ContexEngine auth ls
+```
+
+---
+
+#### logout
+
+Logs you out of a provider by clearing it from the credentials file.
+
+```bash
+ContexEngine auth logout
+```
+
+---
+
+### github
+
+Manage the GitHub agent for repository automation.
+
+```bash
+ContexEngine github [command]
+```
+
+---
+
+#### install
+
+Install the GitHub agent in your repository.
+
+```bash
+ContexEngine github install
+```
+
+This sets up the necessary GitHub Actions workflow and guides you through the configuration process. [Learn more](/docs/github).
+
+---
+
+#### run
+
+Run the GitHub agent. This is typically used in GitHub Actions.
+
+```bash
+ContexEngine github run
+```
+
+##### Flags
+
+| Flag      | Description                            |
+| --------- | -------------------------------------- |
+| `--event` | GitHub mock event to run the agent for |
+| `--token` | GitHub personal access token           |
+
+---
+
+### models
+
+List all available models from configured providers.
+
+```bash
+ContexEngine models
+```
+
+This command displays all models available across your configured providers in the format `provider/model`.
+
+This is useful for figuring out the exact model name to use in [your config](/docs/config/).
+
+---
+
+### run
+
+Run ContexEngine in non-interactive mode by passing a prompt directly.
+
+```bash
+ContexEngine run [message..]
+```
+
+This is useful for scripting, automation, or when you want a quick answer without launching the full TUI. For example.
+
+```bash "ContexEngine run"
+ContexEngine run Explain the use of context in Go
+```
+
+You can also attach to a running `ContexEngine serve` instance to avoid MCP server cold boot times on every run:
+
+```bash
+# Start a headless server in one terminal
+ContexEngine serve
+
+# In another terminal, run commands that attach to it
+ContexEngine run --attach http://localhost:4096 "Explain async/await in JavaScript"
+```
+
+#### Flags
+
+| Flag         | Short | Description                                                        |
+| ------------ | ----- | ------------------------------------------------------------------ |
+| `--command`  |       | The command to run, use message for args                           |
+| `--continue` | `-c`  | Continue the last session                                          |
+| `--session`  | `-s`  | Session ID to continue                                             |
+| `--share`    |       | Share the session                                                  |
+| `--model`    | `-m`  | Model to use in the form of provider/model                         |
+| `--agent`    |       | Agent to use                                                       |
+| `--file`     | `-f`  | File(s) to attach to message                                       |
+| `--format`   |       | Format: default (formatted) or json (raw JSON events)              |
+| `--title`    |       | Title for the session (uses truncated prompt if no value provided) |
+| `--attach`   |       | Attach to a running ContexEngine server (e.g., http://localhost:4096)  |
+| `--port`     |       | Port for the local server (defaults to random port)                |
+
+---
+
+### serve
+
+Start a headless ContexEngine server for API access. Check out the [server docs](/docs/server) for the full HTTP interface.
+
+```bash
+ContexEngine serve
+```
+
+This starts an HTTP server that provides API access to ContexEngine functionality without the TUI interface.
+
+#### Flags
+
+| Flag         | Short | Description           |
+| ------------ | ----- | --------------------- |
+| `--port`     | `-p`  | Port to listen on     |
+| `--hostname` |       | Hostname to listen on |
+
+---
+
+### upgrade
+
+Updates ContexEngine to the latest version or a specific version.
+
+```bash
+ContexEngine upgrade [target]
+```
+
+To upgrade to the latest version.
+
+```bash
+ContexEngine upgrade
+```
+
+To upgrade to a specific version.
+
+```bash
+ContexEngine upgrade v0.1.48
+```
+
+#### Flags
+
+| Flag       | Short | Description                                                       |
+| ---------- | ----- | ----------------------------------------------------------------- |
+| `--method` | `-m`  | The installation method that was used; curl, npm, pnpm, bun, brew |
+
+---
+
+## Global Flags
+
+The ContexEngine CLI takes the following global flags.
+
+| Flag           | Short | Description                          |
+| -------------- | ----- | ------------------------------------ |
+| `--help`       | `-h`  | Display help                         |
+| `--version`    | `-v`  | Print version number                 |
+| `--print-logs` |       | Print logs to stderr                 |
+| `--log-level`  |       | Log level (DEBUG, INFO, WARN, ERROR) |

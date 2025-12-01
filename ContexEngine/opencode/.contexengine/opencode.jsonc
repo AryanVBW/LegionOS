@@ -1,0 +1,11 @@
+{
+  "$schema": "https://ContexEngine.ai/config.json",
+  "plugin": ["ContexEngine-openai-codex-auth"],
+  "provider": {
+    "ContexEngine": {
+      "options": {
+        // "baseURL": "http://localhost:8080",
+      },
+    },
+  },
+}

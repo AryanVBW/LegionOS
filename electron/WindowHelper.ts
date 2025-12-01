@@ -26,6 +26,9 @@ export class WindowHelper {
 
   // Add this property to track focus
   private wasFocused: boolean = false
+  
+  // Ghost mode state (content protection)
+  private ghostModeEnabled: boolean = true
 
   constructor(appState: AppState) {
     this.appState = appState
@@ -322,5 +325,22 @@ export class WindowHelper {
 
   public disableClickThrough(): void {
     this.setClickThrough(false)
+  }
+
+  // Ghost mode (content protection) methods
+  public setGhostMode(enable: boolean): void {
+    if (!this.mainWindow || this.mainWindow.isDestroyed()) return
+    
+    this.mainWindow.setContentProtection(enable)
+    this.ghostModeEnabled = enable
+  }
+
+  public toggleGhostMode(): boolean {
+    this.setGhostMode(!this.ghostModeEnabled)
+    return this.ghostModeEnabled
+  }
+
+  public isGhostModeEnabled(): boolean {
+    return this.ghostModeEnabled
   }
 }

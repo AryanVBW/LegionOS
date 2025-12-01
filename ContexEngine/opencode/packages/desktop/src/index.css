@@ -1,0 +1,7 @@
+@import "@ContexEngine-ai/ui/styles/tailwind";
+
+:root {
+  a {
+    cursor: default;
+  }
+}

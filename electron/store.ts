@@ -23,6 +23,39 @@ interface ChatSettings {
   minHeight: number;
 }
 
+// Chat message interface for persistence
+export interface StoredChatMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  timestamp: number;
+  mcpUsed?: string[];
+  sessionId: string;
+}
+
+// MCP Log entry interface for persistence
+export interface StoredMCPLogEntry {
+  id: string;
+  timestamp: number;
+  type: 'info' | 'action' | 'success' | 'error' | 'warning' | 'instruction' | 'tool_call' | 'tool_result';
+  mcpName: string;
+  message: string;
+  details?: string;
+  toolName?: string;
+  toolArgs?: Record<string, any>;
+  toolResult?: any;
+  sessionId: string;
+}
+
+// Chat session for organizing history
+export interface ChatSession {
+  id: string;
+  startedAt: number;
+  lastMessageAt: number;
+  messageCount: number;
+  title?: string;
+}
+
 interface StoreSchema {
   openaiApiKey: string | null; // Keep for backward compatibility
   userData: string | null; // Serialized UserData
@@ -31,6 +64,13 @@ interface StoreSchema {
   deviceLabel: string | null;
   pairedAt: string | null;
   userId: string | null;
+  // Chat history persistence
+  chatHistory: StoredChatMessage[];
+  chatSessions: ChatSession[];
+  currentSessionId: string | null;
+  // MCP logs persistence
+  mcpLogs: StoredMCPLogEntry[];
+  mcpLogsMaxEntries: number;
 }
 
 // Function to attempt to clear corrupted store data
@@ -85,7 +125,14 @@ try {
       authToken: null,
       deviceLabel: null,
       pairedAt: null,
-      userId: null
+      userId: null,
+      // Chat history defaults
+      chatHistory: [],
+      chatSessions: [],
+      currentSessionId: null,
+      // MCP logs defaults
+      mcpLogs: [],
+      mcpLogsMaxEntries: 1000
     },
     // Don't use encryption to avoid potential corruption issues
     // encryptionKey: "your-encryption-key"
@@ -104,7 +151,12 @@ try {
       autoResize: true,
       maxHeight: 800,
       minHeight: 300
-    }
+    },
+    chatHistory: [],
+    chatSessions: [],
+    currentSessionId: null,
+    mcpLogs: [],
+    mcpLogsMaxEntries: 1000
   };
   storeInstance = {
     get: (key: string) => memoryStore[key],
@@ -123,3 +175,8 @@ try {
 
 export const store = storeInstance;
 export type { ChatSettings };
+
+// Helper function to get the store (for use in other modules)
+export function getStore() {
+  return storeInstance;
+}
