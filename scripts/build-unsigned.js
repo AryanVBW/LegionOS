@@ -9,9 +9,9 @@ try {
 
   console.log("Building unsigned Nexus-V application...")
 
-  // Run the build command without code signing
+  // Run the build command without code signing and skip native rebuild
   execSync(
-    "npm run clean && cross-env NODE_ENV=production tsc && vite build && electron-builder --mac --publish never",
+    "npm run clean && cross-env NODE_ENV=production tsc && vite build && electron-builder --mac --publish never --config.npmRebuild=false",
     {
       stdio: "inherit",
       env: {
