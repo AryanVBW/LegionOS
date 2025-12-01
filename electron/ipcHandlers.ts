@@ -913,4 +913,121 @@ export function initializeIpcHandlers(appState: AppState): void {
       return ''
     }
   })
+
+  // ============================================================================
+  // Terminal Executor IPC Handlers - Smart OS/Terminal Integration
+  // ============================================================================
+
+  ipcMain.handle("terminal-execute-command", async (_event, command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      const result = await terminalExecutor.executeCommand(command, options)
+      return result
+    } catch (error: any) {
+      console.error("Error executing terminal command:", error)
+      return { success: false, output: '', error: error.message, exitCode: 1, signal: null, executionTime: 0 }
+    }
+  })
+
+  ipcMain.handle("terminal-execute-from-intent", async (_event, userMessage: string) => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      const result = await terminalExecutor.executeFromIntent(userMessage)
+      return result
+    } catch (error: any) {
+      console.error("Error executing from intent:", error)
+      return { detected: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("terminal-detect-intent", async (_event, message: string) => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return terminalExecutor.detectIntent(message)
+    } catch (error: any) {
+      console.error("Error detecting intent:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("terminal-has-intent", async (_event, message: string) => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return terminalExecutor.hasTerminalIntent(message)
+    } catch (error: any) {
+      console.error("Error checking terminal intent:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("terminal-cancel-command", async (_event, commandId: string) => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return terminalExecutor.cancelCommand(commandId)
+    } catch (error: any) {
+      console.error("Error cancelling command:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("terminal-get-logs", async () => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return terminalExecutor.getLogs()
+    } catch (error: any) {
+      console.error("Error getting terminal logs:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("terminal-get-recent-logs", async (_event, count?: number) => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return terminalExecutor.getRecentLogs(count)
+    } catch (error: any) {
+      console.error("Error getting recent terminal logs:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("terminal-clear-logs", async () => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      terminalExecutor.clearLogs()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error clearing terminal logs:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("terminal-get-command-history", async () => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return terminalExecutor.getCommandHistory()
+    } catch (error: any) {
+      console.error("Error getting command history:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("terminal-get-system-info", async () => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return await terminalExecutor.getSystemInfo()
+    } catch (error: any) {
+      console.error("Error getting system info:", error)
+      return {}
+    }
+  })
+
+  ipcMain.handle("terminal-get-available-intents", async () => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return terminalExecutor.getAvailableIntents()
+    } catch (error: any) {
+      console.error("Error getting available intents:", error)
+      return []
+    }
+  })
 }

@@ -86,17 +86,20 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
           <span>Chat</span>
         </button>
 
-        {/* Ghost Mode Button */}
+        {/* Ghost/Visible Mode Toggle Button */}
+        {/* When in Visible Mode: Show Ghost icon to switch to Ghost Mode */}
+        {/* When in Ghost Mode: Show Eye icon to switch to Visible Mode */}
         <button
           onClick={handleToggleGhostMode}
           className={`px-2 py-1 rounded-md transition-all duration-200 text-[10px] font-medium flex items-center gap-1 ${ghostModeEnabled
             ? "bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-400/30"
-            : "bg-red-500/25 hover:bg-red-500/40 text-red-200 border border-red-400/30"
+            : "bg-orange-500/25 hover:bg-orange-500/40 text-orange-200 border border-orange-400/30"
             }`}
-          title={ghostModeEnabled ? "Ghost Mode ON - Invisible to screen capture" : "Ghost Mode OFF - Visible to screen capture"}
+          title={ghostModeEnabled ? "Currently Ghost Mode - Click to become Visible" : "Currently Visible - Click to enable Ghost Mode"}
         >
-          {ghostModeEnabled ? <Ghost className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-          <span>{ghostModeEnabled ? "Ghost" : "Visible"}</span>
+          {/* Show opposite icon - the action that will happen on click */}
+          {ghostModeEnabled ? <Eye className="w-3 h-3" /> : <Ghost className="w-3 h-3" />}
+          <span>{ghostModeEnabled ? "Visible" : "Ghost"}</span>
         </button>
 
         {/* Audio Button */}
