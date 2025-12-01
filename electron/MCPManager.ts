@@ -3,12 +3,13 @@
  * Handles MCP server installation, configuration, lifecycle, and registry management
  */
 
-import { app } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import { spawn, ChildProcess, exec } from 'child_process';
 import { promisify } from 'util';
 import Store from 'electron-store';
+import { mcpClient } from './MCPClient';
 import {
   MCPRegistryServer,
   MCPInstalledServer,
@@ -78,6 +79,39 @@ const runningServers: Map<string, {
   startTime: Date;
   restartCount: number;
 }> = new Map();
+
+// Event emitter for MCP state changes
+type MCPStateChangeCallback = (servers: MCPInstalledServer[]) => void;
+const stateChangeListeners: Set<MCPStateChangeCallback> = new Set();
+
+/**
+ * Subscribe to MCP state changes
+ */
+export function onMCPStateChange(callback: MCPStateChangeCallback): () => void {
+  stateChangeListeners.add(callback);
+  return () => stateChangeListeners.delete(callback);
+}
+
+/**
+ * Notify all listeners of state change
+ */
+function notifyStateChange(): void {
+  const servers = getInstalledServers();
+  stateChangeListeners.forEach(callback => {
+    try {
+      callback(servers);
+    } catch (error) {
+      console.error('Error in MCP state change listener:', error);
+    }
+  });
+  
+  // Also send to all renderer windows
+  BrowserWindow.getAllWindows().forEach(win => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('mcp-state-changed', servers);
+    }
+  });
+}
 
 // ============================================================================
 // Registry Management
@@ -1633,11 +1667,25 @@ export async function startServer(serverId: string): Promise<boolean> {
       restartCount: 0,
     });
 
+    // Connect to MCP Client for tool discovery
+    try {
+      const connected = await mcpClient.connectToServer(serverId, server.name, childProcess);
+      if (connected) {
+        console.log(`MCP Client connected to ${server.name}, tools discovered`);
+      }
+    } catch (mcpError) {
+      console.warn(`MCP Client connection warning for ${server.name}:`, mcpError);
+      // Don't fail the server start if MCP client connection fails
+    }
+
     // Update status
     server.status = 'running';
     server.lastStarted = new Date().toISOString();
     server.lastError = undefined;
     mcpStore.set('installedServers', installedServers);
+    
+    // Notify state change
+    notifyStateChange();
 
     return true;
   } catch (error) {
@@ -1654,6 +1702,9 @@ export async function startServer(serverId: string): Promise<boolean> {
  */
 export async function stopServer(serverId: string): Promise<boolean> {
   const running = runningServers.get(serverId);
+  
+  // Disconnect from MCP Client
+  mcpClient.disconnect(serverId);
   
   if (!running) {
     return true; // Already stopped
@@ -1677,6 +1728,10 @@ export async function stopServer(serverId: string): Promise<boolean> {
 
     runningServers.delete(serverId);
     updateServerStatus(serverId, 'stopped');
+    
+    // Notify state change
+    notifyStateChange();
+    
     return true;
   } catch (error) {
     console.error('Failed to stop MCP server:', error);
@@ -1798,15 +1853,36 @@ export async function toggleServer(serverId: string, enabled: boolean): Promise<
     if (enabled) {
       const installedServers = mcpStore.get('installedServers') || [];
       const server = installedServers.find(s => s.id === serverId);
-      if (server?.settings.autoStart) {
-        await startServer(serverId);
-      }
+      // Auto-start when enabled (always start for better UX)
+      await startServer(serverId);
     } else {
       await stopServer(serverId);
     }
+    // Notify state change
+    notifyStateChange();
   }
   
   return success;
+}
+
+/**
+ * Get all available MCP tools across all connected servers
+ */
+export function getAllMCPTools(): Map<string, any[]> {
+  return mcpClient.getAllTools();
+}
+
+/**
+ * Get connected MCP servers with their tools
+ */
+export function getConnectedMCPServers(): Array<{ serverId: string; serverName: string; toolCount: number; tools: any[] }> {
+  const connectedServers = mcpClient.getConnectedServers();
+  const allTools = mcpClient.getAllTools();
+  
+  return connectedServers.map(server => ({
+    ...server,
+    tools: allTools.get(server.serverId) || []
+  }));
 }
 
 /**

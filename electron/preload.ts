@@ -55,6 +55,11 @@ interface ElectronAPI {
   enableClickThrough: () => Promise<{ success: boolean; error?: string }>
   disableClickThrough: () => Promise<{ success: boolean; error?: string }>
   
+  // Ghost mode (content protection) methods
+  setGhostMode: (enable: boolean) => Promise<{ success: boolean; enabled?: boolean; error?: string }>
+  toggleGhostMode: () => Promise<{ success: boolean; enabled?: boolean; error?: string }>
+  getGhostMode: () => Promise<{ success: boolean; enabled: boolean; error?: string }>
+  
   // Chat settings methods
   getChatSettings: () => Promise<{
     width: number;
@@ -114,6 +119,34 @@ interface ElectronAPI {
   mcpUpdateConfig: (serverId: string, updates: any) => Promise<boolean>
   mcpCheckHealth: (serverId: string) => Promise<any>
   mcpCheckUpdates: () => Promise<Map<string, string>>
+  
+  // Chat History methods
+  chatGetSessions: () => Promise<any[]>
+  chatGetCurrentSession: () => Promise<any>
+  chatGetSessionMessages: (sessionId?: string) => Promise<any[]>
+  chatCreateNewSession: (title?: string) => Promise<string | null>
+  chatSwitchSession: (sessionId: string) => Promise<boolean>
+  chatDeleteSession: (sessionId: string) => Promise<{ success: boolean; error?: string }>
+  chatClearAllHistory: () => Promise<{ success: boolean; error?: string }>
+  chatExportHistory: () => Promise<any>
+  chatSearchMessages: (query: string) => Promise<any[]>
+  
+  // MCP Logs methods
+  mcpGetLogs: () => Promise<any[]>
+  mcpGetCurrentSessionLogs: () => Promise<any[]>
+  mcpClearLogs: () => Promise<{ success: boolean; error?: string }>
+  mcpGetConnectedServers: () => Promise<any[]>
+  mcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => Promise<any>
+  mcpGetAllTools: () => Promise<any>
+  mcpGetConnectedServersWithTools: () => Promise<any[]>
+  
+  // MCP State change listener
+  onMCPStateChanged: (callback: (servers: any[]) => void) => () => void
+  
+  // MCP Config methods
+  mcpGetConfig: () => Promise<any>
+  mcpSaveConfig: (config: any) => Promise<{ success: boolean; error?: string }>
+  mcpGetConfigPath: () => Promise<string>
 }
 
 export const PROCESSING_EVENTS = {
@@ -292,6 +325,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   enableClickThrough: () => ipcRenderer.invoke("enable-click-through"),
   disableClickThrough: () => ipcRenderer.invoke("disable-click-through"),
   
+  // Ghost mode (content protection) methods
+  setGhostMode: (enable: boolean) => ipcRenderer.invoke("set-ghost-mode", enable),
+  toggleGhostMode: () => ipcRenderer.invoke("toggle-ghost-mode"),
+  getGhostMode: () => ipcRenderer.invoke("get-ghost-mode"),
+  
   // Chat settings methods
   getChatSettings: () => ipcRenderer.invoke("get-chat-settings"),
   saveChatSettings: (settings: any) => ipcRenderer.invoke("save-chat-settings", settings),
@@ -372,7 +410,41 @@ contextBridge.exposeInMainWorld("electronAPI", {
   mcpToggleServer: (serverId: string, enabled: boolean) => ipcRenderer.invoke("mcp-toggle-server", serverId, enabled),
   mcpUpdateConfig: (serverId: string, updates: any) => ipcRenderer.invoke("mcp-update-config", serverId, updates),
   mcpCheckHealth: (serverId: string) => ipcRenderer.invoke("mcp-check-health", serverId),
-  mcpCheckUpdates: () => ipcRenderer.invoke("mcp-check-updates")
+  mcpCheckUpdates: () => ipcRenderer.invoke("mcp-check-updates"),
+  
+  // Chat History methods
+  chatGetSessions: () => ipcRenderer.invoke("chat-get-sessions"),
+  chatGetCurrentSession: () => ipcRenderer.invoke("chat-get-current-session"),
+  chatGetSessionMessages: (sessionId?: string) => ipcRenderer.invoke("chat-get-session-messages", sessionId),
+  chatCreateNewSession: (title?: string) => ipcRenderer.invoke("chat-create-new-session", title),
+  chatSwitchSession: (sessionId: string) => ipcRenderer.invoke("chat-switch-session", sessionId),
+  chatDeleteSession: (sessionId: string) => ipcRenderer.invoke("chat-delete-session", sessionId),
+  chatClearAllHistory: () => ipcRenderer.invoke("chat-clear-all-history"),
+  chatExportHistory: () => ipcRenderer.invoke("chat-export-history"),
+  chatSearchMessages: (query: string) => ipcRenderer.invoke("chat-search-messages", query),
+  
+  // MCP Logs methods
+  mcpGetLogs: () => ipcRenderer.invoke("mcp-get-logs"),
+  mcpGetCurrentSessionLogs: () => ipcRenderer.invoke("mcp-get-current-session-logs"),
+  mcpClearLogs: () => ipcRenderer.invoke("mcp-clear-logs"),
+  mcpGetConnectedServers: () => ipcRenderer.invoke("mcp-get-connected-servers"),
+  mcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => ipcRenderer.invoke("mcp-call-tool", serverId, toolName, args),
+  mcpGetAllTools: () => ipcRenderer.invoke("mcp-get-all-tools"),
+  mcpGetConnectedServersWithTools: () => ipcRenderer.invoke("mcp-get-connected-servers-with-tools"),
+  
+  // MCP State change listener
+  onMCPStateChanged: (callback: (servers: any[]) => void) => {
+    const subscription = (_: any, servers: any[]) => callback(servers)
+    ipcRenderer.on("mcp-state-changed", subscription)
+    return () => {
+      ipcRenderer.removeListener("mcp-state-changed", subscription)
+    }
+  },
+  
+  // MCP Config methods
+  mcpGetConfig: () => ipcRenderer.invoke("mcp-get-config"),
+  mcpSaveConfig: (config: any) => ipcRenderer.invoke("mcp-save-config", config),
+  mcpGetConfigPath: () => ipcRenderer.invoke("mcp-get-config-path")
 } as ElectronAPI)
 
 // Auth API exposure

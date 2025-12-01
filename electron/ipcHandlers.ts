@@ -354,6 +354,37 @@ export function initializeIpcHandlers(appState: AppState): void {
     }
   })
 
+  // Ghost mode (content protection) handlers
+  ipcMain.handle("set-ghost-mode", async (_event, enable: boolean) => {
+    try {
+      appState.setGhostMode(enable)
+      return { success: true, enabled: enable }
+    } catch (error: any) {
+      console.error("Error setting ghost mode:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("toggle-ghost-mode", async () => {
+    try {
+      const enabled = appState.toggleGhostMode()
+      return { success: true, enabled }
+    } catch (error: any) {
+      console.error("Error toggling ghost mode:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("get-ghost-mode", async () => {
+    try {
+      const enabled = appState.isGhostModeEnabled()
+      return { success: true, enabled }
+    } catch (error: any) {
+      console.error("Error getting ghost mode status:", error)
+      return { success: false, error: error.message, enabled: true }
+    }
+  })
+
   // Chat settings handlers
   ipcMain.handle("get-chat-settings", async () => {
     try {
@@ -660,6 +691,226 @@ export function initializeIpcHandlers(appState: AppState): void {
     } catch (error: any) {
       console.error("Error checking for MCP updates:", error)
       return {}
+    }
+  })
+
+  // ============================================================================
+  // Chat History IPC Handlers
+  // ============================================================================
+
+  ipcMain.handle("chat-get-sessions", async () => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      return chatHistoryManager.getSessions()
+    } catch (error: any) {
+      console.error("Error getting chat sessions:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("chat-get-current-session", async () => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      return chatHistoryManager.getCurrentSession()
+    } catch (error: any) {
+      console.error("Error getting current session:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("chat-get-session-messages", async (_event, sessionId?: string) => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      if (sessionId) {
+        return chatHistoryManager.getSessionMessages(sessionId)
+      }
+      return chatHistoryManager.getCurrentSessionMessages()
+    } catch (error: any) {
+      console.error("Error getting session messages:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("chat-create-new-session", async (_event, title?: string) => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      return chatHistoryManager.createNewSession(title)
+    } catch (error: any) {
+      console.error("Error creating new session:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("chat-switch-session", async (_event, sessionId: string) => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      return chatHistoryManager.switchSession(sessionId)
+    } catch (error: any) {
+      console.error("Error switching session:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("chat-delete-session", async (_event, sessionId: string) => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      chatHistoryManager.deleteSession(sessionId)
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error deleting session:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("chat-clear-all-history", async () => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      chatHistoryManager.clearAllHistory()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error clearing chat history:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("chat-export-history", async () => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      return chatHistoryManager.exportHistory()
+    } catch (error: any) {
+      console.error("Error exporting chat history:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("chat-search-messages", async (_event, query: string) => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      return chatHistoryManager.searchMessages(query)
+    } catch (error: any) {
+      console.error("Error searching messages:", error)
+      return []
+    }
+  })
+
+  // ============================================================================
+  // MCP Logs IPC Handlers
+  // ============================================================================
+
+  ipcMain.handle("mcp-get-logs", async () => {
+    try {
+      const { mcpClient } = await import('./MCPClient')
+      return mcpClient.getMCPLogs()
+    } catch (error: any) {
+      console.error("Error getting MCP logs:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("mcp-get-current-session-logs", async () => {
+    try {
+      const { mcpClient } = await import('./MCPClient')
+      return mcpClient.getCurrentSessionLogs()
+    } catch (error: any) {
+      console.error("Error getting current session MCP logs:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("mcp-clear-logs", async () => {
+    try {
+      const { mcpClient } = await import('./MCPClient')
+      mcpClient.clearMCPLogs()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error clearing MCP logs:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("mcp-get-connected-servers", async () => {
+    try {
+      const { mcpClient } = await import('./MCPClient')
+      return mcpClient.getConnectedServers()
+    } catch (error: any) {
+      console.error("Error getting connected MCP servers:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("mcp-call-tool", async (_event, serverId: string, toolName: string, args: Record<string, any>) => {
+    try {
+      const { mcpClient } = await import('./MCPClient')
+      return await mcpClient.callTool(serverId, toolName, args)
+    } catch (error: any) {
+      console.error("Error calling MCP tool:", error)
+      return { success: false, error: error.message, toolName, executionTime: 0 }
+    }
+  })
+
+  ipcMain.handle("mcp-get-all-tools", async () => {
+    try {
+      const { getAllMCPTools } = await import('./MCPManager')
+      const toolsMap = getAllMCPTools()
+      // Convert Map to object for IPC serialization
+      const result: Record<string, any[]> = {}
+      toolsMap.forEach((tools, serverId) => {
+        result[serverId] = tools
+      })
+      return result
+    } catch (error: any) {
+      console.error("Error getting all MCP tools:", error)
+      return {}
+    }
+  })
+
+  ipcMain.handle("mcp-get-connected-servers-with-tools", async () => {
+    try {
+      const { getConnectedMCPServers } = await import('./MCPManager')
+      return getConnectedMCPServers()
+    } catch (error: any) {
+      console.error("Error getting connected MCP servers with tools:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("mcp-get-config", async () => {
+    try {
+      const { loadMCPConfig } = await import('./MCPManager')
+      return loadMCPConfig()
+    } catch (error: any) {
+      console.error("Error getting MCP config:", error)
+      return { mcpServers: {} }
+    }
+  })
+
+  ipcMain.handle("mcp-save-config", async (_event, config: any) => {
+    try {
+      const fs = await import('fs')
+      const path = await import('path')
+      const { app } = await import('electron')
+      
+      const userDataPath = app.getPath('userData')
+      const configPath = path.join(userDataPath, 'mcp_config.json')
+      
+      fs.writeFileSync(configPath, JSON.stringify(config, null, 2))
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error saving MCP config:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("mcp-get-config-path", async () => {
+    try {
+      const path = await import('path')
+      const { app } = await import('electron')
+      
+      const userDataPath = app.getPath('userData')
+      return path.join(userDataPath, 'mcp_config.json')
+    } catch (error: any) {
+      console.error("Error getting MCP config path:", error)
+      return ''
     }
   })
 }

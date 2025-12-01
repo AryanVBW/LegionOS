@@ -3,7 +3,7 @@ import { useToast } from "../App";
 import {
   Search, Filter, Download, Star, CheckCircle, XCircle, RefreshCw,
   Package, Settings, Play, Square, Trash2, ExternalLink, ChevronDown,
-  Tag, Clock, Shield, Zap, AlertTriangle, Info, ArrowLeft, Grid, List, Plus
+  Tag, Clock, Shield, Zap, AlertTriangle, Info, ArrowLeft, Grid, List, Plus, FileJson
 } from "lucide-react";
 import {
   MCPRegistryServer, MCPInstalledServer, MCPStoreFilters, MCPCategory,
@@ -14,6 +14,7 @@ import MCPServerDetail from "../components/MCP/MCPServerDetail";
 import MCPConfigModal from "../components/MCP/MCPConfigModal";
 import MCPFilters from "../components/MCP/MCPFilters";
 import MCPCustomInstallModal from "../components/MCP/MCPCustomInstallModal";
+import MCPConfigEditor from "../components/MCP/MCPConfigEditor";
 
 interface MCPStoreProps {
   onNavigateBack: () => void;
@@ -35,6 +36,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
   const [showFilters, setShowFilters] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [showCustomInstall, setShowCustomInstall] = useState(false);
+  const [showConfigEditor, setShowConfigEditor] = useState(false);
 
   // Load data on mount
   useEffect(() => {
@@ -259,6 +261,14 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
             <Plus className="w-3.5 h-3.5 text-purple-400" />
             <span className="text-xs text-purple-300">Custom</span>
           </button>
+          <button 
+            onClick={() => setShowConfigEditor(true)} 
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 rounded-md transition-colors"
+            title="Edit MCP Config JSON"
+          >
+            <FileJson className="w-3.5 h-3.5 text-blue-400" />
+            <span className="text-xs text-blue-300">Config</span>
+          </button>
           <button onClick={refreshRegistry} disabled={isLoading} className="p-2 hover:bg-white/10 rounded-md transition-colors disabled:opacity-50">
             <RefreshCw className={`w-4 h-4 text-white/70 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -428,6 +438,17 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
           onInstalled={() => {
             loadData();
             showToast('Success', 'Custom MCP installed successfully', 'success');
+          }}
+        />
+      )}
+
+      {/* Config Editor Modal */}
+      {showConfigEditor && (
+        <MCPConfigEditor
+          onClose={() => setShowConfigEditor(false)}
+          onSaved={() => {
+            loadData();
+            showToast('Success', 'MCP configuration saved', 'success');
           }}
         />
       )}

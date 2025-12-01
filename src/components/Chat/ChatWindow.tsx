@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react"
 import { Button } from "../ui/button"
-import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap, ExternalLink } from "lucide-react"
+import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap, ExternalLink, Plus, Wrench, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Play, RefreshCw } from "lucide-react"
 import MarkdownRenderer from "./MarkdownRenderer"
 import MCPConsole, { MCPLogEntry } from "./MCPConsole"
 
@@ -51,8 +51,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
   const [activeMCPs, setActiveMCPs] = useState<string[]>([])
   const [missingMCPs, setMissingMCPs] = useState<{ name: string; reason: string }[]>([])
   const [mcpConfigErrors, setMcpConfigErrors] = useState<{ mcpName: string; error: string }[]>([])
+  const [showToolsPanel, setShowToolsPanel] = useState(false)
+  const [availableTools, setAvailableTools] = useState<Array<{ serverId: string; serverName: string; tools: any[] }>>([])
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null)
+  const [showInlineLogs, setShowInlineLogs] = useState(true)
+  const [isRefreshingTools, setIsRefreshingTools] = useState(false)
 
-  // Load AI settings and MCP data
+  // Load AI settings, MCP data, and chat history
   useEffect(() => {
     const loadData = async () => {
       try {
@@ -67,6 +72,43 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               model: providerConfig.selectedChatModel
             })
           }
+        }
+        
+        // Load persisted chat history
+        try {
+          const persistedMessages = await window.electronAPI?.chatGetSessionMessages?.()
+          if (persistedMessages && persistedMessages.length > 0) {
+            const formattedMessages: Message[] = persistedMessages
+              .filter((m: any) => m.role !== 'system')
+              .map((m: any) => ({
+                role: m.role as "user" | "assistant",
+                content: m.content,
+                timestamp: m.timestamp,
+                mcpUsed: m.mcpUsed
+              }))
+            setMessages(formattedMessages)
+          }
+        } catch (historyError) {
+          console.log('Chat history not available:', historyError)
+        }
+        
+        // Load persisted MCP logs
+        try {
+          const persistedLogs = await window.electronAPI?.mcpGetCurrentSessionLogs?.()
+          if (persistedLogs && persistedLogs.length > 0) {
+            const formattedLogs: MCPLogEntry[] = persistedLogs.map((log: any) => ({
+              id: log.id,
+              timestamp: log.timestamp,
+              type: log.type,
+              mcpName: log.mcpName,
+              message: log.message,
+              details: log.details,
+              toolName: log.toolName
+            }))
+            setMcpLogs(formattedLogs)
+          }
+        } catch (logsError) {
+          console.log('MCP logs not available:', logsError)
         }
         
         // Load MCP data
@@ -97,11 +139,99 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         const active = installed.filter((m: MCPInstalledServer) => m.enabled && m.status === 'running').map((m: MCPInstalledServer) => m.name)
         setActiveMCPs(active)
         
+        // Load available tools from connected servers
+        try {
+          const connectedServers = await window.electronAPI?.mcpGetConnectedServersWithTools?.()
+          if (connectedServers && connectedServers.length > 0) {
+            setAvailableTools(connectedServers)
+            console.log('Loaded MCP tools:', connectedServers.map(s => `${s.serverName}: ${s.tools?.length || 0} tools`))
+          } else {
+            // If no connected servers, try to get tools from installed enabled servers
+            const allTools = await window.electronAPI?.mcpGetAllTools?.()
+            if (allTools && Object.keys(allTools).length > 0) {
+              const toolsArray = Object.entries(allTools).map(([serverId, tools]) => ({
+                serverId,
+                serverName: serverId.replace('installed-', '').split('-')[0],
+                tools: tools as any[]
+              }))
+              setAvailableTools(toolsArray)
+              console.log('Loaded MCP tools from all sources:', toolsArray)
+            } else {
+              // Fallback: Load tools from registry for enabled installed servers
+              const enabledServers = installed.filter((s: MCPInstalledServer) => s.enabled)
+              if (enabledServers.length > 0) {
+                const toolsFromRegistry = enabledServers.map((inst: MCPInstalledServer) => {
+                  const regServer = registry.find((r: MCPRegistryServer) => r.id === inst.registryId)
+                  return {
+                    serverId: inst.id,
+                    serverName: inst.name,
+                    tools: (regServer as any)?.tools || []
+                  }
+                }).filter((s: any) => s.tools.length > 0)
+                if (toolsFromRegistry.length > 0) {
+                  setAvailableTools(toolsFromRegistry)
+                  console.log('Loaded MCP tools from registry:', toolsFromRegistry)
+                }
+              }
+            }
+          }
+        } catch (toolsError) {
+          console.log('Tools not available:', toolsError)
+        }
+        
+        // Get current session
+        try {
+          const session = await window.electronAPI?.chatGetCurrentSession?.()
+          if (session) {
+            setCurrentSessionId(session.id)
+          }
+        } catch (sessionError) {
+          console.log('Session not available:', sessionError)
+        }
+        
       } catch (error) {
         console.error('Failed to load data:', error)
       }
     }
     loadData()
+    
+    // Subscribe to MCP state changes for real-time updates
+    const unsubscribe = window.electronAPI?.onMCPStateChanged?.((servers: any[]) => {
+      setInstalledMCPs(servers)
+      const active = servers.filter((m: MCPInstalledServer) => m.enabled && m.status === 'running').map((m: MCPInstalledServer) => m.name)
+      setActiveMCPs(active)
+      
+      // Refresh tools when MCP state changes
+      window.electronAPI?.mcpGetConnectedServersWithTools?.().then((connectedServers: any[]) => {
+        if (connectedServers && connectedServers.length > 0) {
+          setAvailableTools(connectedServers)
+          console.log('MCP state changed - tools updated:', connectedServers.map(s => `${s.serverName}: ${s.tools?.length || 0} tools`))
+        } else {
+          // Fallback to registry tools info for installed servers
+          const enabledServers = servers.filter((s: MCPInstalledServer) => s.enabled)
+          if (enabledServers.length > 0) {
+            // Get tools from registry for these servers
+            window.electronAPI?.mcpGetRegistry?.().then((registry: any[]) => {
+              const toolsFromRegistry = enabledServers.map((installed: MCPInstalledServer) => {
+                const regServer = registry.find((r: any) => r.id === installed.registryId)
+                return {
+                  serverId: installed.id,
+                  serverName: installed.name,
+                  tools: regServer?.tools || []
+                }
+              }).filter(s => s.tools.length > 0)
+              if (toolsFromRegistry.length > 0) {
+                setAvailableTools(toolsFromRegistry)
+              }
+            }).catch(console.error)
+          }
+        }
+      }).catch(console.error)
+    })
+    
+    return () => {
+      if (unsubscribe) unsubscribe()
+    }
   }, [])
 
   const scrollToBottom = () => {
@@ -292,6 +422,77 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
     }
   }
 
+  const handleNewConversation = async () => {
+    try {
+      const newSessionId = await window.electronAPI?.chatCreateNewSession?.()
+      if (newSessionId) {
+        setCurrentSessionId(newSessionId)
+        setMessages([])
+        setMcpLogs([])
+        addMCPLog({
+          type: 'info',
+          mcpName: 'System',
+          message: 'Started new conversation'
+        })
+      }
+    } catch (error) {
+      console.error('Failed to create new session:', error)
+    }
+  }
+
+  const handleRefreshTools = async () => {
+    setIsRefreshingTools(true)
+    try {
+      // Try to get connected servers with tools
+      const connectedServers = await window.electronAPI?.mcpGetConnectedServersWithTools?.()
+      if (connectedServers && connectedServers.length > 0) {
+        setAvailableTools(connectedServers)
+        addMCPLog({
+          type: 'success',
+          mcpName: 'System',
+          message: `Refreshed tools: ${connectedServers.reduce((sum: number, s: any) => sum + (s.tools?.length || 0), 0)} tools from ${connectedServers.length} servers`
+        })
+      } else {
+        // Fallback to registry tools
+        const installed = await window.electronAPI?.mcpGetInstalled?.() || []
+        const registry = await window.electronAPI?.mcpGetRegistry?.() || []
+        const enabledServers = installed.filter((s: MCPInstalledServer) => s.enabled)
+        
+        if (enabledServers.length > 0) {
+          const toolsFromRegistry = enabledServers.map((inst: MCPInstalledServer) => {
+            const regServer = registry.find((r: MCPRegistryServer) => r.id === inst.registryId)
+            return {
+              serverId: inst.id,
+              serverName: inst.name,
+              tools: (regServer as any)?.tools || []
+            }
+          }).filter((s: any) => s.tools.length > 0)
+          
+          if (toolsFromRegistry.length > 0) {
+            setAvailableTools(toolsFromRegistry)
+            addMCPLog({
+              type: 'info',
+              mcpName: 'System',
+              message: `Loaded ${toolsFromRegistry.reduce((sum: number, s: any) => sum + s.tools.length, 0)} tools from registry`
+            })
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Failed to refresh tools:', error)
+      addMCPLog({
+        type: 'error',
+        mcpName: 'System',
+        message: 'Failed to refresh tools'
+      })
+    } finally {
+      setIsRefreshingTools(false)
+    }
+  }
+
+  // Calculate total tools count
+  const totalToolsCount = availableTools.reduce((sum, server) => sum + (server.tools?.length || 0), 0)
+
   return (
     <>
       <div className="w-[360px] max-h-[480px] flex flex-col bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden">
@@ -317,19 +518,54 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             </div>
           </div>
           <div className="flex items-center gap-1">
-            {/* MCP Status Button */}
+            {/* New Conversation Button */}
             <button
-              onClick={() => setShowMCPConsole(!showMCPConsole)}
-              className={`p-1.5 rounded-md transition-colors ${
+              onClick={handleNewConversation}
+              className="p-1.5 text-white/40 hover:text-green-400 hover:bg-white/10 rounded-md transition-colors"
+              title="New Conversation"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+            {/* Tools Panel Button */}
+            <button
+              onClick={() => setShowToolsPanel(!showToolsPanel)}
+              className={`p-1.5 rounded-md transition-colors relative ${
+                showToolsPanel 
+                  ? 'bg-blue-500/20 text-blue-400' 
+                  : 'text-white/40 hover:text-white/60 hover:bg-white/10'
+              }`}
+              title={`Available Tools (${totalToolsCount})`}
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              {totalToolsCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[12px] h-3 px-0.5 bg-blue-500 text-[8px] text-white rounded-full flex items-center justify-center">
+                  {totalToolsCount}
+                </span>
+              )}
+            </button>
+            {/* MCP Console Button */}
+            <button
+              onClick={() => {
+                if (!showInlineLogs && mcpLogs.length > 0) {
+                  setShowInlineLogs(true)
+                }
+                setShowMCPConsole(!showMCPConsole)
+              }}
+              className={`p-1.5 rounded-md transition-colors relative ${
                 showMCPConsole 
                   ? 'bg-purple-500/20 text-purple-400' 
                   : 'text-white/40 hover:text-white/60 hover:bg-white/10'
               }`}
-              title={`Tools Console (${activeMCPs.length} active)`}
+              title={`MCP Console (${activeMCPs.length} active, ${mcpLogs.length} logs)`}
             >
               <Terminal className="w-3.5 h-3.5" />
               {activeMCPs.length > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-400 rounded-full"></span>
+              )}
+              {mcpLogs.length > 0 && !showMCPConsole && (
+                <span className="absolute -bottom-0.5 -right-0.5 min-w-[10px] h-2.5 px-0.5 bg-purple-500 text-[7px] text-white rounded-full flex items-center justify-center">
+                  {mcpLogs.length > 99 ? '99+' : mcpLogs.length}
+                </span>
               )}
             </button>
             {/* PowerHub Store Button */}
@@ -377,7 +613,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         )}
 
         {/* Active MCPs Indicator */}
-        {activeMCPs.length > 0 && (
+        {activeMCPs.length > 0 && !showToolsPanel && (
           <div className="px-3 py-1.5 bg-purple-500/5 border-b border-white/5 flex items-center gap-2">
             <Zap className="w-3 h-3 text-purple-400" />
             <div className="flex items-center gap-1 flex-wrap">
@@ -391,6 +627,77 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               ))}
               {activeMCPs.length > 3 && (
                 <span className="text-[9px] text-white/40">+{activeMCPs.length - 3} more</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Tools Panel - Collapsible list of all available MCP tools */}
+        {showToolsPanel && (
+          <div className="border-b border-white/10 bg-gradient-to-b from-blue-500/5 to-transparent max-h-[200px] overflow-y-auto">
+            <div className="px-3 py-2">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-1.5">
+                  <Wrench className="w-3 h-3 text-blue-400" />
+                  <span className="text-[10px] font-medium text-white/80">Available Tools</span>
+                  <span className="text-[9px] text-white/40">({totalToolsCount})</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={handleRefreshTools}
+                    disabled={isRefreshingTools}
+                    className="p-0.5 text-white/40 hover:text-blue-400 disabled:opacity-50"
+                    title="Refresh tools"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${isRefreshingTools ? 'animate-spin' : ''}`} />
+                  </button>
+                  <button
+                    onClick={() => setShowToolsPanel(false)}
+                    className="p-0.5 text-white/40 hover:text-white/60"
+                  >
+                    <ChevronUp className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+              
+              {availableTools.length === 0 ? (
+                <div className="text-center py-3">
+                  <p className="text-[10px] text-white/40">No MCP servers connected</p>
+                  <button
+                    onClick={handleOpenPowerHub}
+                    className="text-[9px] text-blue-400 hover:text-blue-300 mt-1"
+                  >
+                    Install from PowerHub →
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {availableTools.map((server) => (
+                    <div key={server.serverId} className="bg-white/5 rounded-md p-2">
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span>
+                        <span className="text-[10px] font-medium text-white/80">{server.serverName}</span>
+                        <span className="text-[8px] text-white/40">({server.tools?.length || 0} tools)</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {server.tools?.slice(0, 8).map((tool: any, idx: number) => (
+                          <span
+                            key={idx}
+                            className="px-1.5 py-0.5 text-[8px] bg-blue-500/20 text-blue-300 rounded cursor-help"
+                            title={tool.description || tool.name}
+                          >
+                            {tool.name}
+                          </span>
+                        ))}
+                        {server.tools?.length > 8 && (
+                          <span className="px-1.5 py-0.5 text-[8px] text-white/40">
+                            +{server.tools.length - 8} more
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -443,6 +750,59 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               </div>
             </div>
           )}
+          
+          {/* Inline MCP Activity Log - Shows recent MCP activity */}
+          {showInlineLogs && mcpLogs.length > 0 && (
+            <div className="mt-2 mx-1 p-2 bg-purple-500/5 border border-purple-500/20 rounded-lg">
+              <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center gap-1.5">
+                  <Terminal className="w-3 h-3 text-purple-400" />
+                  <span className="text-[9px] font-medium text-purple-300">MCP Activity</span>
+                  <span className="text-[8px] text-white/40">({mcpLogs.length})</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setShowMCPConsole(true)}
+                    className="text-[8px] text-purple-400 hover:text-purple-300"
+                  >
+                    Expand
+                  </button>
+                  <button
+                    onClick={() => setShowInlineLogs(false)}
+                    className="p-0.5 text-white/40 hover:text-white/60"
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                </div>
+              </div>
+              <div className="space-y-1 max-h-[80px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/10">
+                {mcpLogs.slice(-5).map((log) => (
+                  <div
+                    key={log.id}
+                    className={`flex items-start gap-1.5 text-[9px] ${
+                      log.type === 'error' ? 'text-red-300' :
+                      log.type === 'success' || log.type === 'tool_result' ? 'text-green-300' :
+                      log.type === 'warning' ? 'text-yellow-300' :
+                      log.type === 'action' || log.type === 'tool_call' ? 'text-blue-300' :
+                      'text-white/60'
+                    }`}
+                  >
+                    {log.type === 'error' && <AlertCircle className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
+                    {(log.type === 'success' || log.type === 'tool_result') && <CheckCircle className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
+                    {log.type === 'warning' && <AlertTriangle className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
+                    {(log.type === 'action' || log.type === 'tool_call') && <Play className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
+                    {log.type === 'info' && <Terminal className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
+                    <span className="truncate">
+                      <span className="text-purple-400">[{log.mcpName}]</span>{' '}
+                      {log.toolName && <span className="text-blue-400">{log.toolName}: </span>}
+                      {log.message}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          
           <div ref={messagesEndRef} />
         </div>
 

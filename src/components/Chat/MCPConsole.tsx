@@ -8,11 +8,13 @@ import {
 export interface MCPLogEntry {
   id: string;
   timestamp: number;
-  type: 'info' | 'action' | 'success' | 'error' | 'warning' | 'instruction';
+  type: 'info' | 'action' | 'success' | 'error' | 'warning' | 'instruction' | 'tool_call' | 'tool_result';
   mcpName: string;
   message: string;
   details?: string;
   toolName?: string;
+  toolArgs?: Record<string, any>;
+  toolResult?: any;
 }
 
 interface MCPConsoleProps {
@@ -98,12 +100,14 @@ const MCPConsole: React.FC<MCPConsoleProps> = ({
   const getLogIcon = (type: MCPLogEntry['type']) => {
     switch (type) {
       case 'success':
+      case 'tool_result':
         return <CheckCircle className="w-3 h-3 text-green-400" />;
       case 'error':
         return <AlertCircle className="w-3 h-3 text-red-400" />;
       case 'warning':
         return <AlertTriangle className="w-3 h-3 text-yellow-400" />;
       case 'action':
+      case 'tool_call':
         return <Loader2 className="w-3 h-3 text-blue-400 animate-spin" />;
       case 'instruction':
         return <Info className="w-3 h-3 text-purple-400" />;
@@ -114,10 +118,14 @@ const MCPConsole: React.FC<MCPConsoleProps> = ({
 
   const getLogColor = (type: MCPLogEntry['type']) => {
     switch (type) {
-      case 'success': return 'border-l-green-500/50 bg-green-500/5';
+      case 'success': 
+      case 'tool_result':
+        return 'border-l-green-500/50 bg-green-500/5';
       case 'error': return 'border-l-red-500/50 bg-red-500/5';
       case 'warning': return 'border-l-yellow-500/50 bg-yellow-500/5';
-      case 'action': return 'border-l-blue-500/50 bg-blue-500/5';
+      case 'action': 
+      case 'tool_call':
+        return 'border-l-blue-500/50 bg-blue-500/5';
       case 'instruction': return 'border-l-purple-500/50 bg-purple-500/5';
       default: return 'border-l-white/20 bg-white/5';
     }
@@ -260,6 +268,26 @@ const MCPConsole: React.FC<MCPConsoleProps> = ({
                           <p className="text-[10px] text-white/80 mt-0.5 break-words">
                             {log.message}
                           </p>
+                          {/* Show tool arguments for tool_call */}
+                          {log.type === 'tool_call' && log.toolArgs && Object.keys(log.toolArgs).length > 0 && (
+                            <div className="mt-1 p-1.5 bg-blue-500/10 rounded border border-blue-500/20">
+                              <span className="text-[8px] text-blue-400 uppercase tracking-wider">Arguments:</span>
+                              <pre className="mt-0.5 text-[9px] text-white/60 font-mono overflow-x-auto">
+                                {JSON.stringify(log.toolArgs, null, 2)}
+                              </pre>
+                            </div>
+                          )}
+                          {/* Show tool result for tool_result */}
+                          {log.type === 'tool_result' && log.toolResult && (
+                            <div className="mt-1 p-1.5 bg-green-500/10 rounded border border-green-500/20">
+                              <span className="text-[8px] text-green-400 uppercase tracking-wider">Result:</span>
+                              <pre className="mt-0.5 text-[9px] text-white/60 font-mono overflow-x-auto max-h-[100px]">
+                                {typeof log.toolResult === 'string' 
+                                  ? log.toolResult 
+                                  : JSON.stringify(log.toolResult, null, 2)}
+                              </pre>
+                            </div>
+                          )}
                           {log.details && (
                             <div className="mt-1">
                               <button

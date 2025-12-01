@@ -3,3 +3,4 @@ export { default as MCPServerDetail } from './MCPServerDetail';
 export { default as MCPConfigModal } from './MCPConfigModal';
 export { default as MCPFilters } from './MCPFilters';
 export { default as MCPCustomInstallModal } from './MCPCustomInstallModal';
+export { default as MCPConfigEditor } from './MCPConfigEditor';

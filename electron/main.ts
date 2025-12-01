@@ -156,6 +156,19 @@ export class AppState {
     this.windowHelper.disableClickThrough()
   }
 
+  // Ghost mode (content protection) methods
+  public setGhostMode(enable: boolean): void {
+    this.windowHelper.setGhostMode(enable)
+  }
+
+  public toggleGhostMode(): boolean {
+    return this.windowHelper.toggleGhostMode()
+  }
+
+  public isGhostModeEnabled(): boolean {
+    return this.windowHelper.isGhostModeEnabled()
+  }
+
   public clearQueues(): void {
     this.screenshotHelper.clearQueues()
 
