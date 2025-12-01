@@ -55,7 +55,7 @@ jobs:
       - name: Build unsigned macOS app
         run: |
           echo "Building unsigned Nexus-V app version $VERSION"
-          npm run build:unsigned
+          node scripts/build-simple.js
           
       - name: List build artifacts
         run: |
