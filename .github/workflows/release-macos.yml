@@ -55,12 +55,12 @@ jobs:
       - name: Build unsigned macOS app
         run: |
           echo "Building unsigned Nexus-V app version $VERSION"
-          node scripts/build-simple.js
+          node scripts/build-minimal.js
           
       - name: List build artifacts
         run: |
           echo "Build artifacts:"
-          find release -name "*.dmg" -o -name "*.zip" -o -name "*.app" | head -20
+          find release -type f | head -20
           
       - name: Create release notes
         id: release_notes
