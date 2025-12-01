@@ -59,5 +59,8 @@ module.exports = {
   },
   
   // Disable code signing
-  afterSign: null
+  afterSign: null,
+  
+  // Disable native module rebuild (causes issues with speaker module)
+  npmRebuild: false
 };
