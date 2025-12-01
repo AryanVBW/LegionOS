@@ -19,7 +19,7 @@ try {
   // Step 4: Build with electron-builder (minimal config)
   console.log("📦 Building electron app...")
   execSync(
-    "electron-builder --mac --publish never",
+    "npx electron-builder --mac --publish never",
     {
       stdio: "inherit",
       env: {
