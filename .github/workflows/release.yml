@@ -72,7 +72,8 @@ jobs:
         run: |
           # Remove electron-builder.env to prevent loading signing config
           rm -f electron-builder.env
-          npx electron-builder --mac --${{ matrix.arch }} --publish never --config.npmRebuild=false --config.asar=true
+          # Use custom config file
+          npx electron-builder --mac --${{ matrix.arch }} --publish never --config electron-builder.config.js
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
           CSC_LINK: ""
@@ -82,6 +83,7 @@ jobs:
           APPLE_ID_PASSWORD: ""
           APPLE_TEAM_ID: ""
           ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
+          DEBUG: electron-builder
           
       - name: List build artifacts
         run: |
