@@ -27,8 +27,8 @@ export class WindowHelper {
   // Add this property to track focus
   private wasFocused: boolean = false
   
-  // Ghost mode state (content protection)
-  private ghostModeEnabled: boolean = true
+  // Ghost mode state (content protection) - Default to Visible Mode (false)
+  private ghostModeEnabled: boolean = false
 
   constructor(appState: AppState) {
     this.appState = appState
@@ -40,39 +40,23 @@ export class WindowHelper {
     // Get current window position
     const [currentX, currentY] = this.mainWindow.getPosition()
 
-    // Get screen dimensions
-    const primaryDisplay = screen.getPrimaryDisplay()
-    const workArea = primaryDisplay.workAreaSize
+    // Add some padding to the requested dimensions
+    const newWidth = width + 40
+    const newHeight = Math.ceil(height + 20)
 
-    // Allow more flexible width - up to 90% of screen width
-    const maxAllowedWidth = Math.floor(workArea.width * 0.9)
-    const maxAllowedHeight = Math.floor(workArea.height * 0.95)
-
-    // Ensure dimensions don't exceed max allowed and add some padding
-    const newWidth = Math.min(width + 40, maxAllowedWidth)
-    const newHeight = Math.min(Math.ceil(height + 20), maxAllowedHeight)
-
-    // Center the window horizontally if it would go off screen
-    const maxX = workArea.width - newWidth
-    const newX = Math.min(Math.max(currentX, 0), maxX)
-
-    // Ensure window doesn't go off the bottom of the screen
-    const maxY = workArea.height - newHeight
-    const newY = Math.min(Math.max(currentY, 0), maxY)
-
-    // Update window bounds
+    // Update window bounds - allow free positioning and sizing
     this.mainWindow.setBounds({
-      x: newX,
-      y: newY,
+      x: currentX,
+      y: currentY,
       width: newWidth,
       height: newHeight
     })
 
     // Update internal state
-    this.windowPosition = { x: newX, y: newY }
+    this.windowPosition = { x: currentX, y: currentY }
     this.windowSize = { width: newWidth, height: newHeight }
-    this.currentX = newX
-    this.currentY = newY
+    this.currentX = currentX
+    this.currentY = currentY
   }
 
   public createWindow(): void {
@@ -89,10 +73,8 @@ export class WindowHelper {
     const windowSettings: Electron.BrowserWindowConstructorOptions = {
       width: Math.floor(workArea.width * 0.6), // Start with 60% of screen width
       height: Math.floor(workArea.height * 0.8), // Start with 80% of screen height
-      minWidth: 400,
-      minHeight: 300,
-      maxWidth: Math.floor(workArea.width * 0.9), // Allow up to 90% of screen width
-      maxHeight: Math.floor(workArea.height * 0.95), // Allow up to 95% of screen height
+      minWidth: 300,
+      minHeight: 200,
       x: this.currentX,
       y: 0,
       webPreferences: {
@@ -117,11 +99,13 @@ export class WindowHelper {
 
     this.mainWindow = new BrowserWindow(windowSettings)
     // this.mainWindow.webContents.openDevTools()
-    this.mainWindow.setContentProtection(true)
-    this.mainWindow.setHiddenInMissionControl(true)
     
-    // Enable click-through by default
-    this.setClickThrough(true)
+    // Default to Visible Mode: no content protection, no click-through
+    this.mainWindow.setContentProtection(false)
+    this.mainWindow.setHiddenInMissionControl(false)
+    
+    // Disable click-through by default (Visible Mode = solid window)
+    this.setClickThrough(false)
 
     if (process.platform === "darwin") {
       this.mainWindow.setVisibleOnAllWorkspaces(true, {
@@ -237,21 +221,15 @@ export class WindowHelper {
     }
   }
 
-  // New methods for window movement
+  // Window movement methods - allow free positioning anywhere on screen
   public moveWindowRight(): void {
     if (!this.mainWindow) return
-
-    const windowWidth = this.windowSize?.width || 0
-    const halfWidth = windowWidth / 2
 
     // Ensure currentX and currentY are numbers
     this.currentX = Number(this.currentX) || 0
     this.currentY = Number(this.currentY) || 0
 
-    this.currentX = Math.min(
-      this.screenWidth - halfWidth,
-      this.currentX + this.step
-    )
+    this.currentX = this.currentX + this.step
     this.mainWindow.setPosition(
       Math.round(this.currentX),
       Math.round(this.currentY)
@@ -261,14 +239,11 @@ export class WindowHelper {
   public moveWindowLeft(): void {
     if (!this.mainWindow) return
 
-    const windowWidth = this.windowSize?.width || 0
-    const halfWidth = windowWidth / 2
-
     // Ensure currentX and currentY are numbers
     this.currentX = Number(this.currentX) || 0
     this.currentY = Number(this.currentY) || 0
 
-    this.currentX = Math.max(-halfWidth, this.currentX - this.step)
+    this.currentX = this.currentX - this.step
     this.mainWindow.setPosition(
       Math.round(this.currentX),
       Math.round(this.currentY)
@@ -278,17 +253,11 @@ export class WindowHelper {
   public moveWindowDown(): void {
     if (!this.mainWindow) return
 
-    const windowHeight = this.windowSize?.height || 0
-    const halfHeight = windowHeight / 2
-
     // Ensure currentX and currentY are numbers
     this.currentX = Number(this.currentX) || 0
     this.currentY = Number(this.currentY) || 0
 
-    this.currentY = Math.min(
-      this.screenHeight - halfHeight,
-      this.currentY + this.step
-    )
+    this.currentY = this.currentY + this.step
     this.mainWindow.setPosition(
       Math.round(this.currentX),
       Math.round(this.currentY)
@@ -298,14 +267,11 @@ export class WindowHelper {
   public moveWindowUp(): void {
     if (!this.mainWindow) return
 
-    const windowHeight = this.windowSize?.height || 0
-    const halfHeight = windowHeight / 2
-
     // Ensure currentX and currentY are numbers
     this.currentX = Number(this.currentX) || 0
     this.currentY = Number(this.currentY) || 0
 
-    this.currentY = Math.max(-halfHeight, this.currentY - this.step)
+    this.currentY = this.currentY - this.step
     this.mainWindow.setPosition(
       Math.round(this.currentX),
       Math.round(this.currentY)

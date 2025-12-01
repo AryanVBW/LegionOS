@@ -53,7 +53,7 @@ const App: React.FC = () => {
     variant: "neutral"
   })
   const [showChat, setShowChat] = useState(false)
-  const [ghostMode, setGhostMode] = useState(true)
+  const [ghostMode, setGhostMode] = useState(false)
 
   // Initialize click-through behavior
   useClickThrough()

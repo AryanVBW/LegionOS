@@ -53,16 +53,16 @@ const AuthStatus: React.FC = () => {
   }
 
   if (status.loading) return <span className="text-[10px]">Checking auth...</span>
-  if (status.authenticated) return <span className="text-[10px] text-emerald-300">Signed in</span>
+  if (status.authenticated) return <span className="text-[10px] text-emerald-300 no-drag">Signed in</span>
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 no-drag">
       {pairData ? (
         <span className="text-[10px]">Code: <span className="font-mono tracking-widest">{pairData.code}</span></span>
       ) : (
         <>
           <button 
               onClick={startPair} 
-              className="text-[10px] font-medium bg-blue-500/90 hover:bg-blue-500 text-white rounded-md px-3 py-1 shadow-sm border border-blue-400/30 transition-all duration-200 hover:shadow-md"
+              className="text-[10px] font-medium bg-blue-500/90 hover:bg-blue-500 text-white rounded-md px-3 py-1 shadow-sm border border-blue-400/30 transition-all duration-200 hover:shadow-md no-drag"
             >
               Sign in
             </button>
@@ -78,7 +78,7 @@ const AuthStatus: React.FC = () => {
                 showToast('Failed', res.error || 'Invalid code', 'error')
               }
             }}
-            className="text-[10px] bg-white/10 hover:bg-white/20 rounded px-2 py-0.5"
+            className="text-[10px] bg-white/10 hover:bg-white/20 rounded px-2 py-0.5 no-drag"
           >
             I have a code
           </button>
@@ -340,9 +340,9 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
         />
       )}
 
-      {/* Main pill navbar */}
+      {/* Main pill navbar - drag region for window movement */}
       <div className="inline-flex">
-        <div className="text-[11px] text-white/90 backdrop-blur-xl bg-black/75 py-1.5 px-2.5 flex items-center gap-2 rounded-full border border-white/15 shadow-2xl pointer-events-auto">
+        <div className="text-[11px] text-white/90 backdrop-blur-xl bg-black/75 py-1.5 px-2.5 flex items-center gap-2 rounded-full border border-white/15 shadow-2xl pointer-events-auto drag-region cursor-move">
             {/* Auth status */}
           <AuthStatus />
           
@@ -353,7 +353,7 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
           {screenshots.length > 0 && (
             <button
               onClick={handleProcessScreenshots}
-              className="flex items-center gap-1 px-2 py-0.5 bg-blue-500/25 hover:bg-blue-500/40 border border-blue-400/30 transition-all rounded-md cursor-pointer group"
+              className="flex items-center gap-1 px-2 py-0.5 bg-blue-500/25 hover:bg-blue-500/40 border border-blue-400/30 transition-all rounded-md cursor-pointer group no-drag"
               title="Process Screenshots (Cmd+Enter)"
             >
               <span className="text-[10px] font-semibold text-blue-200 group-hover:text-blue-100">Solve</span>
@@ -371,15 +371,17 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
           {/* Divider */}
           <div className="h-3.5 w-px bg-white/20" />
 
-            <QueueCommands
-            onTooltipVisibilityChange={handleTooltipVisibilityChange}
-            onToggleChat={onToggleChat}
-            onNavigateToSettings={onNavigateToSettings}
-            onNavigateToAudio={onNavigateToAudio}
-            onNavigateToMCPStore={onNavigateToMCPStore}
-            showChat={showChat}
-            view={view}
-          />
+            <div className="no-drag">
+              <QueueCommands
+                onTooltipVisibilityChange={handleTooltipVisibilityChange}
+                onToggleChat={onToggleChat}
+                onNavigateToSettings={onNavigateToSettings}
+                onNavigateToAudio={onNavigateToAudio}
+                onNavigateToMCPStore={onNavigateToMCPStore}
+                showChat={showChat}
+                view={view}
+              />
+            </div>
         </div>
       </div>
 

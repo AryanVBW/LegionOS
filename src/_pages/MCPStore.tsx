@@ -238,10 +238,10 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
 
   return (
     <div ref={contentRef} className="bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-[680px] h-[85vh] min-h-[600px] overflow-hidden flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-purple-500/10">
+      {/* Header - Drag region for window movement */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-purple-500/10 drag-region cursor-move">
         <div className="flex items-center gap-3">
-          <button onClick={onNavigateBack} className="p-1.5 hover:bg-white/10 rounded-md transition-colors">
+          <button onClick={onNavigateBack} className="p-1.5 hover:bg-white/10 rounded-md transition-colors no-drag">
             <ArrowLeft className="w-4 h-4 text-white/70" />
           </button>
           <div>
@@ -252,7 +252,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
             <p className="text-xs text-white/50"> Marketplace</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 no-drag">
           <button 
             onClick={() => setShowCustomInstall(true)} 
             className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 rounded-md transition-colors"

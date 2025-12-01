@@ -330,8 +330,8 @@ export function Audio({ onNavigateToSettings }: AudioProps = {}) {
   return (
     <div className="flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-80 max-h-[450px] overflow-hidden">
 
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
+      {/* Header - Drag region for window movement */}
+      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move">
         <div className="flex items-center gap-2">
           <Headphones className="w-4 h-4 text-purple-400" />
           <div>
@@ -342,7 +342,7 @@ export function Audio({ onNavigateToSettings }: AudioProps = {}) {
         <Button
           variant="ghost"
           size="sm"
-          className="text-white/60 hover:text-white hover:bg-white/10"
+          className="text-white/60 hover:text-white hover:bg-white/10 no-drag"
           onClick={() => onNavigateToSettings?.()}
         >
           <Settings className="w-3.5 h-3.5" />
