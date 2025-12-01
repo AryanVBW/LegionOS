@@ -125,9 +125,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      # Additional permissions needed for cross-repository releases
-      issues: write
-      pull-requests: write
       
     steps:
       - name: Checkout code
@@ -277,8 +274,7 @@ jobs:
           draft: false
           prerelease: false
           make_latest: true
-          repository: The-Nexus-V/nexus
-          token: ${{ secrets.RELEASE_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           
       - name: Release summary
         run: |
@@ -291,4 +287,4 @@ jobs:
           ls -la release-files/ >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 🔗 Release URL" >> $GITHUB_STEP_SUMMARY
-          echo "https://github.com/The-Nexus-V/nexus/releases/tag/v${{ steps.get_version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "https://github.com/${{ github.repository }}/releases/tag/v${{ steps.get_version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
