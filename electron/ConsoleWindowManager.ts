@@ -35,6 +35,9 @@ export class ConsoleWindowManager {
   }
 
   private mainWindow: BrowserWindow | null = null
+  
+  // Track ghost mode state to apply to console windows
+  private ghostModeEnabled: boolean = false
 
   constructor() {
     this.setupIpcHandlers()
@@ -128,9 +131,46 @@ export class ConsoleWindowManager {
       window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
       window.setAlwaysOnTop(true, "floating")
     }
+    
+    // Apply current ghost mode settings to the new console window
+    this.applyGhostModeToWindow(window)
 
     state.window = window
     return window
+  }
+  
+  // Apply ghost mode settings to a specific window
+  private applyGhostModeToWindow(window: BrowserWindow): void {
+    if (!window || window.isDestroyed()) return
+    
+    window.setContentProtection(this.ghostModeEnabled)
+    
+    // In Ghost Mode, enable click-through (will be temporarily disabled on interactive elements)
+    // In Visible Mode, disable click-through (solid window)
+    if (this.ghostModeEnabled) {
+      window.setIgnoreMouseEvents(true, { forward: true })
+    } else {
+      window.setIgnoreMouseEvents(false)
+    }
+  }
+  
+  // Sync ghost mode across all console windows
+  public setGhostMode(enable: boolean): void {
+    this.ghostModeEnabled = enable
+    
+    // Apply to MCP console window if it exists
+    if (this.mcpConsole.window && !this.mcpConsole.window.isDestroyed()) {
+      this.applyGhostModeToWindow(this.mcpConsole.window)
+    }
+    
+    // Apply to Terminal console window if it exists
+    if (this.terminalConsole.window && !this.terminalConsole.window.isDestroyed()) {
+      this.applyGhostModeToWindow(this.terminalConsole.window)
+    }
+  }
+  
+  public isGhostModeEnabled(): boolean {
+    return this.ghostModeEnabled
   }
 
   public openConsole(type: ConsoleType): void {
