@@ -5,6 +5,7 @@ import {
   Loader2, ChevronDown, ChevronUp, Trash2, Package,
   ExternalLink, AlertTriangle, Info, Copy, Check, Play, Square, Clock, Command, Monitor
 } from 'lucide-react'
+import { useClickThrough } from '../hooks/useClickThrough'
 
 // MCP Log Entry type
 interface MCPLogEntry {
@@ -40,7 +41,30 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [activeMCPs, setActiveMCPs] = useState<string[]>([])
   const [isExecuting, setIsExecuting] = useState(false)
+  const [ghostMode, setGhostMode] = useState(false)
   const logsEndRef = useRef<HTMLDivElement>(null)
+
+  // Initialize click-through behavior for ghost mode
+  useClickThrough()
+  
+  // Fetch and track ghost mode state
+  useEffect(() => {
+    const fetchGhostMode = async () => {
+      try {
+        const result = await window.electronAPI.getGhostMode()
+        if (result.success) {
+          setGhostMode(result.enabled)
+        }
+      } catch (error) {
+        console.warn('Failed to get ghost mode state:', error)
+      }
+    }
+    fetchGhostMode()
+    
+    // Poll for ghost mode changes
+    const interval = setInterval(fetchGhostMode, 300)
+    return () => clearInterval(interval)
+  }, [])
 
   // Auto-scroll to bottom when new logs arrive
   useEffect(() => {
@@ -204,7 +228,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   const accentColor = isMCP ? 'purple' : 'emerald'
 
   return (
-    <div className="h-screen w-screen bg-black/95 backdrop-blur-xl flex flex-col overflow-hidden">
+    <div className={`h-screen w-screen bg-black/95 backdrop-blur-xl flex flex-col overflow-hidden ${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'}`}>
       {/* Header - Drag region */}
       <div className={`flex items-center justify-between px-3 py-2 border-b border-white/10 bg-gradient-to-r ${isMCP ? 'from-purple-500/20 to-blue-500/20' : 'from-emerald-500/10 to-cyan-500/10'} drag-region cursor-move`}>
         <div className="flex items-center gap-2">

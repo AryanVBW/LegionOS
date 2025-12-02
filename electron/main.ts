@@ -165,10 +165,15 @@ export class AppState {
   // Ghost mode (content protection) methods
   public setGhostMode(enable: boolean): void {
     this.windowHelper.setGhostMode(enable)
+    // Sync ghost mode to all console windows
+    consoleWindowManager.setGhostMode(enable)
   }
 
   public toggleGhostMode(): boolean {
-    return this.windowHelper.toggleGhostMode()
+    const enabled = this.windowHelper.toggleGhostMode()
+    // Sync ghost mode to all console windows
+    consoleWindowManager.setGhostMode(enabled)
+    return enabled
   }
 
   public isGhostModeEnabled(): boolean {
