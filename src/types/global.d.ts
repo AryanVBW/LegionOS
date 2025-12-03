@@ -224,6 +224,42 @@ interface Window {
     onTerminalLog: (callback: (log: any) => void) => () => void
     onMCPClearLogs: (callback: () => void) => () => void
     onTerminalClearLogs: (callback: () => void) => () => void
+    
+    // Auto Update methods - Mandatory update system
+    updateCheck: () => Promise<{
+      available: boolean;
+      mandatory: boolean;
+      currentVersion: string;
+      latestVersion: string;
+      releaseNotes: string;
+      releaseDate: string;
+      downloadUrl: string;
+      downloadSize?: number;
+      additionalFiles?: Array<{
+        name: string;
+        url: string;
+        size: number;
+        required: boolean;
+        description?: string;
+      }>;
+      error?: string;
+    }>
+    updateGetStatus: () => Promise<any>
+    updateDownload: () => Promise<{ success: boolean; error?: string }>
+    updateInstall: () => void
+    updateOpenReleases: () => Promise<{ success: boolean }>
+    updateDismiss: () => Promise<{ success: boolean }>
+    updateGetVersion: () => Promise<string>
+    updateDownloadAdditional: (fileUrl: string, fileName: string) => Promise<{ success: boolean; path?: string; error?: string }>
+    
+    // Auto Update event listeners
+    onUpdateAvailable: (callback: (status: any) => void) => () => void
+    onUpdateNotAvailable: (callback: () => void) => () => void
+    onUpdateDownloadProgress: (callback: (progress: { percent: number; bytesPerSecond: number; transferred: number; total: number }) => void) => () => void
+    onUpdateDownloaded: (callback: (info: any) => void) => () => void
+    onUpdateError: (callback: (data: { error: string }) => void) => () => void
+    onUpdateChecking: (callback: () => void) => () => void
+    onAdditionalFileProgress: (callback: (data: { fileName: string; percent: number; transferred: number; total: number }) => void) => () => void
   }
   authAPI: {
     requestPair: (deviceLabel?: string) => Promise<{ success: boolean; id?: string; code?: string; expires_at?: string; error?: string }>

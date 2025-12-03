@@ -16,6 +16,7 @@ import ConsolePage from "./_pages/ConsolePage"
 import { QueryClient, QueryClientProvider } from "react-query"
 import ChatWindow from "./components/Chat/ChatWindow"
 import { useClickThrough } from "./hooks/useClickThrough"
+import UpdateModal from "./components/Update/UpdateModal"
 
 // Check if this is a console window based on URL hash
 const getConsoleType = (): 'mcp' | 'terminal' | null => {
@@ -74,9 +75,45 @@ const App: React.FC = () => {
     variant: "neutral"
   })
   const [ghostMode, setGhostMode] = useState(false)
+  const [showUpdateModal, setShowUpdateModal] = useState(true) // Show on every launch
+  const [updateAvailable, setUpdateAvailable] = useState(false)
 
   // Initialize click-through behavior
   useClickThrough()
+  
+  // Check for updates on app launch
+  useEffect(() => {
+    const checkForUpdates = async () => {
+      try {
+        const status = await window.electronAPI?.updateCheck?.()
+        if (status?.available) {
+          setUpdateAvailable(true)
+          setShowUpdateModal(true)
+        } else {
+          setShowUpdateModal(false)
+        }
+      } catch (error) {
+        console.warn('Failed to check for updates:', error)
+        setShowUpdateModal(false)
+      }
+    }
+    
+    // Check for updates after a short delay
+    const timer = setTimeout(checkForUpdates, 2000)
+    
+    // Listen for update available events
+    const cleanupUpdateAvailable = window.electronAPI?.onUpdateAvailable?.((status: any) => {
+      if (status?.available) {
+        setUpdateAvailable(true)
+        setShowUpdateModal(true)
+      }
+    })
+    
+    return () => {
+      clearTimeout(timer)
+      cleanupUpdateAvailable?.()
+    }
+  }, [])
   
   // Fetch and track ghost mode state
   useEffect(() => {
@@ -280,6 +317,14 @@ const App: React.FC = () => {
             <ToastDescription>{toastMessage.description}</ToastDescription>
           </Toast>
           <ToastViewport className="pointer-events-auto" />
+          
+          {/* Update Modal - Shows on every launch if update is available */}
+          {showUpdateModal && (
+            <UpdateModal 
+              onClose={() => setShowUpdateModal(false)}
+              forceShow={updateAvailable}
+            />
+          )}
         </ToastProvider>
       </QueryClientProvider>
     </div>

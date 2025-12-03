@@ -1,50 +1,28 @@
-import { autoUpdater } from "electron-updater"
-import { BrowserWindow, ipcMain } from "electron"
+/**
+ * Auto Updater Module
+ * 
+ * This module has been replaced by the more robust AutoUpdateManager.
+ * This file is kept for backward compatibility and delegates to the new manager.
+ * 
+ * @see AutoUpdateManager.ts for the full implementation
+ */
 
+import { BrowserWindow } from "electron"
+import { initAutoUpdateManager } from "./AutoUpdateManager"
+
+/**
+ * Initialize the auto updater system
+ * This is called from main.ts after the window is created
+ */
 export function initAutoUpdater() {
-  // Configure auto updater
-  autoUpdater.autoDownload = false
-  autoUpdater.autoInstallOnAppQuit = true
-
-  // Check for updates immediately
-  autoUpdater.checkForUpdates()
-
-  // Set up update checking interval (every 1 hour)
-  setInterval(() => {
-    autoUpdater.checkForUpdates()
-  }, 60 * 60 * 1000)
-
-  // Event handlers
-  autoUpdater.on("update-available", (info) => {
-    // Notify renderer process about available update
-    BrowserWindow.getAllWindows().forEach((window) => {
-      window.webContents.send("update-available", info)
-    })
-  })
-
-  autoUpdater.on("update-downloaded", (info) => {
-    // Notify renderer process that update is ready to install
-    BrowserWindow.getAllWindows().forEach((window) => {
-      window.webContents.send("update-downloaded", info)
-    })
-  })
-
-  autoUpdater.on("error", (err) => {
-    console.error("Auto updater error:", err)
-  })
-
-  // Handle IPC messages from renderer
-  ipcMain.handle("start-update", async () => {
-    try {
-      await autoUpdater.downloadUpdate()
-      return { success: true }
-    } catch (error) {
-      console.error("Failed to start update:", error)
-      return { success: false, error: error.message }
-    }
-  })
-
-  ipcMain.handle("install-update", () => {
-    autoUpdater.quitAndInstall()
-  })
+  // Get the main window
+  const mainWindow = BrowserWindow.getAllWindows()[0]
+  
+  if (mainWindow) {
+    // Initialize the new AutoUpdateManager
+    initAutoUpdateManager(mainWindow)
+    console.log('[AutoUpdater] Initialized via AutoUpdateManager')
+  } else {
+    console.warn('[AutoUpdater] No main window found, update manager not initialized')
+  }
 }
