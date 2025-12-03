@@ -19,6 +19,16 @@ export function initializeIpcHandlers(appState: AppState): void {
     }
   )
 
+  // Get current window bounds
+  ipcMain.handle("get-window-bounds", async () => {
+    const mainWindow = appState.getMainWindow()
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      const bounds = mainWindow.getBounds()
+      return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }
+    }
+    return null
+  })
+
   ipcMain.handle("delete-screenshot", async (event, id: string) => {
     return appState.deleteScreenshot(id)
   })
