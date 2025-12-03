@@ -388,6 +388,5 @@ With Nexus-V (VoxKernel) at your side, complexity ends here. You have the tools 
 **Distribution**: Free for personal and educational use  
 **Commercial Use**: Contact for licensing options  
 
-**Disclaimer**: Use responsibly and in accordance with interview platform policies. Nexus-V is designed as an educational and preparation tool.
 
 **Built and Produced by**: The-Nexus-V and AryanVBW
