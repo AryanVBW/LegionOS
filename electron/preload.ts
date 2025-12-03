@@ -201,6 +201,58 @@ interface ElectronAPI {
   onTerminalLog: (callback: (log: any) => void) => () => void
   onMCPClearLogs: (callback: () => void) => () => void
   onTerminalClearLogs: (callback: () => void) => () => void
+  
+  // Execution Agent methods - Intelligent Task Execution
+  agentGetInstalledApps: () => Promise<any[]>
+  agentGetAppsByType: (type: string) => Promise<any[]>
+  agentOpenApp: (appPath: string) => Promise<{ success: boolean; error?: string }>
+  agentOpenAppByName: (appName: string) => Promise<{ success: boolean; message: string }>
+  agentGetMCPStatus: () => Promise<any[]>
+  agentCheckMCPAvailable: (mcpId: string) => Promise<{ available: boolean; enabled: boolean; message: string }>
+  agentBuildContext: () => Promise<any>
+  agentDetectTaskIntent: (message: string) => Promise<any>
+  agentGenerateExecutionPlan: (message: string) => Promise<any>
+  agentExecuteAction: (option: any) => Promise<{ success: boolean; message: string; data?: any }>
+  
+  // System Environment methods - CLI Tool Detection & Management
+  systemEnvGetEnvironment: (forceRefresh?: boolean) => Promise<any>
+  systemEnvQuickCheck: () => Promise<{ brew: boolean; wget: boolean; git: boolean; node: boolean }>
+  systemEnvIsToolAvailable: (toolName: string) => Promise<boolean>
+  systemEnvGetToolVersion: (toolName: string, versionFlag?: string) => Promise<string | null>
+  systemEnvGetToolPath: (toolName: string) => Promise<string | null>
+  systemEnvGetToolsByCategory: (category: string) => Promise<any[]>
+  systemEnvGetAvailableTools: () => Promise<any[]>
+  systemEnvGetMissingEssential: () => Promise<any[]>
+  systemEnvGetInstallCommand: (toolName: string) => Promise<string | null>
+  systemEnvGetSummary: () => Promise<string>
+  systemEnvRefresh: () => Promise<any>
+  systemEnvExportJSON: () => Promise<string>
+  systemEnvGetStats: () => Promise<any>
+  systemEnvGetUnavailableWithHints: () => Promise<any[]>
+  systemEnvGetDetailedReport: () => Promise<any>
+  systemEnvHasAllEssential: () => Promise<boolean>
+  systemEnvGetScanStatus: () => Promise<'idle' | 'scanning' | 'completed' | 'error'>
+  systemEnvIsReady: () => Promise<boolean>
+  systemEnvWaitForReady: (timeoutMs?: number) => Promise<any>
+  
+  // Enhanced Terminal methods
+  terminalGetDetailedReport: () => Promise<{
+    environment: any;
+    summary: string;
+    missingTools: any[];
+    availablePackageManagers: string[];
+  }>
+  terminalExecuteWithToolCheck: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
+    success: boolean;
+    output: string;
+    error?: string;
+    exitCode: number | null;
+    signal: string | null;
+    executionTime: number;
+    toolAvailable: boolean;
+    installHint?: string;
+  }>
+  terminalRefreshSystemEnv: () => Promise<any>
 }
 
 export const PROCESSING_EVENTS = {
@@ -600,7 +652,77 @@ contextBridge.exposeInMainWorld("electronAPI", {
     return () => {
       ipcRenderer.removeListener("terminal-clear-logs", subscription)
     }
-  }
+  },
+  
+  // Execution Agent methods - Intelligent Task Execution
+  agentGetInstalledApps: () => 
+    ipcRenderer.invoke("agent-get-installed-apps"),
+  agentGetAppsByType: (type: string) => 
+    ipcRenderer.invoke("agent-get-apps-by-type", type),
+  agentOpenApp: (appPath: string) => 
+    ipcRenderer.invoke("agent-open-app", appPath),
+  agentOpenAppByName: (appName: string) => 
+    ipcRenderer.invoke("agent-open-app-by-name", appName),
+  agentGetMCPStatus: () => 
+    ipcRenderer.invoke("agent-get-mcp-status"),
+  agentCheckMCPAvailable: (mcpId: string) => 
+    ipcRenderer.invoke("agent-check-mcp-available", mcpId),
+  agentBuildContext: () => 
+    ipcRenderer.invoke("agent-build-context"),
+  agentDetectTaskIntent: (message: string) => 
+    ipcRenderer.invoke("agent-detect-task-intent", message),
+  agentGenerateExecutionPlan: (message: string) => 
+    ipcRenderer.invoke("agent-generate-execution-plan", message),
+  agentExecuteAction: (option: any) => 
+    ipcRenderer.invoke("agent-execute-action", option),
+  
+  // System Environment methods - CLI Tool Detection & Management
+  systemEnvGetEnvironment: (forceRefresh?: boolean) =>
+    ipcRenderer.invoke("system-env-get-environment", forceRefresh),
+  systemEnvQuickCheck: () =>
+    ipcRenderer.invoke("system-env-quick-check"),
+  systemEnvIsToolAvailable: (toolName: string) =>
+    ipcRenderer.invoke("system-env-is-tool-available", toolName),
+  systemEnvGetToolVersion: (toolName: string, versionFlag?: string) =>
+    ipcRenderer.invoke("system-env-get-tool-version", toolName, versionFlag),
+  systemEnvGetToolPath: (toolName: string) =>
+    ipcRenderer.invoke("system-env-get-tool-path", toolName),
+  systemEnvGetToolsByCategory: (category: string) =>
+    ipcRenderer.invoke("system-env-get-tools-by-category", category),
+  systemEnvGetAvailableTools: () =>
+    ipcRenderer.invoke("system-env-get-available-tools"),
+  systemEnvGetMissingEssential: () =>
+    ipcRenderer.invoke("system-env-get-missing-essential"),
+  systemEnvGetInstallCommand: (toolName: string) =>
+    ipcRenderer.invoke("system-env-get-install-command", toolName),
+  systemEnvGetSummary: () =>
+    ipcRenderer.invoke("system-env-get-summary"),
+  systemEnvRefresh: () =>
+    ipcRenderer.invoke("system-env-refresh"),
+  systemEnvExportJSON: () =>
+    ipcRenderer.invoke("system-env-export-json"),
+  systemEnvGetStats: () =>
+    ipcRenderer.invoke("system-env-get-stats"),
+  systemEnvGetUnavailableWithHints: () =>
+    ipcRenderer.invoke("system-env-get-unavailable-with-hints"),
+  systemEnvGetDetailedReport: () =>
+    ipcRenderer.invoke("system-env-get-detailed-report"),
+  systemEnvHasAllEssential: () =>
+    ipcRenderer.invoke("system-env-has-all-essential"),
+  systemEnvGetScanStatus: () =>
+    ipcRenderer.invoke("system-env-get-scan-status"),
+  systemEnvIsReady: () =>
+    ipcRenderer.invoke("system-env-is-ready"),
+  systemEnvWaitForReady: (timeoutMs?: number) =>
+    ipcRenderer.invoke("system-env-wait-for-ready", timeoutMs),
+  
+  // Enhanced Terminal methods
+  terminalGetDetailedReport: () =>
+    ipcRenderer.invoke("terminal-get-detailed-report"),
+  terminalExecuteWithToolCheck: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) =>
+    ipcRenderer.invoke("terminal-execute-with-tool-check", command, options),
+  terminalRefreshSystemEnv: () =>
+    ipcRenderer.invoke("terminal-refresh-system-env")
 } as ElectronAPI)
 
 // Auth API exposure

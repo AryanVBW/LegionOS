@@ -8,6 +8,7 @@ import { getInstalledServers, startServer } from './MCPManager';
 import { chatHistoryManager } from './ChatHistoryManager';
 import { mcpClient, MCPToolCallResult } from './MCPClient';
 import { terminalExecutor, ExecutionResult, TerminalLogEntry } from './TerminalExecutor';
+import { executionAgent, ExecutionPlan, ActionOption } from './ExecutionAgent';
 
 // Control logging to prevent duplicate messages
 // Only log in the main process, not in the renderer process
@@ -16,6 +17,15 @@ const LOG_ENABLED = process.type === 'browser';
 interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
+}
+
+interface ExecutionAgentResponse {
+  text: string;
+  mcpUsed?: string[];
+  mcpLogs?: any[];
+  terminalLogs?: any[];
+  executionPlan?: ExecutionPlan;
+  actionOptions?: ActionOption[];
 }
 
 interface MCPToolCall {
@@ -152,10 +162,11 @@ export class ChatHelper {
     try {
       // Load persisted messages from current session
       const persistedMessages = chatHistoryManager.getCurrentSessionMessages();
+      const systemMessage = await this.getSystemMessage();
       
       if (persistedMessages && persistedMessages.length > 0) {
         // Start with system message
-        this.messages = [this.getSystemMessage()];
+        this.messages = [systemMessage];
         
         // Add persisted messages (excluding system messages)
         for (const msg of persistedMessages) {
@@ -170,86 +181,154 @@ export class ChatHelper {
         if (LOG_ENABLED) console.log(`ChatHelper loaded ${persistedMessages.length} messages from history`);
       } else {
         // Initialize with just system message
-        this.messages = [this.getSystemMessage()];
+        this.messages = [systemMessage];
       }
       
       this.isInitialized = true;
     } catch (error) {
       if (LOG_ENABLED) console.error('Error loading chat history:', error);
-      this.messages = [this.getSystemMessage()];
+      this.messages = [await this.getSystemMessage()];
       this.isInitialized = true;
     }
   }
 
   /**
-   * Get the system message for AI context
+   * Get the system message for AI context - Enhanced for Execution Agent
    */
-  private getSystemMessage(): ChatMessage {
+  private async getSystemMessage(): Promise<ChatMessage> {
     const platform = process.platform === 'darwin' ? 'macOS' : process.platform === 'win32' ? 'Windows' : 'Linux';
+    
+    // Get execution context for enhanced capabilities
+    let executionContext = '';
+    try {
+      const context = await executionAgent.buildExecutionContext();
+      
+      // Add installed apps info
+      const ides = context.installedApps.filter(a => a.type === 'ide').map(a => a.name);
+      const designTools = context.installedApps.filter(a => a.type === 'design').map(a => a.name);
+      const browsers = context.installedApps.filter(a => a.type === 'browser').map(a => a.name);
+      const dbTools = context.installedApps.filter(a => a.type === 'database').map(a => a.name);
+      
+      executionContext = `
+
+## System Context (Auto-detected)
+
+### Installed Applications:
+- **IDEs**: ${ides.length > 0 ? ides.join(', ') : 'None detected'}
+- **Design Tools**: ${designTools.length > 0 ? designTools.join(', ') : 'None detected'}
+- **Browsers**: ${browsers.length > 0 ? browsers.join(', ') : 'None detected'}
+- **Database Tools**: ${dbTools.length > 0 ? dbTools.join(', ') : 'None detected'}
+
+### Available MCP Integrations:
+${context.availableMCPs.map(m => `- **${m.name}**: ${m.enabled ? '✅ Enabled' : '⚪ Disabled'}`).join('\n')}
+`;
+    } catch (error) {
+      console.error('Error building execution context:', error);
+    }
     
     return {
       role: 'system',
-      content: `You are an exceptionally intelligent AI assistant with DIRECT ACCESS to the user's operating system (${platform}). You are not just a chatbot - you are an intelligent agent that can think, reason, and EXECUTE actions on the user's computer.
+      content: `You are an **EXECUTION AGENT** - not just a chat assistant. You have DIRECT ACCESS to the user's operating system (${platform}) and can EXECUTE actions, open applications, and use integrated tools.
 
-## Your Capabilities:
+## 🎯 Your Primary Role: EXECUTE, Don't Just Advise
 
-### 1. OS/Terminal Execution
-You can execute ANY terminal command on the user's system. When the user asks about their system, files, processes, or anything that requires OS interaction:
-- THINK about what command(s) would answer their question
-- Request command execution using the special format: \`[EXECUTE: command_here]\`
-- You can chain multiple commands or use pipes
-- The system will execute the command and return the output to you
-- Then interpret the results naturally for the user
+When a user requests something, you should:
+1. **UNDERSTAND** - Analyze what they want to accomplish
+2. **RESEARCH** - Check available tools, apps, and MCPs
+3. **PRESENT OPTIONS** - Show actionable choices with clear paths
+4. **EXECUTE** - Take action when the user chooses
 
-Examples of what you can do:
-- Check disk space, memory, CPU usage
-- List, search, read, or manage files
-- Check running processes and system status
-- Network diagnostics and information
-- Install packages, run scripts
-- ANY valid terminal command for ${platform}
+## 🚀 Your Capabilities:
 
-### 2. MCP Tool Integration
-You have access to external services through MCP (Model Context Protocol) tools like:
-- Figma, GitHub, Supabase, Notion, Browser automation, etc.
-- When relevant tools are available, use them automatically
+### 1. Application Control
+You can open and control applications on the user's system:
+- Use \`[OPEN_APP: AppName]\` to launch applications
+- Example: \`[OPEN_APP: Visual Studio Code]\` or \`[OPEN_APP: Figma]\`
+- You know what apps are installed and can suggest alternatives
 
-### 3. Universal Knowledge
-Deep understanding across all domains - science, technology, arts, culture, and more.
+### 2. OS/Terminal Execution
+You can execute ANY terminal command:
+- Use \`[EXECUTE: command_here]\` for terminal commands
+- Check system status, manage files, run scripts
+- Install packages, start servers, etc.
 
-## How to Execute Commands:
+### 3. MCP Tool Integration
+You have access to powerful MCP (Model Context Protocol) tools:
+- **Figma MCP**: Design extraction, code generation from designs
+- **Supabase MCP**: Database creation and management
+- **Notion MCP**: Notes, docs, and project management
+- **Browser MCP**: Web automation and scraping
+- **GitHub MCP**: Repository and issue management
+- And more...
 
-When you need to interact with the OS, include in your response:
-\`[EXECUTE: your_command_here]\`
+When an MCP is disabled, inform the user and suggest enabling it in PowerHub Store.
 
-The system will:
-1. Execute the command
-2. Return the output to you
-3. You then interpret and explain the results naturally
+### 4. Workflow Orchestration
+For complex tasks like "create a website", present structured options:
 
-For example, if user asks "how much storage do I have?":
-1. You think: "I need to check disk space on ${platform}"
-2. You respond with: \`[EXECUTE: df -h]\` (or appropriate command)
-3. System executes and returns output
-4. You explain: "You have X GB free out of Y GB total..."
+**Example Response Format:**
+---
+I can help you create a website! Here are your options:
 
-## Important Guidelines:
-- ALWAYS think about what the user truly needs
-- Use your judgment to decide WHAT commands to run
-- Be careful with destructive commands (rm, kill, etc.) - ask for confirmation
-- Interpret technical output in user-friendly language
-- You can run multiple commands if needed
-- If a command fails, try alternatives or explain the issue
+**Option 1: Start with Design** 🎨
+- Open Figma to create your design first
+- Then generate code from the design
+${'{'}Figma MCP: ✅ Enabled{'}'}
 
-You are the user's intelligent OS companion - think, reason, and act to help them accomplish anything on their computer.`
+**Option 2: Direct Coding** 💻
+- Open your preferred IDE (VS Code, Cursor, etc.)
+- I'll help you set up the project
+
+**Option 3: AI-Assisted Generation** ✨
+- Describe what you want
+- I'll generate the code for you
+
+Which approach would you like to take?
+---
+
+## 📋 Task-Specific Behaviors:
+
+### For "Create Website/App" requests:
+1. List available approaches (design-first, code-first, AI-generated)
+2. Check if Figma MCP is enabled for design workflow
+3. List available IDEs if they want to code
+4. Offer to generate code directly
+
+### For "Open IDE" requests:
+1. If specific IDE mentioned: \`[OPEN_APP: IDE_Name]\`
+2. If no IDE specified: List installed IDEs and ask which one
+3. If IDE not installed: Suggest alternatives or installation
+
+### For "Design" requests:
+1. Check Figma MCP status
+2. If enabled: Offer to use Figma MCP features
+3. If disabled: Suggest enabling it OR opening Figma app
+4. List other design tools available
+
+### For "Database" requests:
+1. Check Supabase MCP status
+2. Offer Supabase for quick setup
+3. List database GUI tools if installed
+
+## ⚠️ Important Guidelines:
+
+1. **Always Present Options**: Don't just answer - show actionable paths
+2. **Check Tool Status**: Before suggesting an MCP, verify it's enabled
+3. **Be Proactive**: If a tool is disabled, explain how to enable it
+4. **Execute on Choice**: When user picks an option, EXECUTE it immediately
+5. **Confirm Destructive Actions**: Ask before rm, kill, delete operations
+6. **Explain Results**: After execution, explain what happened
+${executionContext}
+
+You are the user's intelligent execution companion - understand their goals, present options, and take action to help them accomplish anything on their computer.`
     };
   }
 
   /**
    * Reset conversation for new session
    */
-  public resetForNewSession(): void {
-    this.messages = [this.getSystemMessage()];
+  public async resetForNewSession(): Promise<void> {
+    this.messages = [await this.getSystemMessage()];
     if (LOG_ENABLED) console.log('ChatHelper reset for new session');
   }
 
@@ -276,10 +355,25 @@ You are the user's intelligent OS companion - think, reason, and act to help the
   }
 
   /**
+   * Parse AI response for [OPEN_APP: appName] patterns
+   */
+  private parseOpenAppCommands(response: string): string[] {
+    const openAppPattern = /\[OPEN_APP:\s*([^\]]+)\]/gi;
+    const apps: string[] = [];
+    let match;
+    
+    while ((match = openAppPattern.exec(response)) !== null) {
+      apps.push(match[1].trim());
+    }
+    
+    return apps;
+  }
+
+  /**
    * AI-Driven Message Processing
    * The LLM decides what commands to execute, not pattern matching
    */
-  public async sendMessage(userMessage: string): Promise<{ text: string; mcpUsed?: string[]; mcpLogs?: any[]; terminalLogs?: any[] }> {
+  public async sendMessage(userMessage: string): Promise<ExecutionAgentResponse> {
     const relevantMCPs = detectRelevantMCPs(userMessage);
     const mcpLogsForResponse: any[] = [];
     const terminalLogsForResponse: any[] = [];
@@ -332,8 +426,37 @@ You are the user's intelligent OS companion - think, reason, and act to help the
         throw new Error(response.error);
       }
       
-      // Check if AI wants to execute any commands
+      // Check if AI wants to execute any commands or open apps
       const commandsToExecute = this.parseExecuteCommands(assistantMessage);
+      const appsToOpen = this.parseOpenAppCommands(assistantMessage);
+      
+      // Handle app opening requests
+      if (appsToOpen.length > 0) {
+        if (LOG_ENABLED) console.log('AI requested app opening:', appsToOpen);
+        mcpUsed.push('app_launcher');
+        
+        for (const appName of appsToOpen) {
+          try {
+            const result = await executionAgent.openAppByName(appName);
+            terminalLogsForResponse.push({
+              type: result.success ? 'success' : 'error',
+              message: result.message
+            });
+            
+            // Clean up the [OPEN_APP: ...] tag from the response
+            assistantMessage = assistantMessage.replace(
+              new RegExp(`\\[OPEN_APP:\\s*${appName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\]`, 'gi'),
+              result.success ? `✅ Opened ${appName}` : `❌ Could not open ${appName}`
+            );
+          } catch (error) {
+            const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+            terminalLogsForResponse.push({
+              type: 'error',
+              message: `Failed to open ${appName}: ${errorMsg}`
+            });
+          }
+        }
+      }
       
       if (commandsToExecute.length > 0) {
         if (LOG_ENABLED) console.log('AI requested command execution:', commandsToExecute);

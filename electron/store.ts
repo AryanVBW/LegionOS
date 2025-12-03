@@ -47,6 +47,114 @@ export interface StoredMCPLogEntry {
   sessionId: string;
 }
 
+// System Environment types for CLI tool detection and caching
+export type CLIToolCategory = 
+  | 'package_manager'
+  | 'shell'
+  | 'version_control'
+  | 'language_runtime'
+  | 'build_tool'
+  | 'container'
+  | 'database'
+  | 'network'
+  | 'system'
+  | 'editor'
+  | 'cloud'
+  | 'utility';
+
+export interface StoredCLITool {
+  name: string;
+  command: string;
+  version: string | null;
+  path: string | null;
+  available: boolean;
+  category: CLIToolCategory;
+  description: string;
+  installCommand?: string;
+  lastChecked: number;
+}
+
+export interface StoredShellInfo {
+  name: string;
+  path: string;
+  version: string | null;
+  isDefault: boolean;
+  isAvailable: boolean;
+  configFiles: string[];
+}
+
+export interface StoredPackageManagerInfo {
+  name: string;
+  available: boolean;
+  version: string | null;
+  path: string | null;
+  packages?: number;
+  lastUpdated?: number;
+}
+
+export interface StoredSystemEnvironment {
+  // System Info
+  platform: string;
+  arch: string;
+  hostname: string;
+  username: string;
+  homeDir: string;
+  tempDir: string;
+  shell: string;
+  termProgram: string | null;
+  
+  // Hardware
+  cpuModel: string;
+  cpuCores: number;
+  totalMemoryGB: number;
+  freeMemoryGB: number;
+  
+  // macOS Specific
+  macOSVersion: string | null;
+  macOSBuild: string | null;
+  xcodeCLTInstalled: boolean;
+  rosettaInstalled: boolean;
+  sipEnabled: boolean | null;
+  
+  // Environment
+  pathDirs: string[];
+  envVars: Record<string, string>;
+  
+  // Shells
+  shells: StoredShellInfo[];
+  defaultShell: string;
+  
+  // Package Managers
+  packageManagers: StoredPackageManagerInfo[];
+  
+  // CLI Tools
+  cliTools: StoredCLITool[];
+  
+  // Detailed tool categorization
+  availableTools: StoredCLITool[];
+  unavailableTools: StoredCLITool[];
+  essentialTools: StoredCLITool[];
+  missingEssentialTools: StoredCLITool[];
+  
+  // Statistics
+  stats: {
+    totalTools: number;
+    availableCount: number;
+    unavailableCount: number;
+    essentialCount: number;
+    missingEssentialCount: number;
+    packageManagerCount: number;
+    shellCount: number;
+    scanDurationMs: number;
+  };
+  
+  // Timestamps
+  lastFullScan: number;
+  lastQuickCheck: number;
+  scanStatus: 'idle' | 'scanning' | 'completed' | 'error';
+  scanError?: string;
+}
+
 // Chat session for organizing history
 export interface ChatSession {
   id: string;
@@ -71,6 +179,8 @@ interface StoreSchema {
   // MCP logs persistence
   mcpLogs: StoredMCPLogEntry[];
   mcpLogsMaxEntries: number;
+  // System environment persistence
+  systemEnvironment: StoredSystemEnvironment | null;
 }
 
 // Function to attempt to clear corrupted store data
@@ -132,7 +242,9 @@ try {
       currentSessionId: null,
       // MCP logs defaults
       mcpLogs: [],
-      mcpLogsMaxEntries: 1000
+      mcpLogsMaxEntries: 1000,
+      // System environment defaults
+      systemEnvironment: null
     },
     // Don't use encryption to avoid potential corruption issues
     // encryptionKey: "your-encryption-key"
@@ -156,7 +268,8 @@ try {
     chatSessions: [],
     currentSessionId: null,
     mcpLogs: [],
-    mcpLogsMaxEntries: 1000
+    mcpLogsMaxEntries: 1000,
+    systemEnvironment: null
   };
   storeInstance = {
     get: (key: string) => memoryStore[key],

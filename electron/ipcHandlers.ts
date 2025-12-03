@@ -1030,4 +1030,334 @@ export function initializeIpcHandlers(appState: AppState): void {
       return []
     }
   })
+
+  // ============================================================================
+  // Execution Agent IPC Handlers - Intelligent Task Execution
+  // ============================================================================
+
+  ipcMain.handle("agent-get-installed-apps", async () => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      return await executionAgent.getInstalledApps()
+    } catch (error: any) {
+      console.error("Error getting installed apps:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("agent-get-apps-by-type", async (_event, type: string) => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      return await executionAgent.getAppsByType(type as any)
+    } catch (error: any) {
+      console.error("Error getting apps by type:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("agent-open-app", async (_event, appPath: string) => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      await executionAgent.openApp(appPath)
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error opening app:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("agent-open-app-by-name", async (_event, appName: string) => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      return await executionAgent.openAppByName(appName)
+    } catch (error: any) {
+      console.error("Error opening app by name:", error)
+      return { success: false, message: error.message }
+    }
+  })
+
+  ipcMain.handle("agent-get-mcp-status", async () => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      return executionAgent.getMCPStatus()
+    } catch (error: any) {
+      console.error("Error getting MCP status:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("agent-check-mcp-available", async (_event, mcpId: string) => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      return executionAgent.isMCPAvailable(mcpId)
+    } catch (error: any) {
+      console.error("Error checking MCP availability:", error)
+      return { available: false, enabled: false, message: error.message }
+    }
+  })
+
+  ipcMain.handle("agent-build-context", async () => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      return await executionAgent.buildExecutionContext()
+    } catch (error: any) {
+      console.error("Error building execution context:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("agent-detect-task-intent", async (_event, message: string) => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      return executionAgent.detectTaskIntent(message)
+    } catch (error: any) {
+      console.error("Error detecting task intent:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("agent-generate-execution-plan", async (_event, message: string) => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      return await executionAgent.generateExecutionPlan(message)
+    } catch (error: any) {
+      console.error("Error generating execution plan:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("agent-execute-action", async (_event, option: any) => {
+    try {
+      const { executionAgent } = await import('./ExecutionAgent')
+      return await executionAgent.executeAction(option)
+    } catch (error: any) {
+      console.error("Error executing action:", error)
+      return { success: false, message: error.message }
+    }
+  })
+
+  // ============================================================================
+  // System Environment IPC Handlers - CLI Tool Detection & Management
+  // ============================================================================
+
+  ipcMain.handle("system-env-get-environment", async (_event, forceRefresh?: boolean) => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return await systemEnvironmentManager.getEnvironment(forceRefresh)
+    } catch (error: any) {
+      console.error("Error getting system environment:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("system-env-quick-check", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return await systemEnvironmentManager.quickCheck()
+    } catch (error: any) {
+      console.error("Error performing quick check:", error)
+      return { brew: false, wget: false, git: false, node: false }
+    }
+  })
+
+  ipcMain.handle("system-env-is-tool-available", async (_event, toolName: string) => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return await systemEnvironmentManager.isCommandAvailable(toolName)
+    } catch (error: any) {
+      console.error("Error checking tool availability:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("system-env-get-tool-version", async (_event, toolName: string, versionFlag?: string) => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return await systemEnvironmentManager.getCommandVersion(toolName, versionFlag)
+    } catch (error: any) {
+      console.error("Error getting tool version:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("system-env-get-tool-path", async (_event, toolName: string) => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return await systemEnvironmentManager.getCommandPath(toolName)
+    } catch (error: any) {
+      console.error("Error getting tool path:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("system-env-get-tools-by-category", async (_event, category: string) => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.getToolsByCategory(category as any)
+    } catch (error: any) {
+      console.error("Error getting tools by category:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("system-env-get-available-tools", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.getAvailableTools()
+    } catch (error: any) {
+      console.error("Error getting available tools:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("system-env-get-missing-essential", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.getMissingEssentialTools()
+    } catch (error: any) {
+      console.error("Error getting missing essential tools:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("system-env-get-install-command", async (_event, toolName: string) => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.getInstallCommand(toolName)
+    } catch (error: any) {
+      console.error("Error getting install command:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("system-env-get-summary", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.getSummary()
+    } catch (error: any) {
+      console.error("Error getting system summary:", error)
+      return 'Failed to get system summary'
+    }
+  })
+
+  ipcMain.handle("system-env-refresh", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      systemEnvironmentManager.clearCache()
+      return await systemEnvironmentManager.getEnvironment(true)
+    } catch (error: any) {
+      console.error("Error refreshing system environment:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("system-env-export-json", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.exportAsJSON()
+    } catch (error: any) {
+      console.error("Error exporting system environment:", error)
+      return '{}'
+    }
+  })
+
+  ipcMain.handle("terminal-get-detailed-report", async () => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return await terminalExecutor.getDetailedSystemReport()
+    } catch (error: any) {
+      console.error("Error getting detailed system report:", error)
+      return { environment: null, summary: 'Error', missingTools: [], availablePackageManagers: [] }
+    }
+  })
+
+  ipcMain.handle("terminal-execute-with-tool-check", async (_event, command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return await terminalExecutor.executeWithToolCheck(command, options)
+    } catch (error: any) {
+      console.error("Error executing with tool check:", error)
+      return { success: false, output: '', error: error.message, exitCode: 1, signal: null, executionTime: 0, toolAvailable: false }
+    }
+  })
+
+  ipcMain.handle("terminal-refresh-system-env", async () => {
+    try {
+      const { terminalExecutor } = await import('./TerminalExecutor')
+      return await terminalExecutor.refreshSystemEnvironment()
+    } catch (error: any) {
+      console.error("Error refreshing system environment:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("system-env-get-stats", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.getStats()
+    } catch (error: any) {
+      console.error("Error getting system stats:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("system-env-get-unavailable-with-hints", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.getUnavailableToolsWithHints()
+    } catch (error: any) {
+      console.error("Error getting unavailable tools:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("system-env-get-detailed-report", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.getDetailedReport()
+    } catch (error: any) {
+      console.error("Error getting detailed report:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("system-env-has-all-essential", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.hasAllEssentialTools()
+    } catch (error: any) {
+      console.error("Error checking essential tools:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("system-env-get-scan-status", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.getScanStatus()
+    } catch (error: any) {
+      console.error("Error getting scan status:", error)
+      return 'error'
+    }
+  })
+
+  ipcMain.handle("system-env-is-ready", async () => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return systemEnvironmentManager.isReady()
+    } catch (error: any) {
+      console.error("Error checking if ready:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("system-env-wait-for-ready", async (_event, timeoutMs?: number) => {
+    try {
+      const { systemEnvironmentManager } = await import('./SystemEnvironmentManager')
+      return await systemEnvironmentManager.waitForReady(timeoutMs)
+    } catch (error: any) {
+      console.error("Error waiting for ready:", error)
+      return null
+    }
+  })
 }

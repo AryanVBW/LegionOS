@@ -426,6 +426,11 @@ async function initializeApp() {
     const { initializeMCPManager } = await import('./MCPManager')
     initializeMCPManager()
     
+    // Initialize System Environment Manager - silent background scan
+    // Detects all CLI tools, package managers, shells, and system info
+    const { initializeSystemEnvironment } = await import('./SystemEnvironmentManager')
+    initializeSystemEnvironment() // Runs silently in background, non-blocking
+    
     appState.createWindow()
     initializeIpcHandlers(appState)
     initAutoUpdater()
