@@ -1,13 +1,15 @@
 // electron/TerminalExecutor.ts
-// AI-Driven Terminal Execution Service
+// AI-Driven Terminal Execution Service with Full macOS CLI Integration
 // The LLM decides what commands to execute based on user intent
 // This service provides the execution layer for AI-generated commands
+// Integrates with SystemEnvironmentManager for robust CLI tool detection
 
 import { spawn, ChildProcess, exec } from 'child_process';
 import { EventEmitter } from 'events';
 import * as os from 'os';
 import * as path from 'path';
 import fs from 'fs';
+import { systemEnvironmentManager, SystemEnvironment, CLITool } from './SystemEnvironmentManager';
 
 export interface TerminalCommand {
   id: string;
@@ -196,10 +198,117 @@ export class TerminalExecutor extends EventEmitter {
   private platform: NodeJS.Platform;
   private maxLogEntries: number = 1000;
   private maxOutputSize: number = 1024 * 1024; // 1MB max output
+  private systemEnvInitialized: boolean = false;
+  private cachedShell: string | null = null;
+  private cachedShellArgs: string[] | null = null;
 
   constructor() {
     super();
     this.platform = os.platform();
+    // Initialize system environment in background
+    this.initializeSystemEnvironment();
+  }
+
+  /**
+   * Initialize system environment detection in background
+   */
+  private async initializeSystemEnvironment(): Promise<void> {
+    try {
+      const env = await systemEnvironmentManager.getEnvironment();
+      this.systemEnvInitialized = true;
+      
+      // Cache the preferred shell
+      this.detectPreferredShell(env);
+      
+      this.addLog({
+        type: 'info',
+        message: `System environment initialized: ${env.cliTools.filter(t => t.available).length} CLI tools available`,
+        details: `Platform: ${env.platform} (${env.arch}), Shell: ${env.defaultShell}`
+      });
+      
+      this.emit('systemEnvReady', env);
+    } catch (error) {
+      console.error('[TerminalExecutor] Failed to initialize system environment:', error);
+    }
+  }
+
+  /**
+   * Detect and cache the preferred shell for command execution
+   */
+  private detectPreferredShell(env: SystemEnvironment): void {
+    if (this.platform === 'win32') {
+      this.cachedShell = 'powershell.exe';
+      this.cachedShellArgs = ['-NoProfile', '-Command'];
+      return;
+    }
+
+    // For macOS/Linux, prefer zsh if available, then bash
+    const zsh = env.shells.find(s => s.name === 'zsh' && s.isAvailable);
+    const bash = env.shells.find(s => s.name === 'bash' && s.isAvailable);
+    
+    if (zsh) {
+      this.cachedShell = zsh.path;
+      this.cachedShellArgs = ['-c'];
+    } else if (bash) {
+      this.cachedShell = bash.path;
+      this.cachedShellArgs = ['-c'];
+    } else {
+      // Fallback
+      this.cachedShell = '/bin/sh';
+      this.cachedShellArgs = ['-c'];
+    }
+  }
+
+  /**
+   * Get the system environment (triggers scan if not initialized)
+   */
+  public async getSystemEnvironment(): Promise<SystemEnvironment> {
+    return systemEnvironmentManager.getEnvironment();
+  }
+
+  /**
+   * Check if a specific CLI tool is available
+   */
+  public async isToolAvailable(toolName: string): Promise<boolean> {
+    return systemEnvironmentManager.isCommandAvailable(toolName);
+  }
+
+  /**
+   * Get available CLI tools by category
+   */
+  public getToolsByCategory(category: string): CLITool[] {
+    return systemEnvironmentManager.getToolsByCategory(category as any);
+  }
+
+  /**
+   * Get all available CLI tools
+   */
+  public getAvailableTools(): CLITool[] {
+    return systemEnvironmentManager.getAvailableTools();
+  }
+
+  /**
+   * Get missing essential tools with install commands
+   */
+  public getMissingEssentialTools(): CLITool[] {
+    return systemEnvironmentManager.getMissingEssentialTools();
+  }
+
+  /**
+   * Get installation command for a tool
+   */
+  public getInstallCommand(toolName: string): string | null {
+    return systemEnvironmentManager.getInstallCommand(toolName);
+  }
+
+  /**
+   * Refresh system environment cache
+   */
+  public async refreshSystemEnvironment(): Promise<SystemEnvironment> {
+    systemEnvironmentManager.clearCache();
+    const env = await systemEnvironmentManager.getEnvironment(true);
+    this.detectPreferredShell(env);
+    return env;
   }
 
   /**
@@ -315,8 +424,10 @@ export class TerminalExecutor extends EventEmitter {
 
     return new Promise((resolve) => {
       const isWindows = this.platform === 'win32';
-      const shell = isWindows ? 'powershell.exe' : '/bin/bash';
-      const shellArgs = isWindows ? ['-NoProfile', '-Command', command] : ['-c', command];
+      // Use cached shell if available, otherwise use defaults
+      const shell = this.cachedShell || (isWindows ? 'powershell.exe' : '/bin/zsh');
+      const baseArgs = this.cachedShellArgs || (isWindows ? ['-NoProfile', '-Command'] : ['-c']);
+      const shellArgs = [...baseArgs, command];
       
       const cwd = options.workingDir || process.cwd();
       
@@ -590,23 +701,118 @@ export class TerminalExecutor extends EventEmitter {
   }
 
   /**
-   * Get system information summary
+   * Get system information summary (enhanced with SystemEnvironmentManager)
    */
   public async getSystemInfo(): Promise<Record<string, string>> {
-    const info: Record<string, string> = {
-      platform: os.platform(),
-      arch: os.arch(),
-      hostname: os.hostname(),
-      username: os.userInfo().username,
-      homeDir: os.homedir(),
-      tmpDir: os.tmpdir(),
-      cpus: os.cpus().length.toString(),
-      totalMemory: `${Math.round(os.totalmem() / (1024 * 1024 * 1024))} GB`,
-      freeMemory: `${Math.round(os.freemem() / (1024 * 1024 * 1024))} GB`,
-      uptime: `${Math.round(os.uptime() / 3600)} hours`
-    };
+    try {
+      const env = await systemEnvironmentManager.getEnvironment();
+      
+      const info: Record<string, string> = {
+        platform: env.platform,
+        arch: env.arch,
+        hostname: env.hostname,
+        username: env.username,
+        homeDir: env.homeDir,
+        tmpDir: env.tempDir,
+        shell: env.defaultShell,
+        cpus: env.cpuCores.toString(),
+        cpuModel: env.cpuModel,
+        totalMemory: `${env.totalMemoryGB} GB`,
+        freeMemory: `${env.freeMemoryGB} GB`,
+        uptime: `${Math.round(os.uptime() / 3600)} hours`,
+        // macOS specific
+        macOSVersion: env.macOSVersion || 'N/A',
+        macOSBuild: env.macOSBuild || 'N/A',
+        xcodeCLT: env.xcodeCLTInstalled ? 'Installed' : 'Not installed',
+        // CLI tools summary
+        availableTools: `${env.cliTools.filter(t => t.available).length}/${env.cliTools.length}`,
+        brewAvailable: env.packageManagers.some(pm => pm.name === 'Homebrew' && pm.available) ? 'Yes' : 'No',
+      };
+      
+      return info;
+    } catch (error) {
+      // Fallback to basic info if SystemEnvironmentManager fails
+      return {
+        platform: os.platform(),
+        arch: os.arch(),
+        hostname: os.hostname(),
+        username: os.userInfo().username,
+        homeDir: os.homedir(),
+        tmpDir: os.tmpdir(),
+        cpus: os.cpus().length.toString(),
+        totalMemory: `${Math.round(os.totalmem() / (1024 * 1024 * 1024))} GB`,
+        freeMemory: `${Math.round(os.freemem() / (1024 * 1024 * 1024))} GB`,
+        uptime: `${Math.round(os.uptime() / 3600)} hours`
+      };
+    }
+  }
+
+  /**
+   * Get detailed system environment report
+   */
+  public async getDetailedSystemReport(): Promise<{
+    environment: SystemEnvironment | null;
+    summary: string;
+    missingTools: CLITool[];
+    availablePackageManagers: string[];
+  }> {
+    try {
+      const env = await systemEnvironmentManager.getEnvironment();
+      return {
+        environment: env,
+        summary: systemEnvironmentManager.getSummary(),
+        missingTools: systemEnvironmentManager.getMissingEssentialTools(),
+        availablePackageManagers: env.packageManagers
+          .filter(pm => pm.available)
+          .map(pm => `${pm.name} (${pm.version})`),
+      };
+    } catch (error) {
+      return {
+        environment: null,
+        summary: 'Failed to gather system environment',
+        missingTools: [],
+        availablePackageManagers: [],
+      };
+    }
+  }
+
+  /**
+   * Execute a command with automatic tool availability check
+   */
+  public async executeWithToolCheck(
+    command: string,
+    options: {
+      description?: string;
+      workingDir?: string;
+      timeout?: number;
+      onOutput?: (output: string) => void;
+    } = {}
+  ): Promise<ExecutionResult & { toolAvailable: boolean; installHint?: string }> {
+    // Extract the base command (first word)
+    const baseCommand = command.split(/\s+/)[0];
     
-    return info;
+    // Check if the tool is available
+    const isAvailable = await systemEnvironmentManager.isCommandAvailable(baseCommand);
+    
+    if (!isAvailable) {
+      const installCommand = systemEnvironmentManager.getInstallCommand(baseCommand);
+      return {
+        success: false,
+        output: '',
+        error: `Command '${baseCommand}' is not available on this system`,
+        exitCode: 127, // Command not found
+        signal: null,
+        executionTime: 0,
+        toolAvailable: false,
+        installHint: installCommand || undefined,
+      };
+    }
+    
+    const result = await this.executeCommand(command, options);
+    return {
+      ...result,
+      toolAvailable: true,
+    };
   }
 
   /**

@@ -3,7 +3,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { 
   Terminal, X, Minimize2, Maximize2, AlertCircle, CheckCircle, 
   Loader2, ChevronDown, ChevronUp, Trash2, Package,
-  ExternalLink, AlertTriangle, Info, Copy, Check, Play, Square, Clock, Command, Monitor
+  ExternalLink, AlertTriangle, Info, Copy, Check, Play, Square, Clock, Command, Monitor,
+  RefreshCw, Cpu, HardDrive, Wifi, Settings2, Download
 } from 'lucide-react'
 import { useClickThrough } from '../hooks/useClickThrough'
 
@@ -35,6 +36,20 @@ interface ConsolePageProps {
   type: 'mcp' | 'terminal'
 }
 
+// System Environment Info type
+interface SystemEnvInfo {
+  platform: string
+  arch: string
+  macOSVersion: string | null
+  shell: string
+  brewAvailable: boolean
+  availableToolsCount: number
+  totalToolsCount: number
+  missingEssentialCount: number
+  scanStatus: 'idle' | 'scanning' | 'completed' | 'error'
+  scanDurationMs: number
+}
+
 const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   const [logs, setLogs] = useState<(MCPLogEntry | TerminalLogEntry)[]>([])
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set())
@@ -42,6 +57,9 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   const [activeMCPs, setActiveMCPs] = useState<string[]>([])
   const [isExecuting, setIsExecuting] = useState(false)
   const [ghostMode, setGhostMode] = useState(false)
+  const [systemEnv, setSystemEnv] = useState<SystemEnvInfo | null>(null)
+  const [isLoadingEnv, setIsLoadingEnv] = useState(false)
+  const [showSystemInfo, setShowSystemInfo] = useState(false)
   const logsEndRef = useRef<HTMLDivElement>(null)
 
   // Initialize click-through behavior for ghost mode
@@ -65,6 +83,50 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
     const interval = setInterval(fetchGhostMode, 300)
     return () => clearInterval(interval)
   }, [])
+
+  // Fetch system environment info for terminal console
+  useEffect(() => {
+    if (type === 'terminal') {
+      loadSystemEnvironment()
+    }
+  }, [type])
+
+  const loadSystemEnvironment = async () => {
+    setIsLoadingEnv(true)
+    try {
+      const env = await (window.electronAPI as any)?.systemEnvGetEnvironment?.()
+      if (env) {
+        setSystemEnv({
+          platform: env.platform,
+          arch: env.arch,
+          macOSVersion: env.macOSVersion,
+          shell: env.defaultShell,
+          brewAvailable: env.packageManagers?.some((pm: any) => pm.name === 'Homebrew' && pm.available) || false,
+          availableToolsCount: env.stats?.availableCount || env.cliTools?.filter((t: any) => t.available).length || 0,
+          totalToolsCount: env.stats?.totalTools || env.cliTools?.length || 0,
+          missingEssentialCount: env.stats?.missingEssentialCount || 0,
+          scanStatus: env.scanStatus || 'completed',
+          scanDurationMs: env.stats?.scanDurationMs || 0
+        })
+      }
+    } catch (error) {
+      console.error('Failed to load system environment:', error)
+    } finally {
+      setIsLoadingEnv(false)
+    }
+  }
+
+  const refreshSystemEnvironment = async () => {
+    setIsLoadingEnv(true)
+    try {
+      await (window.electronAPI as any)?.systemEnvRefresh?.()
+      await loadSystemEnvironment()
+    } catch (error) {
+      console.error('Failed to refresh system environment:', error)
+    } finally {
+      setIsLoadingEnv(false)
+    }
+  }
 
   // Auto-scroll to bottom when new logs arrive
   useEffect(() => {
@@ -284,6 +346,107 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
               </span>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* System Environment Info (Terminal Console only) */}
+      {!isMCP && systemEnv && (
+        <div className="border-b border-white/10">
+          <button
+            onClick={() => setShowSystemInfo(!showSystemInfo)}
+            className="w-full px-3 py-1.5 bg-emerald-500/5 hover:bg-emerald-500/10 transition-colors flex items-center justify-between"
+          >
+            <div className="flex items-center gap-2">
+              <Cpu className="w-3 h-3 text-emerald-400" />
+              <span className="text-[9px] text-white/60">
+                {systemEnv.platform} ({systemEnv.arch}) • {systemEnv.availableToolsCount}/{systemEnv.totalToolsCount} tools
+              </span>
+              {systemEnv.brewAvailable && (
+                <span className="px-1 py-0.5 text-[8px] bg-green-500/20 text-green-400 rounded">brew ✓</span>
+              )}
+              {systemEnv.missingEssentialCount > 0 && (
+                <span className="px-1 py-0.5 text-[8px] bg-yellow-500/20 text-yellow-400 rounded">
+                  {systemEnv.missingEssentialCount} missing
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  refreshSystemEnvironment()
+                }}
+                disabled={isLoadingEnv}
+                className="p-0.5 hover:bg-white/10 rounded"
+                title="Refresh system info"
+              >
+                <RefreshCw className={`w-2.5 h-2.5 text-white/40 ${isLoadingEnv ? 'animate-spin' : ''}`} />
+              </button>
+              {showSystemInfo ? (
+                <ChevronUp className="w-2.5 h-2.5 text-white/40" />
+              ) : (
+                <ChevronDown className="w-2.5 h-2.5 text-white/40" />
+              )}
+            </div>
+          </button>
+          
+          {showSystemInfo && (
+            <div className="px-3 py-2 bg-black/30 space-y-1.5">
+              <div className="grid grid-cols-2 gap-2 text-[9px]">
+                <div className="flex items-center gap-1.5">
+                  <HardDrive className="w-2.5 h-2.5 text-white/30" />
+                  <span className="text-white/40">Platform:</span>
+                  <span className="text-white/70">{systemEnv.platform}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Cpu className="w-2.5 h-2.5 text-white/30" />
+                  <span className="text-white/40">Arch:</span>
+                  <span className="text-white/70">{systemEnv.arch}</span>
+                </div>
+                {systemEnv.macOSVersion && (
+                  <div className="flex items-center gap-1.5">
+                    <Settings2 className="w-2.5 h-2.5 text-white/30" />
+                    <span className="text-white/40">macOS:</span>
+                    <span className="text-white/70">{systemEnv.macOSVersion}</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5">
+                  <Terminal className="w-2.5 h-2.5 text-white/30" />
+                  <span className="text-white/40">Shell:</span>
+                  <span className="text-white/70 truncate">{systemEnv.shell?.split('/').pop()}</span>
+                </div>
+              </div>
+              
+              <div className="pt-1 border-t border-white/5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] text-white/40">CLI Tools Available</span>
+                  <span className="text-[9px] text-emerald-400">
+                    {systemEnv.availableToolsCount} / {systemEnv.totalToolsCount}
+                  </span>
+                </div>
+                <div className="mt-1 h-1 bg-white/10 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-emerald-500/50 rounded-full transition-all"
+                    style={{ width: `${(systemEnv.availableToolsCount / systemEnv.totalToolsCount) * 100}%` }}
+                  />
+                </div>
+              </div>
+              
+              {systemEnv.missingEssentialCount > 0 && (
+                <div className="pt-1 flex items-center gap-1 text-[9px] text-yellow-400">
+                  <AlertTriangle className="w-2.5 h-2.5" />
+                  <span>{systemEnv.missingEssentialCount} essential tool(s) missing</span>
+                </div>
+              )}
+              
+              {systemEnv.scanDurationMs > 0 && (
+                <div className="pt-1 flex items-center justify-between text-[8px] text-white/30">
+                  <span>Last scan: {new Date().toLocaleTimeString()}</span>
+                  <span>Duration: {systemEnv.scanDurationMs}ms</span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
