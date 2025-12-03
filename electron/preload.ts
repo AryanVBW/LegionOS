@@ -735,6 +735,127 @@ contextBridge.exposeInMainWorld("authAPI", {
   exchangeLoginCode: (code: string) => ipcRenderer.invoke("auth-exchange-login-code", code),
 })
 
+// ============================================================================
+// System Agent API - Full macOS System Integration
+// ============================================================================
+contextBridge.exposeInMainWorld("systemAgentAPI", {
+  // Agent Core
+  getStatus: () => ipcRenderer.invoke("system-agent:get-status"),
+  getCapabilities: () => ipcRenderer.invoke("system-agent:get-capabilities"),
+  executeTask: (task: any) => ipcRenderer.invoke("system-agent:execute-task", task),
+  getTaskHistory: (limit?: number) => ipcRenderer.invoke("system-agent:get-task-history", limit),
+  
+  // Command Execution
+  runCommand: (command: string, args?: string[], options?: any) => 
+    ipcRenderer.invoke("system-agent:run-command", command, args, options),
+  runAppleScript: (script: string) => ipcRenderer.invoke("system-agent:run-applescript", script),
+  runJXA: (script: string) => ipcRenderer.invoke("system-agent:run-jxa", script),
+  analyzeCommand: (command: string, args?: string[]) => 
+    ipcRenderer.invoke("system-agent:analyze-command", command, args),
+  abortCommand: (processId: string) => ipcRenderer.invoke("system-agent:abort-command", processId),
+  getRunningProcesses: () => ipcRenderer.invoke("system-agent:get-running-processes"),
+  
+  // App Automation
+  getRunningApps: () => ipcRenderer.invoke("system-agent:get-running-apps"),
+  launchApp: (appName: string, hide?: boolean) => 
+    ipcRenderer.invoke("system-agent:launch-app", appName, hide),
+  quitApp: (appName: string, saveChanges?: boolean) => 
+    ipcRenderer.invoke("system-agent:quit-app", appName, saveChanges),
+  activateApp: (appName: string) => ipcRenderer.invoke("system-agent:activate-app", appName),
+  getAppWindows: (appName: string) => ipcRenderer.invoke("system-agent:get-app-windows", appName),
+  typeText: (text: string, delay?: number) => ipcRenderer.invoke("system-agent:type-text", text, delay),
+  pressKey: (key: string, modifiers?: string[]) => 
+    ipcRenderer.invoke("system-agent:press-key", key, modifiers),
+  clickAt: (x: number, y: number, button?: string) => 
+    ipcRenderer.invoke("system-agent:click-at", x, y, button),
+  getClipboard: () => ipcRenderer.invoke("system-agent:get-clipboard"),
+  setClipboard: (text: string) => ipcRenderer.invoke("system-agent:set-clipboard", text),
+  showNotification: (options: any) => ipcRenderer.invoke("system-agent:show-notification", options),
+  openURL: (url: string) => ipcRenderer.invoke("system-agent:open-url", url),
+  revealInFinder: (path: string) => ipcRenderer.invoke("system-agent:reveal-in-finder", path),
+  getVolume: () => ipcRenderer.invoke("system-agent:get-volume"),
+  setVolume: (level: number) => ipcRenderer.invoke("system-agent:set-volume", level),
+  say: (text: string, voice?: string, rate?: number) => 
+    ipcRenderer.invoke("system-agent:say", text, voice, rate),
+  
+  // File System
+  fsRead: (path: string, encoding?: string) => ipcRenderer.invoke("system-agent:fs-read", path, encoding),
+  fsWrite: (path: string, content: string, options?: any) => 
+    ipcRenderer.invoke("system-agent:fs-write", path, content, options),
+  fsAppend: (path: string, content: string) => ipcRenderer.invoke("system-agent:fs-append", path, content),
+  fsDelete: (path: string, options?: any) => ipcRenderer.invoke("system-agent:fs-delete", path, options),
+  fsCopy: (source: string, destination: string, options?: any) => 
+    ipcRenderer.invoke("system-agent:fs-copy", source, destination, options),
+  fsMove: (source: string, destination: string) => 
+    ipcRenderer.invoke("system-agent:fs-move", source, destination),
+  fsList: (path: string, options?: any) => ipcRenderer.invoke("system-agent:fs-list", path, options),
+  fsInfo: (path: string) => ipcRenderer.invoke("system-agent:fs-info", path),
+  fsExists: (path: string) => ipcRenderer.invoke("system-agent:fs-exists", path),
+  fsSearch: (rootPath: string, options?: any) => 
+    ipcRenderer.invoke("system-agent:fs-search", rootPath, options),
+  fsMkdir: (path: string, options?: any) => ipcRenderer.invoke("system-agent:fs-mkdir", path, options),
+  fsHash: (path: string, algorithm?: string) => ipcRenderer.invoke("system-agent:fs-hash", path, algorithm),
+  fsDiskSpace: (path?: string) => ipcRenderer.invoke("system-agent:fs-disk-space", path),
+  
+  // Permissions
+  getPermissions: () => ipcRenderer.invoke("system-agent:get-permissions"),
+  checkPermission: (category: string, resource?: string) => 
+    ipcRenderer.invoke("system-agent:check-permission", category, resource),
+  requestPermission: (category: string, reason: string, resource?: string) => 
+    ipcRenderer.invoke("system-agent:request-permission", category, reason, resource),
+  revokePermission: (category: string, resource?: string) => 
+    ipcRenderer.invoke("system-agent:revoke-permission", category, resource),
+  getMacOSPermissions: () => ipcRenderer.invoke("system-agent:get-macos-permissions"),
+  openSystemPreferences: (permissionType: string) => 
+    ipcRenderer.invoke("system-agent:open-system-preferences", permissionType),
+  requestAccessibility: () => ipcRenderer.invoke("system-agent:request-accessibility"),
+  
+  // Secure Storage
+  storageSet: (key: string, value: any) => ipcRenderer.invoke("system-agent:storage-set", key, value),
+  storageGet: (key: string) => ipcRenderer.invoke("system-agent:storage-get", key),
+  storageDelete: (key: string) => ipcRenderer.invoke("system-agent:storage-delete", key),
+  storeCredential: (service: string, account: string, password: string) => 
+    ipcRenderer.invoke("system-agent:store-credential", service, account, password),
+  getCredential: (service: string, account: string) => 
+    ipcRenderer.invoke("system-agent:get-credential", service, account),
+  getAuditLogs: (options?: any) => ipcRenderer.invoke("system-agent:get-audit-logs", options),
+  getStorageStats: () => ipcRenderer.invoke("system-agent:get-storage-stats"),
+  
+  // Background Tasks
+  bgGetTasks: () => ipcRenderer.invoke("system-agent:bg-get-tasks"),
+  bgGetTask: (taskId: string) => ipcRenderer.invoke("system-agent:bg-get-task", taskId),
+  bgStartTask: (taskId: string) => ipcRenderer.invoke("system-agent:bg-start-task", taskId),
+  bgStopTask: (taskId: string) => ipcRenderer.invoke("system-agent:bg-stop-task", taskId),
+  bgPauseTask: (taskId: string) => ipcRenderer.invoke("system-agent:bg-pause-task", taskId),
+  bgResumeTask: (taskId: string) => ipcRenderer.invoke("system-agent:bg-resume-task", taskId),
+  bgGetSystemState: () => ipcRenderer.invoke("system-agent:bg-get-system-state"),
+  
+  // Event Listeners
+  onDangerousCommand: (callback: (data: any) => void) => {
+    const handler = (_: any, data: any) => callback(data)
+    ipcRenderer.on("system-agent:dangerous-command", handler)
+    return () => ipcRenderer.removeListener("system-agent:dangerous-command", handler)
+  },
+  onTaskCompleted: (callback: (result: any) => void) => {
+    const handler = (_: any, result: any) => callback(result)
+    ipcRenderer.on("system-agent:task-completed", handler)
+    return () => ipcRenderer.removeListener("system-agent:task-completed", handler)
+  },
+  onTaskError: (callback: (result: any) => void) => {
+    const handler = (_: any, result: any) => callback(result)
+    ipcRenderer.on("system-agent:task-error", handler)
+    return () => ipcRenderer.removeListener("system-agent:task-error", handler)
+  },
+  onSystemSuspend: (callback: () => void) => {
+    ipcRenderer.on("system-agent:system-suspend", callback)
+    return () => ipcRenderer.removeListener("system-agent:system-suspend", callback)
+  },
+  onSystemResume: (callback: () => void) => {
+    ipcRenderer.on("system-agent:system-resume", callback)
+    return () => ipcRenderer.removeListener("system-agent:system-resume", callback)
+  }
+})
+
 // Add this focus restoration handler
 ipcRenderer.on("restore-focus", () => {
   // Try to focus the active element if it exists

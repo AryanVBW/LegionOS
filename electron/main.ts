@@ -438,6 +438,22 @@ async function initializeApp() {
 
     // Register global shortcuts after window creation
     appState.shortcutsHelper.registerGlobalShortcuts()
+    
+    // Initialize System Agent for full macOS integration
+    // Provides command execution, app automation, file management, and background tasks
+    const mainWindow = appState.getMainWindow()
+    if (mainWindow) {
+      const { initializeSystemAgent } = await import('./system-agent/SystemAgentManager')
+      const { registerSystemAgentHandlers } = await import('./system-agent/systemAgentHandlers')
+      
+      // Initialize the agent with main window reference
+      await initializeSystemAgent(mainWindow)
+      
+      // Register IPC handlers for renderer communication
+      registerSystemAgentHandlers(mainWindow)
+      
+      console.log('[Main] System Agent initialized')
+    }
   })
 
   app.on("activate", () => {
