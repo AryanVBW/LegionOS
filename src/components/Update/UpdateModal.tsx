@@ -58,14 +58,14 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
     const cleanupFunctions: (() => void)[] = []
 
     // Update available
-    const handleUpdateAvailable = (_: any, status: UpdateStatus) => {
+    const handleUpdateAvailable = (status: UpdateStatus) => {
       setUpdateStatus(status)
       setIsChecking(false)
     }
     window.electronAPI?.onUpdateAvailable?.(handleUpdateAvailable)
 
     // Download progress
-    const handleProgress = (_: any, progress: DownloadProgress) => {
+    const handleProgress = (progress: DownloadProgress) => {
       setDownloadProgress(progress)
     }
     window.electronAPI?.onUpdateDownloadProgress?.(handleProgress)
@@ -78,7 +78,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
     window.electronAPI?.onUpdateDownloaded?.(handleDownloaded)
 
     // Update error
-    const handleError = (_: any, data: { error: string }) => {
+    const handleError = (data: { error: string }) => {
       setError(data.error)
       setIsDownloading(false)
       setIsChecking(false)
