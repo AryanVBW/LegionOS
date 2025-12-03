@@ -72,25 +72,37 @@ jobs:
       - name: Build Vite
         run: npx vite build
         
-      - name: Build Electron app
+      - name: Build Electron app with differential update support
         run: |
           rm -f electron-builder.env
+          # Build with publish never - we'll upload manually to include all files
           npx electron-builder --mac --arm64 --publish never --config electron-builder.config.js
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
           NOTARIZE: false
           ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
           
-      - name: List artifacts
-        run: ls -la release/
+      - name: List all artifacts (including blockmap files)
+        run: |
+          echo "=== All release artifacts ==="
+          ls -la release/
+          echo ""
+          echo "=== Blockmap files for differential updates ==="
+          ls -la release/*.blockmap 2>/dev/null || echo "No blockmap files found"
+          echo ""
+          echo "=== YAML metadata files ==="
+          ls -la release/*.yml 2>/dev/null || echo "No yml files found"
           
-      - name: Upload artifacts
+      - name: Upload all artifacts including blockmap and yml files
         uses: actions/upload-artifact@v4
         with:
           name: macos-arm64
           path: |
             release/*.dmg
+            release/*.dmg.blockmap
             release/*.zip
+            release/*.zip.blockmap
+            release/*.yml
           retention-days: 7
 
   release:
@@ -121,13 +133,33 @@ jobs:
           name: macos-arm64
           path: release-files
           
+      - name: List downloaded artifacts
+        run: |
+          echo "=== Downloaded release files ==="
+          ls -la release-files/
+          
       - name: Create update manifest
         run: |
           # Determine if mandatory (default to true for tag pushes)
           MANDATORY="${{ github.event.inputs.mandatory || 'true' }}"
           MIN_VERSION="${{ github.event.inputs.min_version || '' }}"
           
-          # Create the update manifest JSON
+          # Get file sizes for the manifest
+          ZIP_FILE=$(ls release-files/*.zip 2>/dev/null | head -1)
+          DMG_FILE=$(ls release-files/*.dmg 2>/dev/null | head -1)
+          
+          ZIP_SIZE=0
+          DMG_SIZE=0
+          
+          if [ -f "$ZIP_FILE" ]; then
+            ZIP_SIZE=$(stat -f%z "$ZIP_FILE" 2>/dev/null || stat -c%s "$ZIP_FILE" 2>/dev/null || echo "0")
+          fi
+          
+          if [ -f "$DMG_FILE" ]; then
+            DMG_SIZE=$(stat -f%z "$DMG_FILE" 2>/dev/null || stat -c%s "$DMG_FILE" 2>/dev/null || echo "0")
+          fi
+          
+          # Create the update manifest JSON with differential update info
           cat > release-files/update-manifest.json << EOF
           {
             "version": "${{ steps.get_version.outputs.version }}",
@@ -135,6 +167,17 @@ jobs:
             "minVersion": "$MIN_VERSION",
             "releaseDate": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
             "releaseNotes": "Nexus-V v${{ steps.get_version.outputs.version }} - AI-powered desktop application for Apple Silicon. This update includes bug fixes and performance improvements.",
+            "differentialUpdate": true,
+            "files": {
+              "zip": {
+                "size": $ZIP_SIZE,
+                "blockmap": true
+              },
+              "dmg": {
+                "size": $DMG_SIZE,
+                "blockmap": true
+              }
+            },
             "additionalFiles": []
           }
           EOF
@@ -154,17 +197,26 @@ jobs:
           - Enhanced stability
           
           ## Installation
+          
+          ### New Installation
           1. Download the DMG file for your Mac
           2. Open the DMG and drag Nexus-V to Applications
           3. If you see a security warning, run: `xattr -cr /Applications/Nexus-V.app`
           4. Launch Nexus-V from Applications
           
-          ## Auto-Update
-          If you have an existing installation, the app will automatically detect this update and prompt you to install it.
+          ### Auto-Update (Existing Users)
+          If you have an existing installation, the app will automatically detect this update.
+          **Differential updates are now supported** - only changed parts will be downloaded, making updates faster and smaller!
           
           ## Requirements
           - macOS 11.0 or later
           - Apple Silicon (M1/M2/M3) Mac
+          
+          ## Release Files
+          - `*.dmg` - Disk image for manual installation
+          - `*.zip` - ZIP archive for auto-updates
+          - `*.blockmap` - Differential update metadata (enables partial downloads)
+          - `latest-mac.yml` - Update metadata for electron-updater
           EOF
           
       - name: Create tag
@@ -174,7 +226,7 @@ jobs:
           git tag -fa v${{ steps.get_version.outputs.version }} -m "Release v${{ steps.get_version.outputs.version }}"
           git push origin v${{ steps.get_version.outputs.version }} --force
           
-      - name: Create GitHub Release
+      - name: Create GitHub Release with all update files
         uses: softprops/action-gh-release@v2
         with:
           name: "Nexus-V v${{ steps.get_version.outputs.version }}"
@@ -182,7 +234,10 @@ jobs:
           body_path: release_notes.md
           files: |
             release-files/*.dmg
+            release-files/*.dmg.blockmap
             release-files/*.zip
+            release-files/*.zip.blockmap
+            release-files/*.yml
             release-files/update-manifest.json
           repository: The-Nexus-V/nexus
           token: ${{ secrets.RELEASE_TOKEN }}
