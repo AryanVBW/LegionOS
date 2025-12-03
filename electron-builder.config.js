@@ -1,6 +1,7 @@
 /**
- * Electron Builder Configuration for VoxKernel
- * This config is used for unsigned macOS builds
+ * Electron Builder Configuration for Nexus-V
+ * This config supports differential updates with blockmap files
+ * Similar to VS Code and Cursor update mechanism
  */
 
 module.exports = {
@@ -35,25 +36,43 @@ module.exports = {
     buildResources: "assets/icons"
   },
   
+  // GitHub publish configuration for auto-updates
+  publish: {
+    provider: "github",
+    owner: "The-Nexus-V",
+    repo: "nexus",
+    releaseType: "release"
+  },
+  
+  // Generate blockmap files for differential updates
+  // This allows downloading only changed parts instead of the entire app
+  generateUpdatesFilesForAllChannels: true,
+  
   mac: {
     category: "public.app-category.developer-tools",
     icon: "assets/icons/mac/icon.icns",
     hardenedRuntime: false,
     gatekeeperAssess: false,
     identity: null,
+    // Both dmg and zip are required for auto-updates
+    // zip is used for the actual update, dmg for manual installation
     target: [
       {
         target: "dmg",
-        arch: ["x64", "arm64"]
+        arch: ["arm64"]
       },
       {
         target: "zip",
-        arch: ["x64", "arm64"]
+        arch: ["arm64"]
       }
-    ]
+    ],
+    // Electron-updater compatibility version
+    electronUpdaterCompatibility: ">= 2.16"
   },
   
   dmg: {
+    // Write update info to DMG for differential updates
+    writeUpdateInfo: true,
     contents: [
       {
         x: 130,
@@ -68,7 +87,7 @@ module.exports = {
     ]
   },
   
-  // Disable code signing
+  // Disable code signing (for unsigned builds)
   afterSign: null,
   
   // Disable native module rebuild (causes issues with speaker module)

@@ -1,28 +1,44 @@
 # Auto-Update System
 
-Nexus-V includes a robust auto-update system that checks for new versions from GitHub releases and enforces mandatory updates when required.
+Nexus-V includes a robust auto-update system that checks for new versions from GitHub releases and enforces mandatory updates when required. The system supports **differential updates** (like VS Code and Cursor), which only download changed parts of the app instead of the entire binary.
 
 ## Features
 
+- **Differential Updates**: Uses blockmap files to download only changed parts of the app, significantly reducing update size
 - **Automatic Update Detection**: Checks for updates on app launch and periodically (every 30 minutes)
 - **Mandatory Update Enforcement**: Updates can be marked as mandatory, requiring users to update before using the app
 - **GitHub Releases Integration**: Fetches update information directly from `https://github.com/The-Nexus-V/nexus/releases`
-- **Delta/Blockmap Updates**: Only downloads changed parts of the app, not the entire package
 - **Update Manifest Support**: Supports additional metadata via `update-manifest.json` in releases
 - **Download Progress Tracking**: Shows real-time download progress with speed and ETA
 - **Additional Files Support**: Can include additional required files (e.g., audio drivers) in releases
-- **Stunning 3D UI**: WebGL-powered animations with particle effects, progress rings, and dynamic backgrounds
 
-## UI Features
+## Differential Updates (Blockmap)
 
-The update modal includes:
-- **WebGL 3D Background**: Animated particles and rings that respond to update state
-- **Animated Icons**: Different animations for checking, downloading, ready states
-- **Progress Ring**: Circular progress indicator with gradient colors
-- **Particle Effects**: Floating particles that match the current mode
-- **Scanning Effect**: Visual scanning animation during update check
-- **Gradient Text**: Animated gradient text for titles
-- **Mode-based Colors**: Blue (checking), Amber (mandatory), Cyan (downloading), Green (ready)
+Differential updates work similarly to how VS Code and Cursor handle updates:
+
+### How It Works
+
+1. **Build Time**: electron-builder generates `.blockmap` files alongside `.dmg` and `.zip` files
+2. **Blockmap Contents**: These files contain checksums for each 64KB block of the binary
+3. **Update Check**: When an update is available, electron-updater downloads the remote blockmap
+4. **Comparison**: It compares the remote blockmap with the local app's blockmap
+5. **Partial Download**: Only the changed blocks are downloaded, not the entire app
+
+### Benefits
+
+- **Faster Updates**: A 100MB app with 5MB of changes only downloads ~5MB
+- **Less Bandwidth**: Reduces server costs and user data usage
+- **Quicker Install**: Smaller downloads mean faster update cycles
+
+### Release Files
+
+Each release includes:
+- `Nexus-V-{version}-arm64.dmg` - Disk image for manual installation
+- `Nexus-V-{version}-arm64.dmg.blockmap` - Blockmap for DMG differential updates
+- `Nexus-V-{version}-arm64-mac.zip` - ZIP archive for auto-updates
+- `Nexus-V-{version}-arm64-mac.zip.blockmap` - Blockmap for ZIP differential updates
+- `latest-mac.yml` - Update metadata for electron-updater
+- `update-manifest.json` - Custom manifest with mandatory flag and additional info
 
 ## How It Works
 

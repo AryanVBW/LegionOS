@@ -2,13 +2,19 @@
  * AutoUpdateManager - Robust Auto-Update System for Nexus-V
  * 
  * Features:
+ * - Differential updates using blockmap files (like VS Code/Cursor)
+ * - Only downloads changed parts of the app, not the entire binary
  * - Checks GitHub releases for new versions
  * - Mandatory update enforcement
- * - Download progress tracking with ETA
- * - Delta/Blockmap updates - only downloads changed parts
+ * - Download progress tracking
  * - Automatic update on app quit
  * - Update manifest support for additional files
- * - Differential downloads for faster updates
+ * 
+ * How Differential Updates Work:
+ * 1. electron-builder generates .blockmap files alongside .dmg/.zip
+ * 2. These files contain checksums for each block of the binary
+ * 3. electron-updater compares local and remote blockmaps
+ * 4. Only changed blocks are downloaded, reducing update size significantly
  */
 
 import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron'
@@ -122,29 +128,41 @@ class AutoUpdateManager {
   }
 
   /**
-   * Configure electron-updater with delta/blockmap support
+   * Configure electron-updater for differential updates
+   * 
+   * Differential updates work by:
+   * 1. Downloading the .blockmap file from the release
+   * 2. Comparing it with the local app's blockmap
+   * 3. Only downloading the changed blocks
+   * 
+   * This significantly reduces download size for minor updates
    */
   private setupAutoUpdater(): void {
-    // Configure auto updater
+    // Configure auto updater for differential updates
     autoUpdater.autoDownload = false
     autoUpdater.autoInstallOnAppQuit = true
     autoUpdater.allowDowngrade = false
     
-    // Enable differential/delta updates using blockmap
-    // This downloads only changed blocks instead of the full update
+    // Enable differential downloads (uses blockmap files)
+    // This is the key setting that enables VS Code/Cursor-style updates
     autoUpdater.disableDifferentialDownload = false
     
-    // Enable web installer for faster updates
-    autoUpdater.disableWebInstaller = false
+    // Use the standard update channel
+    autoUpdater.channel = 'latest'
+    
+    // Allow pre-release updates if needed (can be toggled)
+    autoUpdater.allowPrerelease = false
+    
+    // Full changelog for release notes
+    autoUpdater.fullChangelog = true
 
-    // Set GitHub as the update provider
+    // Set GitHub as the update provider with proper configuration
     autoUpdater.setFeedURL({
       provider: 'github',
       owner: GITHUB_OWNER,
-      repo: GITHUB_REPO
+      repo: GITHUB_REPO,
+      releaseType: 'release'
     })
-    
-    console.log('[AutoUpdateManager] Configured with delta updates enabled (blockmap)')
 
     // Event handlers
     autoUpdater.on('checking-for-update', () => {
@@ -163,11 +181,18 @@ class AutoUpdateManager {
     })
 
     autoUpdater.on('download-progress', (progress: ProgressInfo) => {
+      // Log differential download progress
+      const isDifferential = progress.total < (this.updateStatus?.downloadSize || Infinity)
+      if (isDifferential) {
+        console.log(`[AutoUpdateManager] Differential download: ${progress.percent.toFixed(1)}% (${this.formatBytes(progress.transferred)}/${this.formatBytes(progress.total)})`)
+      }
+      
       this.sendToRenderer('update-download-progress', {
         percent: progress.percent,
         bytesPerSecond: progress.bytesPerSecond,
         transferred: progress.transferred,
-        total: progress.total
+        total: progress.total,
+        isDifferential // Let the UI know this is a differential update
       })
     })
 
@@ -760,6 +785,17 @@ class AutoUpdateManager {
         app.quit()
         break
     }
+  }
+
+  /**
+   * Format bytes to human readable string
+   */
+  private formatBytes(bytes: number): string {
+    if (bytes === 0) return '0 B'
+    const k = 1024
+    const sizes = ['B', 'KB', 'MB', 'GB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
   }
 
   /**
