@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -11,7 +11,9 @@ interface MarkdownRendererProps {
 }
 
 // Icon component for inline rendering
-const StatusIcon: React.FC<{ type: 'success' | 'error' | 'warning' | 'info' | 'tool' | 'stop' | 'key' | 'settings' | 'file' | 'trash' }> = ({ type }) => {
+type IconType = 'success' | 'error' | 'warning' | 'info' | 'tool' | 'stop' | 'key' | 'settings' | 'file' | 'trash';
+
+const StatusIcon: React.FC<{ type: IconType }> = ({ type }) => {
   const iconClass = "inline-block w-3.5 h-3.5 align-text-bottom mr-0.5";
   switch (type) {
     case 'success':
@@ -40,7 +42,7 @@ const StatusIcon: React.FC<{ type: 'success' | 'error' | 'warning' | 'info' | 't
 };
 
 // Map emojis to icon types
-const EMOJI_MAP: Record<string, 'success' | 'error' | 'warning' | 'info' | 'tool' | 'stop' | 'key' | 'settings' | 'file' | 'trash'> = {
+const EMOJI_MAP: Record<string, IconType> = {
   '✅': 'success',
   '❌': 'error',
   '⚠️': 'warning',
@@ -53,49 +55,68 @@ const EMOJI_MAP: Record<string, 'success' | 'error' | 'warning' | 'info' | 'tool
   '🗑️': 'trash',
 };
 
-// Placeholder markers for emoji replacement
-const EMOJI_PLACEHOLDER_PREFIX = '___ICON_';
-const EMOJI_PLACEHOLDER_SUFFIX = '___';
+// Build regex pattern for all emojis
+const EMOJI_PATTERN = new RegExp(`(${Object.keys(EMOJI_MAP).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g');
+
+// Function to replace emojis with icon components in text
+const replaceEmojisWithIcons = (text: string, keyPrefix: string = ''): React.ReactNode[] => {
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match;
+  let iconIndex = 0;
+
+  // Reset regex lastIndex
+  EMOJI_PATTERN.lastIndex = 0;
+
+  while ((match = EMOJI_PATTERN.exec(text)) !== null) {
+    // Add text before the match
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    // Add the icon
+    const emoji = match[1];
+    const iconType = EMOJI_MAP[emoji];
+    if (iconType) {
+      parts.push(<StatusIcon key={`${keyPrefix}icon-${iconIndex++}`} type={iconType} />);
+    } else {
+      parts.push(emoji);
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  // Add remaining text
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return parts.length > 0 ? parts : [text];
+};
+
+// Recursively process React children to replace emojis
+const processChildren = (children: React.ReactNode, keyPrefix: string = ''): React.ReactNode => {
+  if (typeof children === 'string') {
+    const parts = replaceEmojisWithIcons(children, keyPrefix);
+    return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : <>{parts}</>;
+  }
+  
+  if (Array.isArray(children)) {
+    return children.map((child, index) => processChildren(child, `${keyPrefix}${index}-`));
+  }
+  
+  if (React.isValidElement(children)) {
+    const element = children as React.ReactElement<{ children?: React.ReactNode }>;
+    if (element.props.children) {
+      return React.cloneElement(element, {
+        ...element.props,
+        children: processChildren(element.props.children, keyPrefix)
+      });
+    }
+  }
+  
+  return children;
+};
 
 const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, className = '' }) => {
-  // Preprocess content to replace emojis with placeholders
-  const processedContent = useMemo(() => {
-    let result = content;
-    Object.keys(EMOJI_MAP).forEach((emoji, index) => {
-      const placeholder = `${EMOJI_PLACEHOLDER_PREFIX}${index}${EMOJI_PLACEHOLDER_SUFFIX}`;
-      result = result.split(emoji).join(placeholder);
-    });
-    return result;
-  }, [content]);
-
-  // Function to render text with icon replacements
-  const renderTextWithIcons = (text: string): React.ReactNode => {
-    const parts: React.ReactNode[] = [];
-    let lastIndex = 0;
-    const regex = new RegExp(`${EMOJI_PLACEHOLDER_PREFIX}(\\d+)${EMOJI_PLACEHOLDER_SUFFIX}`, 'g');
-    let match;
-
-    while ((match = regex.exec(text)) !== null) {
-      // Add text before the match
-      if (match.index > lastIndex) {
-        parts.push(text.slice(lastIndex, match.index));
-      }
-      // Add the icon
-      const emojiIndex = parseInt(match[1], 10);
-      const emoji = Object.keys(EMOJI_MAP)[emojiIndex];
-      const iconType = EMOJI_MAP[emoji];
-      parts.push(<StatusIcon key={`icon-${match.index}`} type={iconType} />);
-      lastIndex = match.index + match[0].length;
-    }
-
-    // Add remaining text
-    if (lastIndex < text.length) {
-      parts.push(text.slice(lastIndex));
-    }
-
-    return parts.length > 0 ? parts : text;
-  };
-
   return (
     <div className={`markdown-content ${className}`}>
       <ReactMarkdown
@@ -176,10 +197,10 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, class
           </h4>
         ),
         
-        // Paragraphs
+        // Paragraphs with emoji replacement
         p: ({ children }) => (
           <p className="text-[11px] leading-relaxed text-white/90 my-1">
-            {children}
+            {processChildren(children)}
           </p>
         ),
         
@@ -196,7 +217,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, class
         ),
         li: ({ children }) => (
           <li className="text-[11px] leading-relaxed">
-            {children}
+            {processChildren(children)}
           </li>
         ),
         
@@ -252,17 +273,17 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, class
           <hr className="border-white/10 my-2" />
         ),
         
-        // Strong/Bold
+        // Strong/Bold with emoji replacement
         strong: ({ children }) => (
           <strong className="font-semibold text-white">
-            {children}
+            {processChildren(children)}
           </strong>
         ),
         
-        // Emphasis/Italic
+        // Emphasis/Italic with emoji replacement
         em: ({ children }) => (
           <em className="italic text-white/90">
-            {children}
+            {processChildren(children)}
           </em>
         ),
         
@@ -282,17 +303,9 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, class
             loading="lazy"
           />
         ),
-        
-        // Text nodes - replace emoji placeholders with icons
-        text: ({ children }) => {
-          if (typeof children === 'string') {
-            return <>{renderTextWithIcons(children)}</>;
-          }
-          return <>{children}</>;
-        },
       }}
     >
-        {processedContent}
+        {content}
       </ReactMarkdown>
     </div>
   );

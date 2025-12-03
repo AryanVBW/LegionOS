@@ -7,9 +7,22 @@ Nexus-V includes a robust auto-update system that checks for new versions from G
 - **Automatic Update Detection**: Checks for updates on app launch and periodically (every 30 minutes)
 - **Mandatory Update Enforcement**: Updates can be marked as mandatory, requiring users to update before using the app
 - **GitHub Releases Integration**: Fetches update information directly from `https://github.com/The-Nexus-V/nexus/releases`
+- **Delta/Blockmap Updates**: Only downloads changed parts of the app, not the entire package
 - **Update Manifest Support**: Supports additional metadata via `update-manifest.json` in releases
 - **Download Progress Tracking**: Shows real-time download progress with speed and ETA
 - **Additional Files Support**: Can include additional required files (e.g., audio drivers) in releases
+- **Stunning 3D UI**: WebGL-powered animations with particle effects, progress rings, and dynamic backgrounds
+
+## UI Features
+
+The update modal includes:
+- **WebGL 3D Background**: Animated particles and rings that respond to update state
+- **Animated Icons**: Different animations for checking, downloading, ready states
+- **Progress Ring**: Circular progress indicator with gradient colors
+- **Particle Effects**: Floating particles that match the current mode
+- **Scanning Effect**: Visual scanning animation during update check
+- **Gradient Text**: Animated gradient text for titles
+- **Mode-based Colors**: Blue (checking), Amber (mandatory), Cyan (downloading), Green (ready)
 
 ## How It Works
 

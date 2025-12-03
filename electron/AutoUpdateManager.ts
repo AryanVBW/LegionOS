@@ -4,9 +4,11 @@
  * Features:
  * - Checks GitHub releases for new versions
  * - Mandatory update enforcement
- * - Download progress tracking
+ * - Download progress tracking with ETA
+ * - Delta/Blockmap updates - only downloads changed parts
  * - Automatic update on app quit
  * - Update manifest support for additional files
+ * - Differential downloads for faster updates
  */
 
 import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron'
@@ -120,13 +122,20 @@ class AutoUpdateManager {
   }
 
   /**
-   * Configure electron-updater
+   * Configure electron-updater with delta/blockmap support
    */
   private setupAutoUpdater(): void {
     // Configure auto updater
     autoUpdater.autoDownload = false
     autoUpdater.autoInstallOnAppQuit = true
     autoUpdater.allowDowngrade = false
+    
+    // Enable differential/delta updates using blockmap
+    // This downloads only changed blocks instead of the full update
+    autoUpdater.disableDifferentialDownload = false
+    
+    // Enable web installer for faster updates
+    autoUpdater.disableWebInstaller = false
 
     // Set GitHub as the update provider
     autoUpdater.setFeedURL({
@@ -134,6 +143,8 @@ class AutoUpdateManager {
       owner: GITHUB_OWNER,
       repo: GITHUB_REPO
     })
+    
+    console.log('[AutoUpdateManager] Configured with delta updates enabled (blockmap)')
 
     // Event handlers
     autoUpdater.on('checking-for-update', () => {
