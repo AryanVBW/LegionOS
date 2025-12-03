@@ -289,6 +289,9 @@ interface ElectronAPI {
   onUpdateError: (callback: (data: { error: string }) => void) => () => void
   onUpdateChecking: (callback: () => void) => () => void
   onAdditionalFileProgress: (callback: (data: { fileName: string; percent: number; transferred: number; total: number }) => void) => () => void
+  
+  // Window bounds methods
+  getWindowBounds: () => Promise<{ x: number; y: number; width: number; height: number } | null>
 }
 
 export const PROCESSING_EVENTS = {
@@ -313,6 +316,7 @@ export const PROCESSING_EVENTS = {
 contextBridge.exposeInMainWorld("electronAPI", {
   updateContentDimensions: (dimensions: { width: number; height: number }) =>
     ipcRenderer.invoke("update-content-dimensions", dimensions),
+  getWindowBounds: () => ipcRenderer.invoke("get-window-bounds"),
   takeScreenshot: () => ipcRenderer.invoke("take-screenshot"),
   getScreenshots: () => ipcRenderer.invoke("get-screenshots"),
   deleteScreenshot: (path: string) =>

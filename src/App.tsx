@@ -207,11 +207,18 @@ const App: React.FC = () => {
     logLaunch()
   }, [])
 
+  // View-aware dimension management - only update when UpdateModal is NOT showing
+  // This prevents the UpdateModal from being affected by other panel sizes
   useEffect(() => {
+    // Skip dimension updates when UpdateModal is showing - it manages its own dimensions
+    if (showUpdateModal) return
     if (!containerRef.current) return
 
     const updateHeight = () => {
       if (!containerRef.current) return
+      // Don't update if UpdateModal is showing
+      if (showUpdateModal) return
+      
       const height = containerRef.current.scrollHeight
       const width = containerRef.current.scrollWidth
       window.electronAPI?.updateContentDimensions({ width, height })
@@ -243,7 +250,7 @@ const App: React.FC = () => {
       resizeObserver.disconnect()
       mutationObserver.disconnect()
     }
-  }, [view]) // Re-run when view changes
+  }, [view, showUpdateModal]) // Re-run when view or modal state changes
   useEffect(() => {
     const cleanupFunctions = [
       window.electronAPI.onUnauthorized(() => {

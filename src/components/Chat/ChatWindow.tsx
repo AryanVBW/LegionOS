@@ -602,7 +602,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               <Bot className="w-4 h-4 text-blue-300" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-white">AI Assistant</h3>
+              <h3 className="text-sm font-semibold text-white">Nexus Agent</h3>
               {aiStatus ? (
                 <p className="text-[10px] text-white/50 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span>

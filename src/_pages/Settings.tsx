@@ -76,29 +76,8 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
     loadSettings()
   }, [])
 
-  // Height update logic
-  useEffect(() => {
-    const updateDimensions = () => {
-      if (contentRef.current) {
-        const contentHeight = contentRef.current.scrollHeight
-        const contentWidth = contentRef.current.scrollWidth
-        window.electronAPI.updateContentDimensions({
-          width: contentWidth,
-          height: contentHeight
-        })
-      }
-    }
-
-    const resizeObserver = new ResizeObserver(updateDimensions)
-    if (contentRef.current) {
-      resizeObserver.observe(contentRef.current)
-    }
-    updateDimensions()
-
-    return () => {
-      resizeObserver.disconnect()
-    }
-  }, [providers])
+  // Height update logic - removed duplicate ResizeObserver
+  // App.tsx handles global dimension updates to prevent conflicts with UpdateModal
 
   const loadSettings = async () => {
     try {

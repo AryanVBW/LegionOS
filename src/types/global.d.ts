@@ -4,6 +4,7 @@ interface Window {
       width: number
       height: number
     }) => Promise<void>
+    getWindowBounds: () => Promise<{ x: number; y: number; width: number; height: number } | null>
     getScreenshots: () => Promise<Array<{ id: string; preview: string }>>
 
     //GLOBAL EVENTS

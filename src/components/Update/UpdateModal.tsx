@@ -10,7 +10,7 @@
  * Uses blockmap for delta updates - only downloads changed parts.
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { Download, ExternalLink, RefreshCw, AlertTriangle, X, Loader2, Shield, Rocket, ArrowRight, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -82,10 +82,10 @@ const RadarDetection: React.FC<{
   const glowColor = mode === 'error' ? 'rgba(239,68,68,0.9)' : mode === 'ready' ? 'rgba(16,185,129,0.9)' : 'rgba(99,102,241,0.9)'
 
   return (
-    <div className="relative h-[220px] w-full max-w-[240px] mx-auto">
+    <div className="relative h-[320px] w-full max-w-[300px] mx-auto">
       {/* Radar sweep light */}
       <motion.div
-        className="pointer-events-none absolute bottom-[10px] left-[118px] h-[200px] w-[200px] origin-bottom-left"
+        className="pointer-events-none absolute bottom-[10px] left-[148px] h-[280px] w-[280px] origin-bottom-left"
         style={{
           background: `radial-gradient(circle at 0% 100%, rgba(99, 102, 241, 0.25) 5%, transparent 55%)`,
         }}
@@ -102,10 +102,11 @@ const RadarDetection: React.FC<{
       />
 
       {/* Concentric radar rings */}
-      <div className="absolute left-1/2 top-[35px] h-full w-[140%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
-      <div className="absolute left-1/2 top-[75px] h-full w-[115%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
-      <div className="absolute left-1/2 top-[115px] h-full w-[90%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
-      <div className="absolute left-1/2 top-[155px] h-full w-[65%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
+      <div className="absolute left-1/2 top-[45px] h-full w-[140%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
+      <div className="absolute left-1/2 top-[95px] h-full w-[120%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
+      <div className="absolute left-1/2 top-[145px] h-full w-[100%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
+      <div className="absolute left-1/2 top-[195px] h-full w-[80%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
+      <div className="absolute left-1/2 top-[245px] h-full w-[60%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
 
       {/* Static detection points */}
       <svg width="100%" height="100%" className="pointer-events-none absolute left-0 top-0 opacity-60">
@@ -224,7 +225,7 @@ const RadarDetection: React.FC<{
       )}
 
       {/* Center hub */}
-      <div className="absolute bottom-0 left-1/2 h-20 w-20 -translate-x-1/2 rounded-full border border-neutral-800 bg-black" />
+      <div className="absolute bottom-0 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full border border-neutral-800 bg-black" />
     </div>
   )
 }
@@ -248,6 +249,9 @@ const ProgressBar: React.FC<{ progress: number; className?: string }> = ({ progr
   </div>
 )
 
+// Store previous dimensions to restore when modal closes
+const MODAL_DIMENSIONS = { width: 520, height: 780 }
+
 export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = false }) => {
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
   const [isChecking, setIsChecking] = useState(true)
@@ -256,13 +260,38 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
   const [isDownloaded, setIsDownloaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showReleaseNotes, setShowReleaseNotes] = useState(false)
+  
+  // Use ref to store previous dimensions so cleanup can access them
+  const previousDimensionsRef = useRef<{ width: number; height: number } | null>(null)
 
-  // Ensure the Electron window is large enough to show the full update modal
+  // Save current dimensions and set modal dimensions on mount
+  // Restore previous dimensions on unmount
   useEffect(() => {
-    window.electronAPI?.updateContentDimensions?.({
-      width: 480,
-      height: 640
-    })
+    // Get current window bounds before changing
+    const getCurrentBounds = async () => {
+      try {
+        const bounds = await window.electronAPI?.getWindowBounds?.()
+        if (bounds) {
+          previousDimensionsRef.current = { width: bounds.width, height: bounds.height }
+        }
+      } catch (e) {
+        // Fallback - just set modal dimensions
+      }
+    }
+    getCurrentBounds()
+    
+    // Set modal dimensions after a small delay to ensure bounds are captured
+    const timer = setTimeout(() => {
+      window.electronAPI?.updateContentDimensions?.(MODAL_DIMENSIONS)
+    }, 50)
+    
+    // Cleanup: restore previous dimensions when modal closes
+    return () => {
+      clearTimeout(timer)
+      if (previousDimensionsRef.current) {
+        window.electronAPI?.updateContentDimensions?.(previousDimensionsRef.current)
+      }
+    }
   }, [])
 
   // Check for updates on mount
@@ -417,7 +446,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
         <motion.div
           className={cn(
             "relative overflow-hidden",
-            "w-full max-w-[380px]",
+            "w-full max-w-[460px]",
             "rounded-xl border border-neutral-800 bg-black",
             "shadow-2xl shadow-black/50"
           )}
