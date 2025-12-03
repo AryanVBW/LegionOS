@@ -253,6 +253,42 @@ interface ElectronAPI {
     installHint?: string;
   }>
   terminalRefreshSystemEnv: () => Promise<any>
+  
+  // Auto Update methods - Mandatory update system
+  updateCheck: () => Promise<{
+    available: boolean;
+    mandatory: boolean;
+    currentVersion: string;
+    latestVersion: string;
+    releaseNotes: string;
+    releaseDate: string;
+    downloadUrl: string;
+    downloadSize?: number;
+    additionalFiles?: Array<{
+      name: string;
+      url: string;
+      size: number;
+      required: boolean;
+      description?: string;
+    }>;
+    error?: string;
+  }>
+  updateGetStatus: () => Promise<any>
+  updateDownload: () => Promise<{ success: boolean; error?: string }>
+  updateInstall: () => void
+  updateOpenReleases: () => Promise<{ success: boolean }>
+  updateDismiss: () => Promise<{ success: boolean }>
+  updateGetVersion: () => Promise<string>
+  updateDownloadAdditional: (fileUrl: string, fileName: string) => Promise<{ success: boolean; path?: string; error?: string }>
+  
+  // Auto Update event listeners
+  onUpdateAvailable: (callback: (status: any) => void) => () => void
+  onUpdateNotAvailable: (callback: () => void) => () => void
+  onUpdateDownloadProgress: (callback: (progress: { percent: number; bytesPerSecond: number; transferred: number; total: number }) => void) => () => void
+  onUpdateDownloaded: (callback: (info: any) => void) => () => void
+  onUpdateError: (callback: (data: { error: string }) => void) => () => void
+  onUpdateChecking: (callback: () => void) => () => void
+  onAdditionalFileProgress: (callback: (data: { fileName: string; percent: number; transferred: number; total: number }) => void) => () => void
 }
 
 export const PROCESSING_EVENTS = {
@@ -722,7 +758,69 @@ contextBridge.exposeInMainWorld("electronAPI", {
   terminalExecuteWithToolCheck: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) =>
     ipcRenderer.invoke("terminal-execute-with-tool-check", command, options),
   terminalRefreshSystemEnv: () =>
-    ipcRenderer.invoke("terminal-refresh-system-env")
+    ipcRenderer.invoke("terminal-refresh-system-env"),
+  
+  // Auto Update methods - Mandatory update system
+  updateCheck: () => ipcRenderer.invoke("update-check"),
+  updateGetStatus: () => ipcRenderer.invoke("update-get-status"),
+  updateDownload: () => ipcRenderer.invoke("update-download"),
+  updateInstall: () => ipcRenderer.invoke("update-install"),
+  updateOpenReleases: () => ipcRenderer.invoke("update-open-releases"),
+  updateDismiss: () => ipcRenderer.invoke("update-dismiss"),
+  updateGetVersion: () => ipcRenderer.invoke("update-get-version"),
+  updateDownloadAdditional: (fileUrl: string, fileName: string) => 
+    ipcRenderer.invoke("update-download-additional", fileUrl, fileName),
+  
+  // Auto Update event listeners
+  onUpdateAvailable: (callback: (status: any) => void) => {
+    const subscription = (_: any, status: any) => callback(status)
+    ipcRenderer.on("update-available", subscription)
+    return () => {
+      ipcRenderer.removeListener("update-available", subscription)
+    }
+  },
+  onUpdateNotAvailable: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("update-not-available", subscription)
+    return () => {
+      ipcRenderer.removeListener("update-not-available", subscription)
+    }
+  },
+  onUpdateDownloadProgress: (callback: (progress: { percent: number; bytesPerSecond: number; transferred: number; total: number }) => void) => {
+    const subscription = (_: any, progress: any) => callback(progress)
+    ipcRenderer.on("update-download-progress", subscription)
+    return () => {
+      ipcRenderer.removeListener("update-download-progress", subscription)
+    }
+  },
+  onUpdateDownloaded: (callback: (info: any) => void) => {
+    const subscription = (_: any, info: any) => callback(info)
+    ipcRenderer.on("update-downloaded", subscription)
+    return () => {
+      ipcRenderer.removeListener("update-downloaded", subscription)
+    }
+  },
+  onUpdateError: (callback: (data: { error: string }) => void) => {
+    const subscription = (_: any, data: any) => callback(data)
+    ipcRenderer.on("update-error", subscription)
+    return () => {
+      ipcRenderer.removeListener("update-error", subscription)
+    }
+  },
+  onUpdateChecking: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("update-checking", subscription)
+    return () => {
+      ipcRenderer.removeListener("update-checking", subscription)
+    }
+  },
+  onAdditionalFileProgress: (callback: (data: { fileName: string; percent: number; transferred: number; total: number }) => void) => {
+    const subscription = (_: any, data: any) => callback(data)
+    ipcRenderer.on("additional-file-progress", subscription)
+    return () => {
+      ipcRenderer.removeListener("additional-file-progress", subscription)
+    }
+  }
 } as ElectronAPI)
 
 // Auth API exposure
