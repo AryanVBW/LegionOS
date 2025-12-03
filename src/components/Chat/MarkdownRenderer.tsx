@@ -1,15 +1,101 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { CheckCircle, XCircle, AlertTriangle, Info, Wrench, StopCircle, Key, Settings, FileText, Trash2 } from 'lucide-react';
 
 interface MarkdownRendererProps {
   content: string;
   className?: string;
 }
 
+// Icon component for inline rendering
+const StatusIcon: React.FC<{ type: 'success' | 'error' | 'warning' | 'info' | 'tool' | 'stop' | 'key' | 'settings' | 'file' | 'trash' }> = ({ type }) => {
+  const iconClass = "inline-block w-3.5 h-3.5 align-text-bottom mr-0.5";
+  switch (type) {
+    case 'success':
+      return <CheckCircle className={`${iconClass} text-green-400`} />;
+    case 'error':
+      return <XCircle className={`${iconClass} text-red-400`} />;
+    case 'warning':
+      return <AlertTriangle className={`${iconClass} text-yellow-400`} />;
+    case 'info':
+      return <Info className={`${iconClass} text-blue-400`} />;
+    case 'tool':
+      return <Wrench className={`${iconClass} text-purple-400`} />;
+    case 'stop':
+      return <StopCircle className={`${iconClass} text-orange-400`} />;
+    case 'key':
+      return <Key className={`${iconClass} text-yellow-400`} />;
+    case 'settings':
+      return <Settings className={`${iconClass} text-gray-400`} />;
+    case 'file':
+      return <FileText className={`${iconClass} text-blue-300`} />;
+    case 'trash':
+      return <Trash2 className={`${iconClass} text-red-300`} />;
+    default:
+      return null;
+  }
+};
+
+// Map emojis to icon types
+const EMOJI_MAP: Record<string, 'success' | 'error' | 'warning' | 'info' | 'tool' | 'stop' | 'key' | 'settings' | 'file' | 'trash'> = {
+  '✅': 'success',
+  '❌': 'error',
+  '⚠️': 'warning',
+  'ℹ️': 'info',
+  '🔧': 'tool',
+  '⏹️': 'stop',
+  '🔑': 'key',
+  '⚙️': 'settings',
+  '📝': 'file',
+  '🗑️': 'trash',
+};
+
+// Placeholder markers for emoji replacement
+const EMOJI_PLACEHOLDER_PREFIX = '___ICON_';
+const EMOJI_PLACEHOLDER_SUFFIX = '___';
+
 const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, className = '' }) => {
+  // Preprocess content to replace emojis with placeholders
+  const processedContent = useMemo(() => {
+    let result = content;
+    Object.keys(EMOJI_MAP).forEach((emoji, index) => {
+      const placeholder = `${EMOJI_PLACEHOLDER_PREFIX}${index}${EMOJI_PLACEHOLDER_SUFFIX}`;
+      result = result.split(emoji).join(placeholder);
+    });
+    return result;
+  }, [content]);
+
+  // Function to render text with icon replacements
+  const renderTextWithIcons = (text: string): React.ReactNode => {
+    const parts: React.ReactNode[] = [];
+    let lastIndex = 0;
+    const regex = new RegExp(`${EMOJI_PLACEHOLDER_PREFIX}(\\d+)${EMOJI_PLACEHOLDER_SUFFIX}`, 'g');
+    let match;
+
+    while ((match = regex.exec(text)) !== null) {
+      // Add text before the match
+      if (match.index > lastIndex) {
+        parts.push(text.slice(lastIndex, match.index));
+      }
+      // Add the icon
+      const emojiIndex = parseInt(match[1], 10);
+      const emoji = Object.keys(EMOJI_MAP)[emojiIndex];
+      const iconType = EMOJI_MAP[emoji];
+      parts.push(<StatusIcon key={`icon-${match.index}`} type={iconType} />);
+      lastIndex = match.index + match[0].length;
+    }
+
+    // Add remaining text
+    if (lastIndex < text.length) {
+      parts.push(text.slice(lastIndex));
+    }
+
+    return parts.length > 0 ? parts : text;
+  };
+
   return (
     <div className={`markdown-content ${className}`}>
       <ReactMarkdown
@@ -196,9 +282,17 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, class
             loading="lazy"
           />
         ),
+        
+        // Text nodes - replace emoji placeholders with icons
+        text: ({ children }) => {
+          if (typeof children === 'string') {
+            return <>{renderTextWithIcons(children)}</>;
+          }
+          return <>{children}</>;
+        },
       }}
     >
-        {content}
+        {processedContent}
       </ReactMarkdown>
     </div>
   );

@@ -112,18 +112,24 @@ export class ConsoleWindowManager {
     window.on("closed", () => {
       state.window = null
       state.isVisible = false
-      // Notify main window that console was closed
-      this.mainWindow?.webContents.send(`console-${type}-closed`)
+      // Notify main window that console was closed (check if not destroyed)
+      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+        this.mainWindow.webContents.send(`console-${type}-closed`)
+      }
     })
 
     window.on("hide", () => {
       state.isVisible = false
-      this.mainWindow?.webContents.send(`console-${type}-visibility-changed`, false)
+      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+        this.mainWindow.webContents.send(`console-${type}-visibility-changed`, false)
+      }
     })
 
     window.on("show", () => {
       state.isVisible = true
-      this.mainWindow?.webContents.send(`console-${type}-visibility-changed`, true)
+      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+        this.mainWindow.webContents.send(`console-${type}-visibility-changed`, true)
+      }
     })
 
     // macOS specific settings
@@ -230,15 +236,19 @@ export class ConsoleWindowManager {
   // Send MCP logs to MCP console
   public sendMCPLog(log: any): void {
     this.sendToConsole('mcp', 'mcp-log', log)
-    // Also send to main window for inline display
-    this.mainWindow?.webContents.send('mcp-log', log)
+    // Also send to main window for inline display (check if not destroyed)
+    if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+      this.mainWindow.webContents.send('mcp-log', log)
+    }
   }
 
   // Send terminal logs to terminal console
   public sendTerminalLog(log: any): void {
     this.sendToConsole('terminal', 'terminal-log', log)
-    // Also send to main window for inline display
-    this.mainWindow?.webContents.send('terminal-log', log)
+    // Also send to main window for inline display (check if not destroyed)
+    if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+      this.mainWindow.webContents.send('terminal-log', log)
+    }
   }
 
   // Clean up all console windows

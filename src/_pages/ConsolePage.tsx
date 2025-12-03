@@ -61,6 +61,9 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   const [isLoadingEnv, setIsLoadingEnv] = useState(false)
   const [showSystemInfo, setShowSystemInfo] = useState(false)
   const logsEndRef = useRef<HTMLDivElement>(null)
+  
+  // Track completed commands by their commandId
+  const [completedCommands, setCompletedCommands] = useState<Set<string>>(new Set())
 
   // Initialize click-through behavior for ghost mode
   useClickThrough()
@@ -178,16 +181,29 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
           setIsExecuting(true)
         } else if (log.type === 'success' || log.type === 'error') {
           setIsExecuting(false)
+          // Track completed commands by their commandId
+          if (log.commandId) {
+            setCompletedCommands(prev => new Set([...prev, log.commandId!]))
+          }
         }
       })
       const unsubClear = window.electronAPI?.onTerminalClearLogs?.(() => {
         setLogs([])
+        setCompletedCommands(new Set())
       })
       
-      // Load existing logs
+      // Load existing logs and build completed commands set
       window.electronAPI?.terminalGetLogs?.().then((existingLogs: TerminalLogEntry[]) => {
         if (existingLogs?.length > 0) {
           setLogs(existingLogs)
+          // Build set of completed command IDs from existing logs
+          const completed = new Set<string>()
+          existingLogs.forEach(log => {
+            if ((log.type === 'success' || log.type === 'error') && log.commandId) {
+              completed.add(log.commandId)
+            }
+          })
+          setCompletedCommands(completed)
         }
       })
       
@@ -242,7 +258,19 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
     })
   }
 
-  const getLogIcon = (logType: string) => {
+  // Get icon for log entry - for command type, check if it's completed
+  const getLogIcon = (log: MCPLogEntry | TerminalLogEntry) => {
+    const logType = log.type
+    
+    // For command type, check if this command has completed
+    if (logType === 'command' && 'commandId' in log && log.commandId) {
+      const isCompleted = completedCommands.has(log.commandId)
+      if (isCompleted) {
+        return <CheckCircle className="w-3 h-3 text-green-400" />
+      }
+      return <Loader2 className="w-3 h-3 text-blue-400 animate-spin" />
+    }
+    
     switch (logType) {
       case 'success':
       case 'tool_result':
@@ -253,7 +281,6 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
         return <AlertTriangle className="w-3 h-3 text-yellow-400" />
       case 'action':
       case 'tool_call':
-      case 'command':
         return <Loader2 className="w-3 h-3 text-blue-400 animate-spin" />
       case 'instruction':
         return <Info className="w-3 h-3 text-purple-400" />
@@ -480,7 +507,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
                 className={`px-3 py-2 border-l-2 ${getLogColor(log.type)} hover:bg-white/5 transition-colors`}
               >
                 <div className="flex items-start gap-2">
-                  {getLogIcon(log.type)}
+                  {getLogIcon(log)}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-[9px] text-white/40 font-mono">
