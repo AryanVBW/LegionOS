@@ -1,19 +1,19 @@
 /**
- * UpdateModal - Enhanced Mandatory Update Modal Component
+ * UpdateModal - Premium Update Modal Component
  * 
- * Features stunning WebGL 3D effects and animations for:
- * - Checking for updates (animated scanning effect)
- * - Update available (pulsing glow)
- * - Mandatory update (warning animations)
- * - Download progress (3D progress visualization)
- * - Ready to install (success celebration)
+ * Features ForgeUI-inspired design with:
+ * - Smooth motion animations
+ * - Radar scanning effect for checking state
+ * - Premium progress bar with shimmer
+ * - Clean, professional dark theme
  * 
  * Uses blockmap for delta updates - only downloads changed parts.
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { Download, ExternalLink, RefreshCw, AlertTriangle, CheckCircle, X, Loader2, Sparkles, Zap, Shield, Rocket } from 'lucide-react'
-import UpdateBackground3D from './UpdateBackground3D'
+import { motion, AnimatePresence } from 'motion/react'
+import { Download, ExternalLink, RefreshCw, AlertTriangle, X, Loader2, Shield, Rocket, ArrowRight, Check } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface UpdateStatus {
   available: boolean
@@ -48,137 +48,205 @@ interface UpdateModalProps {
   forceShow?: boolean
 }
 
-// Animated gradient text component
-const GradientText: React.FC<{ children: React.ReactNode; className?: string; colors?: string }> = ({ 
-  children, 
-  className = '',
-  colors = 'from-blue-400 via-purple-400 to-cyan-400'
-}) => (
-  <span className={`bg-gradient-to-r ${colors} bg-clip-text text-transparent animate-gradient bg-[length:200%_auto] ${className}`}>
-    {children}
-  </span>
-)
+// Radar scanning positions for the detection animation
+const radarPositions = [
+  { top: "60px", left: "40px" },
+  { top: "120px", left: "85px" },
+  { top: "90px", left: "180px" },
+  { top: "150px", left: "130px" },
+  { top: "80px", left: "100px" },
+  { top: "130px", left: "25px" },
+  { top: "170px", left: "70px" },
+  { top: "140px", left: "190px" },
+  { top: "50px", left: "160px" },
+]
 
-// Animated icon wrapper
-const AnimatedIcon: React.FC<{ 
-  children: React.ReactNode
-  mode: 'checking' | 'available' | 'mandatory' | 'downloading' | 'ready' | 'error'
-}> = ({ children, mode }) => {
-  const animations = {
-    checking: 'animate-pulse',
-    available: 'animate-bounce-slow',
-    mandatory: 'animate-shake',
-    downloading: 'animate-spin-slow',
-    ready: 'animate-celebrate',
-    error: 'animate-shake'
-  }
-  
-  const glowColors = {
-    checking: 'shadow-blue-500/50',
-    available: 'shadow-blue-500/50',
-    mandatory: 'shadow-amber-500/50',
-    downloading: 'shadow-cyan-500/50',
-    ready: 'shadow-green-500/50',
-    error: 'shadow-red-500/50'
-  }
-  
-  return (
-    <div className={`relative ${animations[mode]}`}>
-      <div className={`absolute inset-0 blur-xl opacity-60 ${glowColors[mode]} bg-current rounded-full scale-150`} />
-      <div className="relative">
-        {children}
-      </div>
-    </div>
-  )
-}
+// Radar Detection Animation Component (ForgeUI-inspired)
+const RadarDetection: React.FC<{ 
+  isActive: boolean
+  mode: 'checking' | 'downloading' | 'ready' | 'error'
+  progress?: number 
+}> = ({ isActive, mode, progress = 0 }) => {
+  const [currentIndex, setCurrentIndex] = useState(0)
 
-// Particle effect component
-const ParticleField: React.FC<{ count?: number; color?: string }> = ({ count = 20, color = 'bg-blue-400' }) => {
-  const particles = useMemo(() => 
-    Array.from({ length: count }, (_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      size: 2 + Math.random() * 4,
-      duration: 2 + Math.random() * 3,
-      delay: Math.random() * 2
-    })), [count]
-  )
-  
+  useEffect(() => {
+    if (!isActive || mode !== 'checking') return
+    setCurrentIndex(1)
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % radarPositions.length)
+    }, 2500)
+    return () => clearInterval(interval)
+  }, [isActive, mode])
+
+  const dotColor = mode === 'error' ? 'bg-red-500' : mode === 'ready' ? 'bg-emerald-500' : 'bg-indigo-500'
+  const glowColor = mode === 'error' ? 'rgba(239,68,68,0.9)' : mode === 'ready' ? 'rgba(16,185,129,0.9)' : 'rgba(99,102,241,0.9)'
+
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      {particles.map(p => (
-        <div
-          key={p.id}
-          className={`absolute rounded-full ${color} opacity-60 animate-float`}
+    <div className="relative h-[220px] w-full max-w-[240px] mx-auto">
+      {/* Radar sweep light */}
+      <motion.div
+        className="pointer-events-none absolute bottom-[10px] left-[118px] h-[200px] w-[200px] origin-bottom-left"
+        style={{
+          background: `radial-gradient(circle at 0% 100%, rgba(99, 102, 241, 0.25) 5%, transparent 55%)`,
+        }}
+        initial={{ opacity: 0.6, rotate: -55 }}
+        animate={{
+          opacity: [0.6, 0.9, 0.6],
+          rotate: [-55, -35, -50, -40, -55, -45, -40, -50, -45, -55],
+        }}
+        transition={{
+          duration: 16,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+
+      {/* Concentric radar rings */}
+      <div className="absolute left-1/2 top-[35px] h-full w-[140%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
+      <div className="absolute left-1/2 top-[75px] h-full w-[115%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
+      <div className="absolute left-1/2 top-[115px] h-full w-[90%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
+      <div className="absolute left-1/2 top-[155px] h-full w-[65%] -translate-x-1/2 rounded-full border-t border-dashed border-neutral-700/60" />
+
+      {/* Static detection points */}
+      <svg width="100%" height="100%" className="pointer-events-none absolute left-0 top-0 opacity-60">
+        {radarPositions.map((pos, i) => (
+          <g key={i}>
+            <rect
+              x={pos.left}
+              y={pos.top}
+              width={4}
+              height={4}
+              rx={1}
+              ry={1}
+              fill="#404040"
+            />
+          </g>
+        ))}
+      </svg>
+
+      {/* Animated highlight dot */}
+      {mode === 'checking' && (
+        <motion.div
+          layoutId="radar-highlight"
+          className={cn(
+            "absolute flex h-[5px] w-[5px] items-center justify-center rounded-[1px]",
+            "border-t border-indigo-400",
+            dotColor
+          )}
           style={{
-            left: `${p.x}%`,
-            top: `${p.y}%`,
-            width: p.size,
-            height: p.size,
-            animationDuration: `${p.duration}s`,
-            animationDelay: `${p.delay}s`
+            ...radarPositions[currentIndex],
+            boxShadow: `0 0 10px 4px ${glowColor}`,
           }}
-        />
-      ))}
+          transition={{
+            type: "spring",
+            stiffness: 280,
+            damping: 65,
+          }}
+        >
+          <motion.div
+            key={`pulse-${currentIndex}`}
+            className="absolute -left-1.5 -top-1.5 h-[300%] w-[270%] rounded-full border border-indigo-500"
+            initial={{ scale: 1, opacity: 0.6 }}
+            animate={{ scale: 1.8, opacity: [0.6, 0.9, 0] }}
+            transition={{
+              duration: 1.1,
+              ease: "easeOut",
+              delay: 1.2,
+            }}
+          />
+          <motion.div
+            key={`glow-${currentIndex}`}
+            initial={{ scale: 1 }}
+            animate={{ scale: [1, 1.25, 1] }}
+            transition={{
+              duration: 0.9,
+              ease: "easeInOut",
+              delay: 1.2,
+            }}
+            className="absolute -left-1.5 -top-1.5 h-[300%] w-[270%] scale-[1.3] rounded-full border border-indigo-500"
+            style={{ boxShadow: `0 0 18px 4px rgba(99,102,241,0.5)` }}
+          />
+        </motion.div>
+      )}
+
+      {/* Progress indicator for downloading state */}
+      {mode === 'downloading' && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="relative">
+            <svg width="100" height="100" className="transform -rotate-90">
+              <circle
+                cx="50"
+                cy="50"
+                r="42"
+                fill="none"
+                stroke="#262626"
+                strokeWidth="4"
+              />
+              <motion.circle
+                cx="50"
+                cy="50"
+                r="42"
+                fill="none"
+                stroke="url(#progressGradientRadar)"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray={264}
+                initial={{ strokeDashoffset: 264 }}
+                animate={{ strokeDashoffset: 264 - (progress / 100) * 264 }}
+                transition={{ duration: 0.3, ease: "easeOut" }}
+              />
+              <defs>
+                <linearGradient id="progressGradientRadar" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#6366f1" />
+                  <stop offset="100%" stopColor="#a5b4fc" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-xl font-semibold text-neutral-100">{Math.round(progress)}%</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Success checkmark for ready state */}
+      {mode === 'ready' && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <motion.div
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+            className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-500/40"
+          >
+            <Check className="h-10 w-10 text-emerald-400" />
+          </motion.div>
+        </div>
+      )}
+
+      {/* Center hub */}
+      <div className="absolute bottom-0 left-1/2 h-20 w-20 -translate-x-1/2 rounded-full border border-neutral-800 bg-black" />
     </div>
   )
 }
 
-// Scanning line effect
-const ScanningEffect: React.FC = () => (
-  <div className="absolute inset-0 overflow-hidden pointer-events-none">
-    <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-blue-400 to-transparent animate-scan" />
-    <div className="absolute inset-x-0 h-8 bg-gradient-to-b from-blue-400/20 to-transparent animate-scan" />
+// Premium Progress Bar Component
+const ProgressBar: React.FC<{ progress: number; className?: string }> = ({ progress, className }) => (
+  <div className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-neutral-800", className)}>
+    <motion.div
+      className="absolute inset-y-0 left-0 bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-400 rounded-full"
+      initial={{ width: 0 }}
+      animate={{ width: `${progress}%` }}
+      transition={{ duration: 0.4, ease: "easeOut" }}
+    />
+    {/* Shimmer effect */}
+    <motion.div
+      className="absolute inset-y-0 w-20 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+      animate={{ x: ["-100%", "400%"] }}
+      transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
+      style={{ width: `${Math.min(progress, 100)}%` }}
+    />
   </div>
 )
-
-// Progress ring component
-const ProgressRing: React.FC<{ progress: number; size?: number; strokeWidth?: number }> = ({ 
-  progress, 
-  size = 120, 
-  strokeWidth = 4 
-}) => {
-  const radius = (size - strokeWidth) / 2
-  const circumference = radius * 2 * Math.PI
-  const offset = circumference - (progress / 100) * circumference
-  
-  return (
-    <svg width={size} height={size} className="transform -rotate-90">
-      {/* Background ring */}
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={strokeWidth}
-        className="text-zinc-800"
-      />
-      {/* Progress ring */}
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        fill="none"
-        stroke="url(#progressGradient)"
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={offset}
-        className="transition-all duration-300 ease-out"
-      />
-      {/* Gradient definition */}
-      <defs>
-        <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#3b82f6" />
-          <stop offset="50%" stopColor="#8b5cf6" />
-          <stop offset="100%" stopColor="#06b6d4" />
-        </linearGradient>
-      </defs>
-    </svg>
-  )
-}
 
 export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = false }) => {
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null)
@@ -189,15 +257,13 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
   const [error, setError] = useState<string | null>(null)
   const [showReleaseNotes, setShowReleaseNotes] = useState(false)
 
-  // Determine current mode for animations
-  const currentMode = useMemo(() => {
-    if (error) return 'error'
-    if (isChecking) return 'checking'
-    if (isDownloaded) return 'ready'
-    if (isDownloading) return 'downloading'
-    if (updateStatus?.mandatory) return 'mandatory'
-    return 'available'
-  }, [error, isChecking, isDownloaded, isDownloading, updateStatus?.mandatory])
+  // Ensure the Electron window is large enough to show the full update modal
+  useEffect(() => {
+    window.electronAPI?.updateContentDimensions?.({
+      width: 480,
+      height: 640
+    })
+  }, [])
 
   // Check for updates on mount
   useEffect(() => {
@@ -322,425 +388,349 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
     return `${minutes}m ${secs}s`
   }
 
+  // Determine radar mode for the animation
+  const radarMode = useMemo(() => {
+    if (error) return 'error'
+    if (isChecking) return 'checking'
+    if (isDownloaded) return 'ready'
+    if (isDownloading) return 'downloading'
+    return 'checking'
+  }, [error, isChecking, isDownloaded, isDownloading]) as 'checking' | 'downloading' | 'ready' | 'error'
+
   // Don't show if no update available and not force showing
   if (!isChecking && !updateStatus?.available && !forceShow) {
     return null
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center">
-      {/* Backdrop with blur */}
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-md" />
-      
-      {/* Modal container */}
-      <div className="relative w-full max-w-lg mx-4 animate-modal-enter">
-        {/* Outer glow effect */}
-        <div className={`absolute -inset-1 rounded-3xl blur-xl opacity-30 transition-colors duration-500 ${
-          currentMode === 'mandatory' || currentMode === 'error' ? 'bg-amber-500' :
-          currentMode === 'ready' ? 'bg-green-500' :
-          currentMode === 'downloading' ? 'bg-cyan-500' :
-          'bg-blue-500'
-        }`} />
+    <AnimatePresence>
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+        {/* Backdrop */}
+        <motion.div 
+          className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        />
         
-        {/* Main modal */}
-        <div className="relative bg-gradient-to-b from-zinc-900/95 to-zinc-950/95 rounded-2xl border border-zinc-700/50 shadow-2xl overflow-hidden">
-          {/* WebGL Background */}
-          <UpdateBackground3D 
-            mode={currentMode} 
-            progress={downloadProgress?.percent || 0} 
-          />
-          
-          {/* Particle effects */}
-          <ParticleField 
-            count={15} 
-            color={
-              currentMode === 'mandatory' ? 'bg-amber-400' :
-              currentMode === 'ready' ? 'bg-green-400' :
-              currentMode === 'downloading' ? 'bg-cyan-400' :
-              'bg-blue-400'
-            } 
-          />
-          
-          {/* Scanning effect for checking state */}
-          {isChecking && <ScanningEffect />}
-          
-          {/* Header */}
-          <div className="relative px-6 pt-8 pb-4">
-            {/* Close button - only for non-mandatory updates */}
-            {!updateStatus?.mandatory && onClose && !isChecking && (
-              <button
-                onClick={handleDismiss}
-                className="absolute top-4 right-4 p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800/50 transition-all duration-200 hover:scale-110"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            )}
+        {/* Modal Card - ForgeUI inspired */}
+        <motion.div
+          className={cn(
+            "relative overflow-hidden",
+            "w-full max-w-[380px]",
+            "rounded-xl border border-neutral-800 bg-black",
+            "shadow-2xl shadow-black/50"
+          )}
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ type: "spring", stiffness: 300, damping: 30 }}
+        >
+          {/* Close button - only for non-mandatory updates */}
+          {!updateStatus?.mandatory && onClose && !isChecking && (
+            <button
+              onClick={handleDismiss}
+              className="absolute top-3 right-3 z-10 p-1.5 rounded-lg text-neutral-500 hover:text-neutral-300 hover:bg-neutral-800/50 transition-all duration-200"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
 
-            {/* Animated Icon */}
-            <div className="flex justify-center mb-6">
-              <AnimatedIcon mode={currentMode}>
-                <div className={`p-5 rounded-2xl backdrop-blur-sm ${
-                  currentMode === 'ready' 
-                    ? 'bg-green-500/20 border border-green-500/30' 
-                    : currentMode === 'mandatory' || currentMode === 'error'
-                      ? 'bg-amber-500/20 border border-amber-500/30' 
-                      : currentMode === 'downloading'
-                        ? 'bg-cyan-500/20 border border-cyan-500/30'
-                        : 'bg-blue-500/20 border border-blue-500/30'
-                }`}>
-                  {isChecking ? (
-                    <div className="relative">
-                      <Sparkles className="w-12 h-12 text-blue-400" />
-                      <div className="absolute inset-0 animate-ping">
-                        <Sparkles className="w-12 h-12 text-blue-400 opacity-50" />
-                      </div>
-                    </div>
-                  ) : isDownloaded ? (
-                    <Rocket className="w-12 h-12 text-green-400" />
-                  ) : currentMode === 'mandatory' || currentMode === 'error' ? (
-                    <Shield className="w-12 h-12 text-amber-400" />
-                  ) : isDownloading ? (
-                    <Zap className="w-12 h-12 text-cyan-400" />
-                  ) : (
-                    <Download className="w-12 h-12 text-blue-400" />
-                  )}
-                </div>
-              </AnimatedIcon>
-            </div>
+          {/* Radar Animation Area */}
+          <div className="relative pt-6 pb-2">
+            <RadarDetection 
+              isActive={isChecking || isDownloading}
+              mode={radarMode}
+              progress={downloadProgress?.percent || 0}
+            />
+          </div>
 
-            {/* Title with gradient */}
-            <h2 className="text-2xl font-bold text-center mb-3">
-              {isChecking ? (
-                <GradientText colors="from-blue-400 via-purple-400 to-cyan-400">
-                  Checking for Updates
-                </GradientText>
-              ) : isDownloaded ? (
-                <GradientText colors="from-green-400 via-emerald-400 to-teal-400">
-                  Ready to Launch!
-                </GradientText>
-              ) : currentMode === 'mandatory' ? (
-                <GradientText colors="from-amber-400 via-orange-400 to-red-400">
-                  Update Required
-                </GradientText>
-              ) : isDownloading ? (
-                <GradientText colors="from-cyan-400 via-blue-400 to-purple-400">
-                  Downloading Update
-                </GradientText>
-              ) : (
-                <GradientText colors="from-blue-400 via-purple-400 to-pink-400">
-                  New Version Available
-                </GradientText>
-              )}
-            </h2>
-
-            {/* Subtitle */}
-            <p className="text-center text-zinc-400 text-sm">
+          {/* Content Area */}
+          <div className="px-5 pb-6">
+            {/* Title */}
+            <motion.h3 
+              className="text-base font-semibold text-neutral-100 text-center"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+            >
               {isChecking 
-                ? 'Scanning for the latest version...'
+                ? 'Checking for Updates'
                 : isDownloaded
-                  ? 'Your update is ready. Restart to apply changes.'
+                  ? 'Ready to Install'
+                  : isDownloading
+                    ? 'Downloading Update'
+                    : updateStatus?.mandatory
+                      ? 'Update Required'
+                      : 'New Version Available'
+              }
+            </motion.h3>
+
+            {/* Description */}
+            <motion.p 
+              className="mt-2 text-xs text-neutral-400 text-center leading-relaxed"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+            >
+              {isChecking 
+                ? 'Scanning for the latest version of Nexus-V...'
+                : isDownloaded
+                  ? 'Your update is ready. Restart to apply the latest improvements.'
                   : isDownloading
                     ? 'Using delta updates for faster download...'
                     : updateStatus?.mandatory
-                      ? 'This update is required to continue using Nexus-V'
-                      : 'A new version of Nexus-V is available'
+                      ? 'This security update is required to continue using Nexus-V.'
+                      : 'A newer version of Nexus-V is available with improvements and fixes.'
               }
-            </p>
+            </motion.p>
 
-            {/* Version info */}
+            {/* Version badges */}
             {updateStatus && !isChecking && (
-              <div className="flex items-center justify-center gap-3 mt-4">
-                <span className="px-3 py-1.5 bg-zinc-800/80 rounded-lg text-sm text-zinc-300 font-mono">
+              <motion.div 
+                className="flex items-center justify-center gap-2 mt-4"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+              >
+                <span className="px-2.5 py-1 bg-neutral-900 border border-neutral-800 rounded-md text-xs text-neutral-400 font-mono">
                   v{updateStatus.currentVersion}
                 </span>
-                <div className="flex items-center gap-1 text-zinc-500">
-                  <div className="w-6 h-px bg-gradient-to-r from-zinc-600 to-transparent" />
-                  <Sparkles className="w-4 h-4 text-purple-400" />
-                  <div className="w-6 h-px bg-gradient-to-l from-zinc-600 to-transparent" />
-                </div>
-                <span className="px-3 py-1.5 bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/30 rounded-lg text-sm text-blue-300 font-mono font-medium">
+                <ArrowRight className="w-3.5 h-3.5 text-neutral-600" />
+                <span className="px-2.5 py-1 bg-indigo-500/10 border border-indigo-500/30 rounded-md text-xs text-indigo-300 font-mono font-medium">
                   v{updateStatus.latestVersion}
                 </span>
-              </div>
-            )}
-          </div>
-
-          {/* Content */}
-          <div className="relative px-6 pb-6">
-            {/* Loading state with animated dots */}
-            {isChecking && (
-              <div className="flex flex-col items-center py-8">
-                <div className="flex gap-2 mb-4">
-                  {[0, 1, 2].map(i => (
-                    <div
-                      key={i}
-                      className="w-3 h-3 rounded-full bg-blue-400 animate-bounce"
-                      style={{ animationDelay: `${i * 0.15}s` }}
-                    />
-                  ))}
-                </div>
-                <p className="text-zinc-400 text-sm">Connecting to update server...</p>
-              </div>
+              </motion.div>
             )}
 
             {/* Error state */}
             {error && (
-              <div className="mb-4 p-4 bg-red-500/10 border border-red-500/30 rounded-xl backdrop-blur-sm">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+              <motion.div 
+                className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-red-400 text-sm font-medium">Update Error</p>
-                    <p className="text-red-400/80 text-xs mt-1">{error}</p>
+                    <p className="text-xs text-red-400 font-medium">Update Error</p>
+                    <p className="text-xs text-red-400/70 mt-0.5">{error}</p>
                   </div>
                 </div>
                 <button
                   onClick={checkForUpdates}
-                  className="mt-3 text-xs text-red-400 hover:text-red-300 flex items-center gap-1.5 transition-colors"
+                  className="mt-2 text-xs text-red-400 hover:text-red-300 flex items-center gap-1 transition-colors"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  Try again
+                  <RefreshCw className="w-3 h-3" />
+                  Retry
                 </button>
-              </div>
+              </motion.div>
             )}
 
-            {/* Update info */}
-            {updateStatus?.available && !isChecking && (
-              <>
-                {/* Mandatory warning with animation */}
-                {updateStatus.mandatory && !isDownloading && !isDownloaded && (
-                  <div className="mb-4 p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl backdrop-blur-sm animate-pulse-slow">
-                    <div className="flex items-start gap-3">
-                      <Shield className="w-5 h-5 text-amber-400 flex-shrink-0" />
-                      <div>
-                        <p className="text-amber-300 text-sm font-medium">Security Update</p>
-                        <p className="text-amber-400/80 text-xs mt-1">
-                          This update contains important security fixes and improvements.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+            {/* Download Progress */}
+            {isDownloading && downloadProgress && (
+              <motion.div 
+                className="mt-4 space-y-3"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <ProgressBar progress={downloadProgress.percent} />
+                <div className="flex justify-between text-xs text-neutral-500">
+                  <span>{formatBytes(downloadProgress.transferred)} / {formatBytes(downloadProgress.total)}</span>
+                  <span>{formatSpeed(downloadProgress.bytesPerSecond)}</span>
+                </div>
+              </motion.div>
+            )}
 
-                {/* Download progress with 3D ring */}
-                {isDownloading && downloadProgress && (
-                  <div className="mb-6">
-                    <div className="flex items-center justify-center mb-4">
-                      <div className="relative">
-                        <ProgressRing progress={downloadProgress.percent} size={100} strokeWidth={6} />
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="text-2xl font-bold text-white">
-                            {Math.round(downloadProgress.percent)}%
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {/* Progress details */}
-                    <div className="bg-zinc-800/50 rounded-xl p-3 backdrop-blur-sm">
-                      <div className="flex justify-between text-xs text-zinc-400 mb-2">
-                        <span className="flex items-center gap-1.5">
-                          <Zap className="w-3.5 h-3.5 text-cyan-400" />
-                          {formatSpeed(downloadProgress.bytesPerSecond)}
-                        </span>
-                        <span>
-                          ETA: {formatETA(downloadProgress.bytesPerSecond, downloadProgress.total - downloadProgress.transferred)}
-                        </span>
-                      </div>
-                      <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
-                        <div 
-                          className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-cyan-500 transition-all duration-300 relative"
-                          style={{ width: `${downloadProgress.percent}%` }}
-                        >
-                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
-                        </div>
-                      </div>
-                      <div className="flex justify-between text-xs text-zinc-500 mt-2">
-                        <span>{formatBytes(downloadProgress.transferred)}</span>
-                        <span>{formatBytes(downloadProgress.total)}</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
+            {/* Mandatory warning */}
+            {updateStatus?.mandatory && !isDownloading && !isDownloaded && (
+              <motion.div 
+                className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+              >
+                <div className="flex items-start gap-2">
+                  <Shield className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-amber-400/90">
+                    This update contains important security fixes.
+                  </p>
+                </div>
+              </motion.div>
+            )}
 
-                {/* Release notes toggle */}
-                {updateStatus.releaseNotes && !isDownloading && (
-                  <div className="mb-4">
-                    <button
-                      onClick={() => setShowReleaseNotes(!showReleaseNotes)}
-                      className="text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition-colors group"
+            {/* Release notes toggle */}
+            {updateStatus?.releaseNotes && !isDownloading && !isChecking && (
+              <motion.div 
+                className="mt-4"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.25 }}
+              >
+                <button
+                  onClick={() => setShowReleaseNotes(!showReleaseNotes)}
+                  className="text-xs text-neutral-500 hover:text-neutral-300 flex items-center gap-1.5 transition-colors"
+                >
+                  <motion.span
+                    animate={{ rotate: showReleaseNotes ? 90 : 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    ▶
+                  </motion.span>
+                  Release Notes
+                  {updateStatus.releaseDate && (
+                    <span className="text-neutral-600">
+                      • {new Date(updateStatus.releaseDate).toLocaleDateString()}
+                    </span>
+                  )}
+                </button>
+                <AnimatePresence>
+                  {showReleaseNotes && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
                     >
-                      <span className={`transform transition-transform ${showReleaseNotes ? 'rotate-90' : ''}`}>▶</span>
-                      <span>Release Notes</span>
-                      <span className="text-xs text-zinc-600 group-hover:text-zinc-500">
-                        {updateStatus.releaseDate && new Date(updateStatus.releaseDate).toLocaleDateString()}
-                      </span>
-                    </button>
-                    {showReleaseNotes && (
-                      <div className="mt-3 p-4 bg-zinc-800/50 rounded-xl max-h-32 overflow-y-auto backdrop-blur-sm border border-zinc-700/50">
-                        <p className="text-xs text-zinc-300 whitespace-pre-wrap leading-relaxed">
+                      <div className="mt-2 p-3 bg-neutral-900/50 border border-neutral-800 rounded-lg max-h-24 overflow-y-auto">
+                        <p className="text-xs text-neutral-400 whitespace-pre-wrap leading-relaxed">
                           {updateStatus.releaseNotes}
                         </p>
                       </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Additional files info */}
-                {updateStatus.additionalFiles && updateStatus.additionalFiles.length > 0 && !isDownloading && (
-                  <div className="mb-4 p-3 bg-zinc-800/50 rounded-xl backdrop-blur-sm border border-zinc-700/50">
-                    <p className="text-xs text-zinc-400 mb-2 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Additional components included:
-                    </p>
-                    {updateStatus.additionalFiles.map((file, index) => (
-                      <div key={index} className="flex items-center justify-between text-xs py-1">
-                        <span className="text-zinc-300">{file.description || file.name}</span>
-                        <span className="text-zinc-500">{formatBytes(file.size)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Download size */}
-                {updateStatus.downloadSize && !isDownloading && !isDownloaded && (
-                  <p className="text-xs text-zinc-500 text-center mb-4 flex items-center justify-center gap-1.5">
-                    <Download className="w-3.5 h-3.5" />
-                    Delta update: ~{formatBytes(updateStatus.downloadSize)}
-                  </p>
-                )}
-              </>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
             )}
 
-            {/* Actions */}
-            <div className="flex flex-col gap-3">
+            {/* Download size info */}
+            {updateStatus?.downloadSize && !isDownloading && !isDownloaded && !isChecking && (
+              <motion.p 
+                className="mt-3 text-xs text-neutral-600 text-center flex items-center justify-center gap-1"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3 }}
+              >
+                <Download className="w-3 h-3" />
+                Delta update: ~{formatBytes(updateStatus.downloadSize)}
+              </motion.p>
+            )}
+
+            {/* Action Buttons */}
+            <motion.div 
+              className="mt-5 space-y-2"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+            >
               {isDownloaded ? (
                 <button
                   onClick={handleInstall}
-                  className="group relative w-full py-4 px-6 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-400 hover:to-emerald-400 text-white font-semibold rounded-xl transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-green-500/25 hover:shadow-green-500/40 hover:scale-[1.02]"
+                  className={cn(
+                    "group relative w-full py-3 px-4 rounded-lg font-medium text-sm",
+                    "bg-gradient-to-r from-indigo-600 to-indigo-500",
+                    "text-white shadow-lg shadow-indigo-500/20",
+                    "hover:from-indigo-500 hover:to-indigo-400",
+                    "hover:shadow-indigo-500/30 hover:scale-[1.02]",
+                    "active:scale-[0.98]",
+                    "transition-all duration-200",
+                    "flex items-center justify-center gap-2"
+                  )}
                 >
-                  <Rocket className="w-5 h-5 group-hover:animate-bounce" />
+                  <Rocket className="w-4 h-4" />
                   Restart & Install
-                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shimmer" />
+                  {/* Shimmer effect */}
+                  <div className="absolute inset-0 rounded-lg overflow-hidden">
+                    <motion.div
+                      className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                      animate={{ x: ["-100%", "400%"] }}
+                      transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                    />
+                  </div>
                 </button>
               ) : updateStatus?.available && !isChecking ? (
                 <>
                   <button
                     onClick={handleDownload}
                     disabled={isDownloading}
-                    className="group relative w-full py-4 px-6 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-400 hover:to-purple-400 disabled:from-blue-500/50 disabled:to-purple-500/50 text-white font-semibold rounded-xl transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.02] disabled:hover:scale-100"
+                    className={cn(
+                      "group relative w-full py-3 px-4 rounded-lg font-medium text-sm",
+                      "bg-gradient-to-r from-indigo-600 to-indigo-500",
+                      "text-white shadow-lg shadow-indigo-500/20",
+                      "hover:from-indigo-500 hover:to-indigo-400",
+                      "hover:shadow-indigo-500/30 hover:scale-[1.02]",
+                      "active:scale-[0.98]",
+                      "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100",
+                      "transition-all duration-200",
+                      "flex items-center justify-center gap-2"
+                    )}
                   >
                     {isDownloading ? (
                       <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <Loader2 className="w-4 h-4 animate-spin" />
                         Downloading...
                       </>
                     ) : (
                       <>
-                        <Download className="w-5 h-5 group-hover:animate-bounce" />
+                        <Download className="w-4 h-4" />
                         Download Update
                       </>
                     )}
-                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shimmer" />
+                    {/* Shimmer effect */}
+                    {!isDownloading && (
+                      <div className="absolute inset-0 rounded-lg overflow-hidden">
+                        <motion.div
+                          className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                          animate={{ x: ["-100%", "400%"] }}
+                          transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                        />
+                      </div>
+                    )}
                   </button>
 
                   <button
                     onClick={handleOpenReleases}
-                    className="w-full py-3 px-4 bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-300 font-medium rounded-xl transition-all duration-200 flex items-center justify-center gap-2 border border-zinc-700/50 hover:border-zinc-600/50"
+                    className={cn(
+                      "w-full py-2.5 px-4 rounded-lg text-sm",
+                      "bg-neutral-900 border border-neutral-800",
+                      "text-neutral-300 hover:text-neutral-100",
+                      "hover:bg-neutral-800 hover:border-neutral-700",
+                      "transition-all duration-200",
+                      "flex items-center justify-center gap-2"
+                    )}
                   >
-                    <ExternalLink className="w-4 h-4" />
+                    <ExternalLink className="w-3.5 h-3.5" />
                     View on GitHub
                   </button>
 
                   {!updateStatus.mandatory && (
                     <button
                       onClick={handleDismiss}
-                      className="w-full py-2 text-zinc-500 hover:text-zinc-300 text-sm transition-colors"
+                      className="w-full py-2 text-xs text-neutral-600 hover:text-neutral-400 transition-colors"
                     >
                       Remind me later
                     </button>
                   )}
                 </>
               ) : null}
-            </div>
+            </motion.div>
 
-            {/* Mandatory update footer */}
+            {/* Mandatory footer */}
             {updateStatus?.mandatory && !isDownloaded && (
-              <p className="mt-4 text-xs text-center text-zinc-500 flex items-center justify-center gap-1.5">
-                <Shield className="w-3.5 h-3.5" />
-                This popup will appear on every launch until updated
-              </p>
+              <motion.p 
+                className="mt-4 text-xs text-center text-neutral-600 flex items-center justify-center gap-1"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.4 }}
+              >
+                <Shield className="w-3 h-3" />
+                Required on every launch until updated
+              </motion.p>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
-      
-      {/* Custom styles */}
-      <style>{`
-        @keyframes gradient {
-          0% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
-        
-        @keyframes float {
-          0%, 100% { transform: translateY(0) scale(1); opacity: 0.6; }
-          50% { transform: translateY(-20px) scale(1.1); opacity: 0.3; }
-        }
-        
-        @keyframes scan {
-          0% { transform: translateY(-100%); }
-          100% { transform: translateY(400%); }
-        }
-        
-        @keyframes shimmer {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-        
-        @keyframes modal-enter {
-          0% { opacity: 0; transform: scale(0.95) translateY(10px); }
-          100% { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        
-        @keyframes bounce-slow {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-5px); }
-        }
-        
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        
-        @keyframes shake {
-          0%, 100% { transform: translateX(0); }
-          25% { transform: translateX(-2px); }
-          75% { transform: translateX(2px); }
-        }
-        
-        @keyframes celebrate {
-          0%, 100% { transform: scale(1) rotate(0deg); }
-          25% { transform: scale(1.1) rotate(-5deg); }
-          75% { transform: scale(1.1) rotate(5deg); }
-        }
-        
-        @keyframes pulse-slow {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.7; }
-        }
-        
-        .animate-gradient { animation: gradient 3s ease infinite; }
-        .animate-float { animation: float 3s ease-in-out infinite; }
-        .animate-scan { animation: scan 2s linear infinite; }
-        .animate-shimmer { animation: shimmer 2s infinite; }
-        .animate-modal-enter { animation: modal-enter 0.3s ease-out; }
-        .animate-bounce-slow { animation: bounce-slow 2s ease-in-out infinite; }
-        .animate-spin-slow { animation: spin-slow 8s linear infinite; }
-        .animate-shake { animation: shake 0.5s ease-in-out infinite; }
-        .animate-celebrate { animation: celebrate 1s ease-in-out infinite; }
-        .animate-pulse-slow { animation: pulse-slow 2s ease-in-out infinite; }
-      `}</style>
-    </div>
+    </AnimatePresence>
   )
 }
 
