@@ -276,7 +276,7 @@ const MCPConsole: React.FC<MCPConsolePropsExtended> = ({
         <div className="console-header flex items-center justify-between px-3 py-2 border-b border-white/10 bg-gradient-to-r from-purple-500/20 to-blue-500/20 cursor-grab active:cursor-grabbing">
           <div className="flex items-center gap-2">
             <Terminal className="w-4 h-4 text-purple-400" />
-            <span className="text-xs font-semibold text-white">MCP Console</span>
+            <span className="text-xs font-semibold text-white">PowerHub Console</span>
             {activeMCPs.length > 0 && (
               <span className="px-1.5 py-0.5 text-[9px] bg-green-500/20 text-green-400 rounded-full">
                 {activeMCPs.length} active
@@ -354,9 +354,9 @@ const MCPConsole: React.FC<MCPConsolePropsExtended> = ({
               {logs.length === 0 ? (
                 <div className="px-3 py-6 text-center">
                   <Terminal className="w-6 h-6 text-white/20 mx-auto mb-2" />
-                  <p className="text-[10px] text-white/40">No MCP activity yet</p>
+                  <p className="text-[10px] text-white/40">No PowerHub activity yet</p>
                   <p className="text-[9px] text-white/30 mt-1">
-                    MCP logs will appear here when tools are used
+                    PowerHub logs will appear here when tools are used
                   </p>
                 </div>
               ) : (

@@ -1,5 +1,5 @@
 // electron/ConsoleWindowManager.ts
-// Manages separate windows for MCP Console and Terminal Console
+// Manages separate windows for PowerHub Console and System Console
 
 import { BrowserWindow, screen, ipcMain } from "electron"
 import path from "node:path"
@@ -86,7 +86,7 @@ export class ConsoleWindowManager {
       skipTaskbar: true,
       parent: this.mainWindow || undefined,
       modal: false,
-      title: type === 'mcp' ? 'MCP Console' : 'Terminal Console',
+      title: type === 'mcp' ? 'PowerHub Console' : 'System Console',
       type: process.platform === 'darwin' ? 'panel' : undefined
     }
 
