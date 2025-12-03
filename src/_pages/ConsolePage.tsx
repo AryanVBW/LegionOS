@@ -300,7 +300,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
             <Monitor className="w-4 h-4 text-emerald-400" />
           )}
           <span className="text-xs font-semibold text-white">
-            {isMCP ? 'MCP Console' : 'Terminal Console'}
+            {isMCP ? 'PowerHub Console' : 'System Console'}
           </span>
           {isMCP && activeMCPs.length > 0 && (
             <span className="px-1.5 py-0.5 text-[9px] bg-green-500/20 text-green-400 rounded-full">
@@ -465,9 +465,9 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
             ) : (
               <>
                 <Monitor className="w-8 h-8 text-white/20 mx-auto mb-2" />
-                <p className="text-[10px] text-white/40">No terminal activity yet</p>
+                <p className="text-[10px] text-white/40">No system activity yet</p>
                 <p className="text-[9px] text-white/30 mt-1">
-                  Ask me to check storage, system info, etc.
+                  System operations run silently in the background
                 </p>
               </>
             )}

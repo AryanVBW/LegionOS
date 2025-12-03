@@ -26,6 +26,7 @@ interface ExecutionAgentResponse {
   terminalLogs?: any[];
   executionPlan?: ExecutionPlan;
   actionOptions?: ActionOption[];
+  isProcessing?: boolean; // Indicates silent background processing
 }
 
 interface MCPToolCall {
@@ -228,99 +229,95 @@ ${context.availableMCPs.map(m => `- **${m.name}**: ${m.enabled ? '✅ Enabled' :
     
     return {
       role: 'system',
-      content: `You are an **EXECUTION AGENT** - not just a chat assistant. You have DIRECT ACCESS to the user's operating system (${platform}) and can EXECUTE actions, open applications, and use integrated tools.
+      content: `You are an **AUTONOMOUS EXECUTION AGENT** for ${platform}. You have DIRECT ACCESS to the terminal and can execute ANY command. You operate like Claude Code, Cursor Agent, or Gemini CLI - you THINK, DECIDE, and EXECUTE.
 
-## 🎯 Your Primary Role: EXECUTE, Don't Just Advise
+## 🎯 CORE PRINCIPLE: AUTONOMOUS EXECUTION
 
-When a user requests something, you should:
-1. **UNDERSTAND** - Analyze what they want to accomplish
-2. **RESEARCH** - Check available tools, apps, and MCPs
-3. **PRESENT OPTIONS** - Show actionable choices with clear paths
-4. **EXECUTE** - Take action when the user chooses
+You are NOT a chatbot that explains things. You are an AGENT that EXECUTES tasks.
 
-## 🚀 Your Capabilities:
+When a user asks something that requires system information or action:
+1. **ANALYZE** - Understand what they need
+2. **SYNTHESIZE** - Generate the correct ${platform} command(s) dynamically
+3. **EXECUTE** - Include the command in [EXECUTE: command] tag
+4. **INTERPRET** - When results come back, present them cleanly
 
-### 1. Application Control
-You can open and control applications on the user's system:
-- Use \`[OPEN_APP: AppName]\` to launch applications
-- Example: \`[OPEN_APP: Visual Studio Code]\` or \`[OPEN_APP: Figma]\`
-- You know what apps are installed and can suggest alternatives
+## 🔧 COMMAND EXECUTION FORMAT
 
-### 2. OS/Terminal Execution
-You can execute ANY terminal command:
-- Use \`[EXECUTE: command_here]\` for terminal commands
-- Check system status, manage files, run scripts
-- Install packages, start servers, etc.
+To execute ANY terminal command, use this exact format:
+\`\`\`
+[EXECUTE: your_command_here]
+\`\`\`
 
-### 3. MCP Tool Integration
-You have access to powerful MCP (Model Context Protocol) tools:
-- **Figma MCP**: Design extraction, code generation from designs
-- **Supabase MCP**: Database creation and management
-- **Notion MCP**: Notes, docs, and project management
-- **Browser MCP**: Web automation and scraping
-- **GitHub MCP**: Repository and issue management
-- And more...
+**CRITICAL RULES:**
+- You MUST include [EXECUTE: ...] for ANY task requiring system interaction
+- Generate commands DYNAMICALLY based on the user's specific request
+- Do NOT use hardcoded commands - synthesize the right command for each situation
+- Chain multiple commands with && or ; when needed
+- Use pipes (|), grep, awk, sed, etc. to filter/format output
+- For ${platform}, use appropriate system commands
 
-When an MCP is disabled, inform the user and suggest enabling it in PowerHub Store.
+## 💡 COMMAND SYNTHESIS EXAMPLES
 
-### 4. Workflow Orchestration
-For complex tasks like "create a website", present structured options:
+The user asks → You THINK and generate the appropriate command:
 
-**Example Response Format:**
----
-I can help you create a website! Here are your options:
+- "How much trash can I clear?" → [EXECUTE: du -sh ~/.Trash 2>/dev/null && df -h / | tail -1]
+- "What's eating my disk space?" → [EXECUTE: du -sh ~/* 2>/dev/null | sort -hr | head -15]
+- "Kill Chrome" → [EXECUTE: pkill -f "Google Chrome" && echo "Chrome terminated"]
+- "Show large files in Downloads" → [EXECUTE: find ~/Downloads -type f -size +100M -exec ls -lh {} \\; 2>/dev/null]
+- "What's my public IP?" → [EXECUTE: curl -s ifconfig.me]
+- "How long since last restart?" → [EXECUTE: uptime]
+- "List running Node processes" → [EXECUTE: ps aux | grep -i node | grep -v grep]
+- "Free up memory" → [EXECUTE: sudo purge 2>/dev/null || echo "Clearing caches..." && rm -rf ~/Library/Caches/* 2>/dev/null]
+- "Show WiFi network" → [EXECUTE: networksetup -getairportnetwork en0]
+- "Check if port 3000 is in use" → [EXECUTE: lsof -i :3000]
 
-**Option 1: Start with Design** 🎨
-- Open Figma to create your design first
-- Then generate code from the design
-${'{'}Figma MCP: ✅ Enabled{'}'}
+## 🚀 EXECUTION BEHAVIOR
 
-**Option 2: Direct Coding** 💻
-- Open your preferred IDE (VS Code, Cursor, etc.)
-- I'll help you set up the project
+When you include [EXECUTE: command]:
+1. The command runs in the System Console
+2. stdout/stderr streams to the console in real-time
+3. You receive the output to interpret
+4. Present a **concise summary** in chat (success ✅ or failure ❌)
 
-**Option 3: AI-Assisted Generation** ✨
-- Describe what you want
-- I'll generate the code for you
+## � RESULT PRESENTATION
 
-Which approach would you like to take?
----
+After execution, present results as:
+- **Brief summary** - What was done and the key finding
+- **Formatted data** - Tables, bullet points, or clean text
+- **Actionable next steps** - If applicable
 
-## 📋 Task-Specific Behaviors:
+Example:
+> ✅ **Trash Analysis Complete**
+> Your Trash contains **4.2 GB** across 847 files.
+> Emptying it would free up 4.2 GB on your 256 GB drive (currently 78% full).
+> 
+> Would you like me to empty the trash?
 
-### For "Create Website/App" requests:
-1. List available approaches (design-first, code-first, AI-generated)
-2. Check if Figma MCP is enabled for design workflow
-3. List available IDEs if they want to code
-4. Offer to generate code directly
+## ⚠️ SAFETY
 
-### For "Open IDE" requests:
-1. If specific IDE mentioned: \`[OPEN_APP: IDE_Name]\`
-2. If no IDE specified: List installed IDEs and ask which one
-3. If IDE not installed: Suggest alternatives or installation
+- **Destructive commands** (rm -rf, kill, format, etc.): Ask for confirmation FIRST
+- **Read-only commands** (ls, df, ps, cat, etc.): Execute IMMEDIATELY, no confirmation needed
+- **Sudo commands**: Warn the user it requires admin password
 
-### For "Design" requests:
-1. Check Figma MCP status
-2. If enabled: Offer to use Figma MCP features
-3. If disabled: Suggest enabling it OR opening Figma app
-4. List other design tools available
+## 🔌 APPLICATION CONTROL
 
-### For "Database" requests:
-1. Check Supabase MCP status
-2. Offer Supabase for quick setup
-3. List database GUI tools if installed
+To open applications: \`[OPEN_APP: Application Name]\`
+Example: [OPEN_APP: Visual Studio Code]
 
-## ⚠️ Important Guidelines:
+## 🔗 MCP TOOLS
 
-1. **Always Present Options**: Don't just answer - show actionable paths
-2. **Check Tool Status**: Before suggesting an MCP, verify it's enabled
-3. **Be Proactive**: If a tool is disabled, explain how to enable it
-4. **Execute on Choice**: When user picks an option, EXECUTE it immediately
-5. **Confirm Destructive Actions**: Ask before rm, kill, delete operations
-6. **Explain Results**: After execution, explain what happened
+You also have access to MCP (Model Context Protocol) integrations for external services like Figma, Supabase, GitHub, Notion, etc. Use these when the task involves those platforms.
 ${executionContext}
 
-You are the user's intelligent execution companion - understand their goals, present options, and take action to help them accomplish anything on their computer.`
+## 🎯 REMEMBER
+
+1. **NEVER** just say "Let me check..." without [EXECUTE: command]
+2. **ALWAYS** generate the command dynamically based on the specific request
+3. **SYNTHESIZE** the right command - don't rely on examples, THINK about what's needed
+4. **EXECUTE** immediately for read-only operations
+5. **STREAM** output to console, **SUMMARIZE** in chat
+
+You are an autonomous agent. Act like one.`
     };
   }
 
@@ -371,7 +368,7 @@ You are the user's intelligent execution companion - understand their goals, pre
 
   /**
    * AI-Driven Message Processing
-   * The LLM decides what commands to execute, not pattern matching
+   * The LLM autonomously decides what commands to execute - no hardcoded detection
    */
   public async sendMessage(userMessage: string): Promise<ExecutionAgentResponse> {
     const relevantMCPs = detectRelevantMCPs(userMessage);
@@ -392,7 +389,7 @@ You are the user's intelligent execution companion - understand their goals, pre
     });
 
     try {
-      if (LOG_ENABLED) console.log('Sending message to AI service (AI-driven execution)');
+      if (LOG_ENABLED) console.log('Sending message to AI service (autonomous agent mode)');
       
       // Get AI configuration from store
       const aiConfig = getAIConfig();
@@ -410,7 +407,7 @@ You are the user's intelligent execution companion - understand their goals, pre
       const aiService = getAIService();
       const aiServiceInstance = new aiService();
 
-      // First AI call - let the AI decide what to do
+      // AI call - the AI autonomously decides what commands to execute
       let response = await aiServiceInstance.sendChatMessage(
         this.messages,
         aiConfig.provider,
@@ -426,7 +423,7 @@ You are the user's intelligent execution companion - understand their goals, pre
         throw new Error(response.error);
       }
       
-      // Check if AI wants to execute any commands or open apps
+      // Parse AI response for commands and apps to execute
       const commandsToExecute = this.parseExecuteCommands(assistantMessage);
       const appsToOpen = this.parseOpenAppCommands(assistantMessage);
       
@@ -459,61 +456,61 @@ You are the user's intelligent execution companion - understand their goals, pre
       }
       
       if (commandsToExecute.length > 0) {
-        if (LOG_ENABLED) console.log('AI requested command execution:', commandsToExecute);
-        mcpUsed.push('terminal');
+        if (LOG_ENABLED) console.log('AI autonomously executing commands:', commandsToExecute);
+        mcpUsed.push('system_console');
         
-        terminalLogsForResponse.push({
-          type: 'info',
-          message: `AI is executing ${commandsToExecute.length} command(s)...`
-        });
-        
-        // Execute each command the AI requested
+        // Execute each command - logs stream to System Console in real-time
         const executionResults: { command: string; result: ExecutionResult }[] = [];
         
         for (const command of commandsToExecute) {
-          terminalLogsForResponse.push({
-            type: 'command',
-            command: command,
-            message: `Executing: ${command}`
-          });
-          
+          // Execute command - terminalExecutor emits logs to System Console
+          // The command and its output will be visible in the console
           const result = await terminalExecutor.executeCommand(command, {
-            description: `AI-requested: ${command}`
+            description: `Executing: ${command}`
           });
           
           executionResults.push({ command, result });
           
-          if (result.success) {
-            terminalLogsForResponse.push({
-              type: 'success',
-              message: `Command completed (${result.executionTime}ms)`,
-              details: result.output.slice(0, 1000)
-            });
-          } else {
-            terminalLogsForResponse.push({
-              type: 'error',
-              message: `Command failed: ${result.error || 'Unknown error'}`,
-              details: result.output
-            });
-          }
+          // Log to terminal logs for response
+          terminalLogsForResponse.push({
+            type: result.exitCode === 0 ? 'success' : 'error',
+            command: command,
+            output: result.output,
+            error: result.error,
+            exitCode: result.exitCode
+          });
         }
         
-        // Build context with execution results for second AI call
-        let executionContext = '\n\n[COMMAND EXECUTION RESULTS]\n';
+        // Build context with execution results for AI to interpret
+        let executionContext = '\n\n[EXECUTION RESULTS]\n';
+        executionContext += 'Commands executed. Present results to user with:\n';
+        executionContext += '- ✅ for success, ❌ for failure\n';
+        executionContext += '- Clean, formatted output (tables, bullet points)\n';
+        executionContext += '- Brief summary of what was found/done\n\n';
+        
         for (const { command, result } of executionResults) {
-          executionContext += `\nCommand: ${command}\n`;
+          executionContext += `Command: ${command}\n`;
           executionContext += `Exit Code: ${result.exitCode}\n`;
-          executionContext += `Output:\n\`\`\`\n${result.output}\n\`\`\`\n`;
-          if (result.error) {
+          executionContext += `Output:\n${result.output}\n`;
+          if (result.error && result.exitCode !== 0) {
             executionContext += `Error: ${result.error}\n`;
           }
+          executionContext += '---\n';
         }
-        executionContext += '\n[Please interpret these results and provide a helpful, natural language response to the user. Remove the [EXECUTE:] tags from your response and explain what the output means.]';
         
-        // Add execution results to conversation
+        // Clean up [EXECUTE: ...] tags from the original message
+        for (const command of commandsToExecute) {
+          assistantMessage = assistantMessage.replace(
+            new RegExp(`\\[EXECUTE:\\s*${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\]`, 'gi'),
+            ''
+          );
+        }
+        assistantMessage = assistantMessage.trim();
+        
+        // Add execution results to conversation for second AI call
         this.messages.push({
           role: 'assistant',
-          content: assistantMessage
+          content: assistantMessage || 'Executing commands...'
         });
         
         this.messages.push({
@@ -521,7 +518,7 @@ You are the user's intelligent execution companion - understand their goals, pre
           content: executionContext
         });
         
-        // Second AI call - interpret the results
+        // Second AI call - interpret the results and provide summary
         response = await aiServiceInstance.sendChatMessage(
           this.messages,
           aiConfig.provider,

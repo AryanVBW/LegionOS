@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react"
 import { Button } from "../ui/button"
-import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap, ExternalLink, Plus, Wrench, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Play, RefreshCw, Monitor } from "lucide-react"
+import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap, ExternalLink, Plus, Wrench, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Play, RefreshCw, Monitor, Square } from "lucide-react"
 import MarkdownRenderer from "./MarkdownRenderer"
 import { MCPLogEntry } from "./MCPConsole"
 import { TerminalLogEntry } from "./TerminalConsole"
@@ -67,6 +67,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
   const [showTerminalConsole, setShowTerminalConsole] = useState(false)
   const [terminalLogs, setTerminalLogs] = useState<TerminalLogEntry[]>([])
   const [isTerminalExecuting, setIsTerminalExecuting] = useState(false)
+  
+  // Processing state for stop functionality
+  const [isProcessing, setIsProcessing] = useState(false)
+  const abortControllerRef = useRef<AbortController | null>(null)
 
   // Load AI settings, MCP data, and chat history
   useEffect(() => {
@@ -345,8 +349,30 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
     setTerminalLogs(prev => [...prev, newLog])
   }, [])
 
+  // Stop the current processing
+  const handleStop = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
+      abortControllerRef.current = null
+    }
+    setIsLoading(false)
+    setIsProcessing(false)
+    setIsTerminalExecuting(false)
+    
+    // Add a message indicating the request was stopped
+    const stoppedMessage: Message = {
+      role: "assistant",
+      content: "⏹️ Processing stopped by user.",
+      timestamp: Date.now()
+    }
+    setMessages(prev => [...prev, stoppedMessage])
+  }, [])
+
   const handleSend = async () => {
     if (!input.trim() || isLoading) return
+
+    // Create new abort controller for this request
+    abortControllerRef.current = new AbortController()
 
     const userMessage: Message = {
       role: "user",
@@ -357,6 +383,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
     setMessages(prev => [...prev, userMessage])
     setInput("")
     setIsLoading(true)
+    setIsProcessing(true)
+
+    // Detect if this might be a system/terminal operation (for processing indicator)
+    const systemKeywords = ['apps', 'storage', 'disk', 'space', 'memory', 'cpu', 'process', 'running', 'installed', 'list', 'show', 'check', 'system', 'info', 'files', 'folder', 'directory']
+    const mightUseSystemConsole = systemKeywords.some(kw => input.toLowerCase().includes(kw))
+    if (mightUseSystemConsole) {
+      setIsTerminalExecuting(true)
+    }
 
     // Detect relevant MCPs and check for missing ones
     const relevantMCPs = detectRelevantMCPs(input)
@@ -419,16 +453,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         response.mcpLogs.forEach(log => addMCPLog(log))
       }
 
-      // Add any terminal logs from the response (AI-driven execution)
-      if (response?.terminalLogs && response.terminalLogs.length > 0) {
-        setIsTerminalExecuting(true)
-        response.terminalLogs.forEach((log: any) => addTerminalLog({
-          type: log.type || 'info',
-          command: log.command,
-          message: log.message,
-          details: log.details
-        }))
-        setShowTerminalConsole(true)
+      // Terminal logs are now handled silently in the System Console
+      // We no longer show them in chat or open the console automatically
+      // The System Console icon in the header indicates processing status
+      if (response?.mcpUsed?.includes('system_console')) {
+        // Just update the executing state - logs go to System Console only
+        setIsTerminalExecuting(false)
       }
 
       // Log success if MCPs were used
@@ -472,7 +502,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
       setMessages(prev => [...prev, errorMessage])
     } finally {
       setIsLoading(false)
+      setIsProcessing(false)
       setIsTerminalExecuting(false)
+      abortControllerRef.current = null
     }
   }
 
@@ -610,7 +642,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                 </span>
               )}
             </button>
-            {/* Terminal Console Button - Opens separate window */}
+            {/* System Console Button - Opens separate window */}
             <button
               onClick={async () => {
                 const result = await window.electronAPI?.consoleToggle?.('terminal')
@@ -623,7 +655,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                   ? 'bg-emerald-500/20 text-emerald-400' 
                   : 'text-white/40 hover:text-white/60 hover:bg-white/10'
               }`}
-              title={`Terminal Console (${terminalLogs.length} logs) - Opens in separate window`}
+              title={`System Console (${terminalLogs.length} logs) - Opens in separate window`}
             >
               <Monitor className="w-3.5 h-3.5" />
               {isTerminalExecuting && (
@@ -635,7 +667,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                 </span>
               )}
             </button>
-            {/* MCP Console Button - Opens separate window */}
+            {/* PowerHub Console Button - Opens separate window */}
             <button
               onClick={async () => {
                 if (!showInlineLogs && mcpLogs.length > 0) {
@@ -651,7 +683,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                   ? 'bg-purple-500/20 text-purple-400' 
                   : 'text-white/40 hover:text-white/60 hover:bg-white/10'
               }`}
-              title={`MCP Console (${activeMCPs.length} active, ${mcpLogs.length} logs) - Opens in separate window`}
+              title={`PowerHub Console (${activeMCPs.length} active, ${mcpLogs.length} logs) - Opens in separate window`}
             >
               <Terminal className="w-3.5 h-3.5" />
               {activeMCPs.length > 0 && (
@@ -840,19 +872,28 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           {isLoading && (
             <div className="flex justify-start">
               <div className="bg-white/10 text-white/90 rounded-lg px-3 py-2 flex items-center gap-2">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400" />
-                <span className="text-[10px] text-white/60">Thinking...</span>
+                {isTerminalExecuting ? (
+                  <>
+                    <Monitor className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                    <span className="text-[10px] text-white/60">Processing via System Console...</span>
+                  </>
+                ) : (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400" />
+                    <span className="text-[10px] text-white/60">Thinking...</span>
+                  </>
+                )}
               </div>
             </div>
           )}
           
-          {/* Inline MCP Activity Log - Shows recent MCP activity */}
+          {/* Inline PowerHub Activity Log - Shows recent MCP activity */}
           {showInlineLogs && mcpLogs.length > 0 && (
             <div className="mt-2 mx-1 p-2 bg-purple-500/5 border border-purple-500/20 rounded-lg">
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-1.5">
                   <Terminal className="w-3 h-3 text-purple-400" />
-                  <span className="text-[9px] font-medium text-purple-300">MCP Activity</span>
+                  <span className="text-[9px] font-medium text-purple-300">PowerHub Activity</span>
                   <span className="text-[8px] text-white/40">({mcpLogs.length})</span>
                 </div>
                 <div className="flex items-center gap-1">
@@ -914,14 +955,29 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             disabled={isLoading}
             className="flex-1 h-8 px-3 py-1 text-[11px] rounded-md bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 focus:bg-white/10 hover:bg-white/8 hover:border-white/20 transition-all duration-200 disabled:opacity-50"
           />
-          <Button
-            onClick={handleSend}
-            disabled={isLoading || !input.trim()}
-            size="icon-sm"
-            className="bg-blue-500 hover:bg-blue-600 text-white h-8 w-8"
-          >
-            <Send className="w-3.5 h-3.5" />
-          </Button>
+          {isProcessing ? (
+            <Button
+              onClick={handleStop}
+              size="sm"
+              className="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white h-8 px-3 min-w-[100px] flex items-center gap-1.5 animate-pulse"
+              title="Click to stop processing"
+            >
+              <div className="relative flex items-center gap-1.5">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                <span className="text-[10px] font-medium">Processing</span>
+                <Square className="w-2.5 h-2.5 fill-current" />
+              </div>
+            </Button>
+          ) : (
+            <Button
+              onClick={handleSend}
+              disabled={!input.trim()}
+              size="icon-sm"
+              className="bg-blue-500 hover:bg-blue-600 text-white h-8 w-8"
+            >
+              <Send className="w-3.5 h-3.5" />
+            </Button>
+          )}
         </div>
       </div>
 

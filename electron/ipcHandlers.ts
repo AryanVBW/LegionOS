@@ -6,6 +6,7 @@ import { store, ChatSettings } from "./store"
 import { AuthManager } from "./AuthManager"
 import axios from "axios"
 import { AISettings, AIProvider } from "../src/lib/aiService"
+import { consoleWindowManager } from "./ConsoleWindowManager"
 
 export function initializeIpcHandlers(appState: AppState): void {
   const auth = new AuthManager()
@@ -1359,5 +1360,28 @@ export function initializeIpcHandlers(appState: AppState): void {
       console.error("Error waiting for ready:", error)
       return null
     }
+  })
+
+  // ============================================================================
+  // Connect MCP and Terminal log events to ConsoleWindowManager
+  // This ensures logs are forwarded to console windows in real-time
+  // ============================================================================
+  
+  // Connect MCPClient log events to ConsoleWindowManager
+  import('./MCPClient').then(({ mcpClient }) => {
+    mcpClient.on('log', (log: any) => {
+      consoleWindowManager.sendMCPLog(log)
+    })
+  }).catch((err) => {
+    console.warn('Failed to connect MCPClient log events:', err)
+  })
+
+  // Connect TerminalExecutor log events to ConsoleWindowManager
+  import('./TerminalExecutor').then(({ terminalExecutor }) => {
+    terminalExecutor.on('log', (log: any) => {
+      consoleWindowManager.sendTerminalLog(log)
+    })
+  }).catch((err) => {
+    console.warn('Failed to connect TerminalExecutor log events:', err)
   })
 }

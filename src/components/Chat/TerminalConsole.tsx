@@ -274,7 +274,7 @@ const TerminalConsole: React.FC<TerminalConsoleProps> = ({
             </div>
             <div>
               <h3 className="text-xs font-semibold text-white flex items-center gap-1.5">
-                Terminal Console
+                System Console
                 {isExecuting && (
                   <span className="flex items-center gap-1 text-[9px] text-yellow-400 animate-pulse">
                     <span className="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
@@ -325,9 +325,9 @@ const TerminalConsole: React.FC<TerminalConsoleProps> = ({
             {logs.length === 0 ? (
               <div className="p-4 text-center">
                 <Terminal className="w-8 h-8 text-white/20 mx-auto mb-2" />
-                <p className="text-[10px] text-white/40">No terminal activity yet</p>
+                <p className="text-[10px] text-white/40">No system activity yet</p>
                 <p className="text-[9px] text-white/30 mt-1">
-                  Ask me to check storage, system info, etc.
+                  System operations run silently in the background
                 </p>
               </div>
             ) : (
