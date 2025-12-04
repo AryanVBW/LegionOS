@@ -1,6 +1,6 @@
 {
   "name": "nexus-v",
-  "version": "1.0.4",
+  "version": "1.0.7",
   "main": "./dist-electron/main.js",
   "scripts": {
     "clean": "rimraf dist dist-electron",

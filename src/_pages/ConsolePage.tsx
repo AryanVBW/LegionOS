@@ -317,26 +317,26 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   const accentColor = isMCP ? 'purple' : 'emerald'
 
   return (
-    <div className={`h-screen w-screen bg-black/95 backdrop-blur-xl flex flex-col overflow-hidden ${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'}`}>
+    <div className={`h-screen w-screen matte-surface backdrop-blur-xl flex flex-col overflow-hidden ${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'}`}>
       {/* Header - Drag region */}
-      <div className={`flex items-center justify-between px-3 py-2 border-b border-white/10 bg-gradient-to-r ${isMCP ? 'from-purple-500/20 to-blue-500/20' : 'from-emerald-500/10 to-cyan-500/10'} drag-region cursor-move`}>
+      <div className="flex items-center justify-between px-3 py-2 matte-header rounded-t-lg drag-region cursor-move">
         <div className="flex items-center gap-2">
           {isMCP ? (
-            <Terminal className="w-4 h-4 text-purple-400" />
+            <Terminal className="w-4 h-4 text-slate-400" />
           ) : (
-            <Monitor className="w-4 h-4 text-emerald-400" />
+            <Monitor className="w-4 h-4 text-slate-400" />
           )}
           <span className="text-xs font-semibold text-white">
             {isMCP ? 'PowerHub Console' : 'System Console'}
           </span>
           {isMCP && activeMCPs.length > 0 && (
-            <span className="px-1.5 py-0.5 text-[9px] bg-green-500/20 text-green-400 rounded-full">
+            <span className="px-1.5 py-0.5 text-[9px] bg-slate-700/50 text-slate-300 rounded-full border border-slate-600/30">
               {activeMCPs.length} active
             </span>
           )}
           {!isMCP && isExecuting && (
-            <span className="flex items-center gap-1 text-[9px] text-yellow-400 animate-pulse">
-              <span className="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
+            <span className="flex items-center gap-1 text-[9px] text-amber-400/80">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
               Running
             </span>
           )}
@@ -347,14 +347,14 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
             className="p-1 hover:bg-white/10 rounded transition-colors"
             title="Clear logs"
           >
-            <Trash2 className="w-3 h-3 text-white/60" />
+            <Trash2 className="w-3 h-3 text-slate-500" />
           </button>
           <button
             onClick={handleClose}
             className="p-1 hover:bg-white/10 rounded transition-colors"
             title="Close"
           >
-            <X className="w-3 h-3 text-white/60" />
+            <X className="w-3 h-3 text-slate-500" />
           </button>
         </div>
       </div>
@@ -484,9 +484,9 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
             {isMCP ? (
               <>
                 <Terminal className="w-8 h-8 text-white/20 mx-auto mb-2" />
-                <p className="text-[10px] text-white/40">No MCP activity yet</p>
+                <p className="text-[10px] text-white/40">No Tools activity yet</p>
                 <p className="text-[9px] text-white/30 mt-1">
-                  MCP logs will appear here when tools are used
+                  Tools logs will appear here when tools are used
                 </p>
               </>
             ) : (

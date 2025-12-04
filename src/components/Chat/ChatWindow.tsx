@@ -594,12 +594,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
 
   return (
     <>
-      <div className="w-[360px] max-h-[480px] flex flex-col bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden">
+      <div className="w-[360px] max-h-[480px] flex flex-col matte-surface backdrop-blur-xl rounded-lg shadow-2xl overflow-hidden">
         {/* Header - Drag region for window movement */}
-        <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-gradient-to-r from-blue-500/10 to-purple-500/10 drag-region cursor-move">
+        <div className="flex items-center justify-between px-3 py-2.5 matte-header rounded-t-lg drag-region cursor-move">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <Bot className="w-4 h-4 text-blue-300" />
+            <div className="w-8 h-8 rounded-lg bg-slate-700/50 border border-slate-600/30 flex items-center justify-center">
+              <Bot className="w-4 h-4 text-slate-300" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-white">Nexus Agent</h3>
@@ -620,7 +620,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             {/* New Conversation Button */}
             <button
               onClick={handleNewConversation}
-              className="p-1.5 text-white/40 hover:text-green-400 hover:bg-white/10 rounded-md transition-colors"
+              className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 rounded-md transition-colors"
               title="New Conversation"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -630,14 +630,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               onClick={() => setShowToolsPanel(!showToolsPanel)}
               className={`p-1.5 rounded-md transition-colors relative ${
                 showToolsPanel 
-                  ? 'bg-blue-500/20 text-blue-400' 
-                  : 'text-white/40 hover:text-white/60 hover:bg-white/10'
+                  ? 'bg-slate-700/60 text-slate-200' 
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
               }`}
               title={`Available Tools (${totalToolsCount})`}
             >
               <Wrench className="w-3.5 h-3.5" />
               {totalToolsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[12px] h-3 px-0.5 bg-blue-500 text-[8px] text-white rounded-full flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[12px] h-3 px-0.5 bg-slate-600 text-[8px] text-slate-200 rounded-full flex items-center justify-center border border-slate-500/50">
                   {totalToolsCount}
                 </span>
               )}
@@ -652,17 +652,17 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               }}
               className={`p-1.5 rounded-md transition-colors relative ${
                 terminalConsoleVisible 
-                  ? 'bg-emerald-500/20 text-emerald-400' 
-                  : 'text-white/40 hover:text-white/60 hover:bg-white/10'
+                  ? 'bg-slate-700/60 text-emerald-400' 
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
               }`}
               title={`System Console (${terminalLogs.length} logs) - Opens in separate window`}
             >
               <Monitor className="w-3.5 h-3.5" />
               {isTerminalExecuting && (
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-amber-400 rounded-full animate-pulse"></span>
               )}
               {terminalLogs.length > 0 && !terminalConsoleVisible && (
-                <span className="absolute -bottom-0.5 -right-0.5 min-w-[10px] h-2.5 px-0.5 bg-emerald-500 text-[7px] text-white rounded-full flex items-center justify-center">
+                <span className="absolute -bottom-0.5 -right-0.5 min-w-[10px] h-2.5 px-0.5 bg-slate-600 text-[7px] text-slate-200 rounded-full flex items-center justify-center border border-slate-500/50">
                   {terminalLogs.length > 99 ? '99+' : terminalLogs.length}
                 </span>
               )}
@@ -680,17 +680,17 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               }}
               className={`p-1.5 rounded-md transition-colors relative ${
                 mcpConsoleVisible 
-                  ? 'bg-purple-500/20 text-purple-400' 
-                  : 'text-white/40 hover:text-white/60 hover:bg-white/10'
+                  ? 'bg-slate-700/60 text-slate-200' 
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
               }`}
               title={`PowerHub Console (${activeMCPs.length} active, ${mcpLogs.length} logs) - Opens in separate window`}
             >
               <Terminal className="w-3.5 h-3.5" />
               {activeMCPs.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-400 rounded-full"></span>
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full"></span>
               )}
               {mcpLogs.length > 0 && !mcpConsoleVisible && (
-                <span className="absolute -bottom-0.5 -right-0.5 min-w-[10px] h-2.5 px-0.5 bg-purple-500 text-[7px] text-white rounded-full flex items-center justify-center">
+                <span className="absolute -bottom-0.5 -right-0.5 min-w-[10px] h-2.5 px-0.5 bg-slate-600 text-[7px] text-slate-200 rounded-full flex items-center justify-center border border-slate-500/50">
                   {mcpLogs.length > 99 ? '99+' : mcpLogs.length}
                 </span>
               )}
@@ -698,7 +698,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             {/* PowerHub Store Button */}
             <button
               onClick={handleOpenPowerHub}
-              className="p-1.5 text-white/40 hover:text-purple-400 hover:bg-white/10 rounded-md transition-colors"
+              className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 rounded-md transition-colors"
               title="PowerHub Store"
             >
               <Package className="w-3.5 h-3.5" />
@@ -707,7 +707,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               variant="ghost"
               size="icon-sm"
               onClick={onClose}
-              className="text-white/60 hover:text-white hover:bg-white/10"
+              className="text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
             >
               <X className="w-3.5 h-3.5" />
             </Button>
@@ -946,26 +946,26 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         </div>
 
         {/* Input */}
-        <div className="flex gap-1.5 p-2 border-t border-white/10 bg-black/40">
+        <div className="flex gap-1.5 p-2 border-t border-slate-700/50 bg-slate-900/50">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="Ask anything... (tools auto-detected)"
             disabled={isLoading}
-            className="flex-1 h-8 px-3 py-1 text-[11px] rounded-md bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 focus:bg-white/10 hover:bg-white/8 hover:border-white/20 transition-all duration-200 disabled:opacity-50"
+            className="flex-1 h-8 px-3 py-1 text-[11px] rounded-md bg-slate-800/50 border border-slate-700/50 text-white placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-600/50 focus:border-slate-600/50 focus:bg-slate-800/70 hover:bg-slate-800/60 hover:border-slate-600/50 transition-all duration-200 disabled:opacity-50"
           />
           {isProcessing ? (
             <Button
               onClick={handleStop}
               size="sm"
-              className="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white h-8 px-3 min-w-[100px] flex items-center gap-1.5 animate-pulse"
+              className="processing-btn processing-btn-animate text-white h-8 px-3 min-w-[100px] flex items-center gap-1.5 rounded-md hover:brightness-110 transition-all"
               title="Click to stop processing"
             >
               <div className="relative flex items-center gap-1.5">
-                <Loader2 className="w-3 h-3 animate-spin" />
-                <span className="text-[10px] font-medium">Processing</span>
-                <Square className="w-2.5 h-2.5 fill-current" />
+                <Loader2 className="w-3 h-3 animate-spin text-indigo-200" />
+                <span className="text-[10px] font-medium text-white/95">Processing</span>
+                <Square className="w-2.5 h-2.5 fill-current text-indigo-200" />
               </div>
             </Button>
           ) : (
@@ -973,7 +973,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               onClick={handleSend}
               disabled={!input.trim()}
               size="icon-sm"
-              className="bg-blue-500 hover:bg-blue-600 text-white h-8 w-8"
+              className="bg-slate-700/80 hover:bg-slate-600/80 text-slate-200 h-8 w-8 border border-slate-600/50"
             >
               <Send className="w-3.5 h-3.5" />
             </Button>

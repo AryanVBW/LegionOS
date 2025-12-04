@@ -239,7 +239,14 @@ The server only allows access to explicitly configured directories, preventing u
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { name: 'GITHUB_TOKEN', description: 'GitHub Personal Access Token', isSecret: true, example: 'ghp_xxxxxxxxxxxx' },
+      { 
+        name: 'GITHUB_TOKEN', 
+        description: 'GitHub Personal Access Token', 
+        isSecret: true, 
+        example: 'ghp_xxxxxxxxxxxx',
+        tokenUrl: 'https://github.com/settings/tokens/new',
+        tokenUrlLabel: 'Create GitHub Token'
+      },
     ],
     optionalEnvVars: [],
     minProtocolVersion: '2024-11-05',
@@ -435,7 +442,13 @@ The server only allows access to explicitly configured directories, preventing u
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { name: 'BRAVE_API_KEY', description: 'Brave Search API Key', isSecret: true },
+      { 
+        name: 'BRAVE_API_KEY', 
+        description: 'Brave Search API Key', 
+        isSecret: true,
+        tokenUrl: 'https://brave.com/search/api/',
+        tokenUrlLabel: 'Get Brave API Key'
+      },
     ],
     optionalEnvVars: [],
     minProtocolVersion: '2024-11-05',
@@ -513,7 +526,13 @@ npx @supabase/mcp-server-supabase --access-token YOUR_TOKEN
     ],
     prompts: [],
     requiredEnvVars: [
-      { name: 'SUPABASE_ACCESS_TOKEN', description: 'Supabase access token from dashboard', isSecret: true },
+      { 
+        name: 'SUPABASE_ACCESS_TOKEN', 
+        description: 'Supabase access token from dashboard', 
+        isSecret: true,
+        tokenUrl: 'https://supabase.com/dashboard/account/tokens',
+        tokenUrlLabel: 'Get Supabase Token'
+      },
     ],
     optionalEnvVars: [],
     minProtocolVersion: '2024-11-05',
@@ -589,7 +608,13 @@ npx @notionhq/notion-mcp-server
     ],
     prompts: [],
     requiredEnvVars: [
-      { name: 'NOTION_API_KEY', description: 'Notion Integration Token from notion.so/my-integrations', isSecret: true },
+      { 
+        name: 'NOTION_API_KEY', 
+        description: 'Notion Integration Token from notion.so/my-integrations', 
+        isSecret: true,
+        tokenUrl: 'https://www.notion.so/my-integrations',
+        tokenUrlLabel: 'Create Notion Integration'
+      },
     ],
     optionalEnvVars: [],
     minProtocolVersion: '2024-11-05',
@@ -669,7 +694,13 @@ npx @anthropic/figma-mcp-server --figma-api-key YOUR_API_KEY
     ],
     prompts: [],
     requiredEnvVars: [
-      { name: 'FIGMA_API_KEY', description: 'Figma Personal Access Token from figma.com/developers', isSecret: true },
+      { 
+        name: 'FIGMA_API_KEY', 
+        description: 'Figma Personal Access Token from figma.com/developers', 
+        isSecret: true,
+        tokenUrl: 'https://www.figma.com/developers/api#access-tokens',
+        tokenUrlLabel: 'Get Figma Token'
+      },
     ],
     optionalEnvVars: [],
     minProtocolVersion: '2024-11-05',
@@ -878,7 +909,13 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { name: 'LINEAR_API_KEY', description: 'Linear API key', isSecret: true },
+      { 
+        name: 'LINEAR_API_KEY', 
+        description: 'Linear API key', 
+        isSecret: true,
+        tokenUrl: 'https://linear.app/settings/api',
+        tokenUrlLabel: 'Get Linear API Key'
+      },
     ],
     optionalEnvVars: [],
     minProtocolVersion: '2024-11-05',
@@ -1000,7 +1037,13 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { name: 'STRIPE_SECRET_KEY', description: 'Stripe secret API key', isSecret: true },
+      { 
+        name: 'STRIPE_SECRET_KEY', 
+        description: 'Stripe secret API key', 
+        isSecret: true,
+        tokenUrl: 'https://dashboard.stripe.com/apikeys',
+        tokenUrlLabel: 'Get Stripe API Key'
+      },
     ],
     optionalEnvVars: [],
     minProtocolVersion: '2024-11-05',
@@ -1061,7 +1104,13 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { name: 'VERCEL_TOKEN', description: 'Vercel API token', isSecret: true },
+      { 
+        name: 'VERCEL_TOKEN', 
+        description: 'Vercel API token', 
+        isSecret: true,
+        tokenUrl: 'https://vercel.com/account/tokens',
+        tokenUrlLabel: 'Get Vercel Token'
+      },
     ],
     optionalEnvVars: [],
     minProtocolVersion: '2024-11-05',
@@ -1122,7 +1171,13 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { name: 'SENTRY_AUTH_TOKEN', description: 'Sentry auth token', isSecret: true },
+      { 
+        name: 'SENTRY_AUTH_TOKEN', 
+        description: 'Sentry auth token', 
+        isSecret: true,
+        tokenUrl: 'https://sentry.io/settings/account/api/auth-tokens/',
+        tokenUrlLabel: 'Get Sentry Token'
+      },
       { name: 'SENTRY_ORG', description: 'Sentry organization slug' },
     ],
     optionalEnvVars: [],
@@ -1188,7 +1243,13 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     ],
     prompts: [],
     requiredEnvVars: [
-      { name: 'MONGODB_URI', description: 'MongoDB connection string', isSecret: true },
+      { 
+        name: 'MONGODB_URI', 
+        description: 'MongoDB connection string', 
+        isSecret: true,
+        tokenUrl: 'https://cloud.mongodb.com/',
+        tokenUrlLabel: 'MongoDB Atlas Dashboard'
+      },
     ],
     optionalEnvVars: [
       { name: 'MONGODB_DATABASE', description: 'Default database name' },
@@ -1253,7 +1314,13 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { name: 'GITLAB_TOKEN', description: 'GitLab personal access token', isSecret: true },
+      { 
+        name: 'GITLAB_TOKEN', 
+        description: 'GitLab personal access token', 
+        isSecret: true,
+        tokenUrl: 'https://gitlab.com/-/user_settings/personal_access_tokens',
+        tokenUrlLabel: 'Get GitLab Token'
+      },
     ],
     optionalEnvVars: [
       { name: 'GITLAB_URL', description: 'GitLab instance URL', defaultValue: 'https://gitlab.com' },

@@ -237,40 +237,40 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
   }
 
   return (
-    <div ref={contentRef} className="bg-black/90 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-[680px] h-[85vh] min-h-[600px] overflow-hidden flex flex-col">
+    <div ref={contentRef} className="matte-surface backdrop-blur-xl rounded-lg shadow-2xl pointer-events-auto w-[680px] h-[85vh] min-h-[600px] overflow-hidden flex flex-col">
       {/* Header - Drag region for window movement */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-purple-500/10 drag-region cursor-move">
+      <div className="flex items-center justify-between px-4 py-3 matte-header rounded-t-lg drag-region cursor-move">
         <div className="flex items-center gap-3">
           <button onClick={onNavigateBack} className="p-1.5 hover:bg-white/10 rounded-md transition-colors no-drag">
-            <ArrowLeft className="w-4 h-4 text-white/70" />
+            <ArrowLeft className="w-4 h-4 text-slate-400" />
           </button>
           <div>
             <h1 className="text-lg font-bold text-white flex items-center gap-2">
-              <Package className="w-5 h-5 text-purple-400" />
+              <Package className="w-5 h-5 text-slate-300" />
               PowerHub Store
             </h1>
-            <p className="text-xs text-white/50"> Marketplace</p>
+            <p className="text-xs text-slate-500">Marketplace</p>
           </div>
         </div>
         <div className="flex items-center gap-2 no-drag">
           <button 
             onClick={() => setShowCustomInstall(true)} 
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 rounded-md transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700/40 hover:bg-slate-700/60 border border-slate-600/30 rounded-md transition-colors"
             title="Add Custom MCP"
           >
-            <Plus className="w-3.5 h-3.5 text-purple-400" />
-            <span className="text-xs text-purple-300">Custom</span>
+            <Plus className="w-3.5 h-3.5 text-slate-300" />
+            <span className="text-xs text-slate-300">Custom</span>
           </button>
           <button 
             onClick={() => setShowConfigEditor(true)} 
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 rounded-md transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700/40 hover:bg-slate-700/60 border border-slate-600/30 rounded-md transition-colors"
             title="Edit MCP Config JSON"
           >
-            <FileJson className="w-3.5 h-3.5 text-blue-400" />
-            <span className="text-xs text-blue-300">Config</span>
+            <FileJson className="w-3.5 h-3.5 text-slate-300" />
+            <span className="text-xs text-slate-300">Config</span>
           </button>
           <button onClick={refreshRegistry} disabled={isLoading} className="p-2 hover:bg-white/10 rounded-md transition-colors disabled:opacity-50">
-            <RefreshCw className={`w-4 h-4 text-white/70 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 text-slate-400 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>

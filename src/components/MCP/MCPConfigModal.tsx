@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, Save, Eye, EyeOff, RotateCcw, Play, Square, AlertTriangle } from "lucide-react";
+import { X, Save, Eye, EyeOff, RotateCcw, Play, Square, AlertTriangle, ExternalLink, Key } from "lucide-react";
 import { MCPInstalledServer, MCPRegistryServer, MCPServerSettings, MCPTransportConfig } from "../../types/mcp";
 
 interface MCPConfigModalProps {
@@ -76,10 +76,23 @@ const MCPConfigModal: React.FC<MCPConfigModalProps> = ({ server, registryServer,
 
                   return (
                     <div key={envDef.name} className="p-3 bg-white/5 rounded-lg border border-white/10">
-                      <div className="flex items-center gap-2 mb-1">
-                        <code className="text-xs text-purple-300">{envDef.name}</code>
-                        {isRequired && <span className="px-1.5 py-0.5 bg-red-500/20 text-red-300 text-[10px] rounded">Required</span>}
-                        {isSecret && <span className="px-1.5 py-0.5 bg-yellow-500/20 text-yellow-300 text-[10px] rounded">Secret</span>}
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-2">
+                          <code className="text-xs text-purple-300">{envDef.name}</code>
+                          {isRequired && <span className="px-1.5 py-0.5 bg-red-500/20 text-red-300 text-[10px] rounded">Required</span>}
+                          {isSecret && <span className="px-1.5 py-0.5 bg-yellow-500/20 text-yellow-300 text-[10px] rounded">Secret</span>}
+                        </div>
+                        {envDef.tokenUrl && (
+                          <button
+                            onClick={() => window.electronAPI?.openExternal?.(envDef.tokenUrl!)}
+                            className="flex items-center gap-1 px-2 py-1 bg-slate-700/40 hover:bg-slate-700/60 text-slate-300 text-[10px] rounded transition-colors border border-slate-600/30"
+                            title={`Get ${envDef.tokenUrlLabel || 'token'}`}
+                          >
+                            <Key className="w-3 h-3" />
+                            {envDef.tokenUrlLabel || 'Get Token'}
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </button>
+                        )}
                       </div>
                       <p className="text-xs text-white/50 mb-2">{envDef.description}</p>
                       <div className="flex items-center gap-2">
