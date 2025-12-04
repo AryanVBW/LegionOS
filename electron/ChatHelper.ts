@@ -59,16 +59,50 @@ const MCP_KEYWORD_MAPPINGS: Record<string, string[]> = {
   'stripe': ['stripe', 'payment', 'subscription', 'invoice', 'customer', 'billing'],
 };
 
+// Remote MCP keyword mappings - for remote MCP servers
+const REMOTE_MCP_KEYWORD_MAPPINGS: Record<string, string[]> = {
+  'remote-figma-mcp': ['figma', 'design', 'ui design', 'mockup', 'prototype', 'wireframe', 'design file', 'component library', 'design system', 'design tokens'],
+  'remote-sentry-mcp': ['sentry', 'errors', 'monitoring', 'debugging', 'performance', 'alerts', 'issues', 'crash reporting'],
+  'remote-cloudflare-mcp': ['cloudflare', 'workers', 'serverless', 'edge computing', 'kv', 'd1', 'r2', 'dns'],
+  'remote-linear-mcp': ['linear', 'issues', 'tasks', 'project management', 'sprint', 'backlog', 'tickets'],
+  'remote-asana-mcp': ['asana', 'tasks', 'project management', 'productivity', 'workflow', 'team'],
+  'remote-intercom-mcp': ['intercom', 'customer support', 'messaging', 'chat', 'help desk', 'customer service'],
+  'remote-zapier-mcp': ['zapier', 'automation', 'integration', 'workflow', 'no-code', 'apps'],
+};
+
 // Note: Terminal execution is now AI-driven
 // The LLM decides what commands to execute using [EXECUTE: command] format
 // No keyword matching needed - the AI thinks and decides
 
 // Detect which MCP tools might be relevant based on user message
-function detectRelevantMCPs(message: string): string[] {
+function detectRelevantMCPs(message: string): { local: string[]; remote: string[] } {
+  const lowerMessage = message.toLowerCase();
+  const localMCPs: string[] = [];
+  const remoteMCPs: string[] = [];
+  
+  // Check local MCP keyword mappings
+  for (const [mcpName, keywords] of Object.entries(MCP_KEYWORD_MAPPINGS)) {
+    if (keywords.some(keyword => lowerMessage.includes(keyword))) {
+      localMCPs.push(mcpName);
+    }
+  }
+  
+  // Check remote MCP keyword mappings
+  for (const [mcpName, keywords] of Object.entries(REMOTE_MCP_KEYWORD_MAPPINGS)) {
+    if (keywords.some(keyword => lowerMessage.includes(keyword))) {
+      remoteMCPs.push(mcpName);
+    }
+  }
+  
+  return { local: localMCPs, remote: remoteMCPs };
+}
+
+// Detect relevant remote MCPs based on user message (for external use)
+function detectRelevantRemoteMCPs(message: string): string[] {
   const lowerMessage = message.toLowerCase();
   const relevantMCPs: string[] = [];
   
-  for (const [mcpName, keywords] of Object.entries(MCP_KEYWORD_MAPPINGS)) {
+  for (const [mcpName, keywords] of Object.entries(REMOTE_MCP_KEYWORD_MAPPINGS)) {
     if (keywords.some(keyword => lowerMessage.includes(keyword))) {
       relevantMCPs.push(mcpName);
     }
@@ -77,31 +111,53 @@ function detectRelevantMCPs(message: string): string[] {
   return relevantMCPs;
 }
 
-// Get available MCP tools info for system prompt
+// Get available MCP tools info for system prompt (includes both local and remote)
 async function getAvailableMCPToolsInfo(): Promise<string> {
   try {
+    let toolsInfo = '';
+    
+    // Get local MCP servers
     const installedServers = getInstalledServers();
     const enabledServers = installedServers.filter(s => s.enabled);
     
-    if (enabledServers.length === 0) {
-      return '';
-    }
-    
-    let toolsInfo = '\n\n## Available MCP Tools\nYou have access to the following MCP (Model Context Protocol) tools. Use them automatically when the user\'s request relates to these services:\n\n';
-    
-    for (const server of enabledServers) {
-      const status = server.status === 'running' ? '🟢 Active' : '⚪ Available';
-      toolsInfo += `### ${server.name} (${status})\n`;
-      toolsInfo += `ID: ${server.registryId}\n`;
+    if (enabledServers.length > 0) {
+      toolsInfo += '\n\n## Available Local MCP Tools\nYou have access to the following local MCP (Model Context Protocol) tools:\n\n';
       
-      // Add tool descriptions if available
-      if (server.transport?.type) {
-        toolsInfo += `Transport: ${server.transport.type}\n`;
+      for (const server of enabledServers) {
+        const status = server.status === 'running' ? '🟢 Active' : '⚪ Available';
+        toolsInfo += `### ${server.name} (${status})\n`;
+        toolsInfo += `ID: ${server.registryId}\n`;
+        
+        // Add tool descriptions if available
+        if (server.transport?.type) {
+          toolsInfo += `Transport: ${server.transport.type}\n`;
+        }
+        toolsInfo += '\n';
       }
-      toolsInfo += '\n';
     }
     
-    toolsInfo += `\n**Important**: When the user mentions any of these services (Figma, GitHub, Supabase, Notion, etc.), automatically use the corresponding MCP tools to help them. You don't need to ask - just use the tools directly.\n`;
+    // Get remote MCP servers
+    try {
+      const { getConnectedRemoteServers, getAvailableRemoteMCPToolsInfo } = await import('./RemoteMCPManager');
+      const remoteServers = getConnectedRemoteServers();
+      
+      if (remoteServers.length > 0) {
+        toolsInfo += '\n\n## Available Remote MCP Tools\nYou also have access to these remote MCP servers (🌐 cloud-hosted):\n\n';
+        
+        for (const server of remoteServers) {
+          toolsInfo += `### ${server.serverName} (🌐 Remote - 🟢 Connected)\n`;
+          toolsInfo += `URL: ${server.url}\n`;
+          toolsInfo += `Tools: ${server.tools.map((t: any) => t.name).join(', ')}\n\n`;
+        }
+      }
+    } catch (remoteError) {
+      // Remote MCP not available, continue with local only
+      if (LOG_ENABLED) console.log('Remote MCP not available:', remoteError);
+    }
+    
+    if (toolsInfo) {
+      toolsInfo += `\n**Important**: When the user mentions any of these services (Figma, GitHub, Supabase, Notion, Sentry, Cloudflare, etc.), automatically use the corresponding MCP tools to help them. You don't need to ask - just use the tools directly. Remote tools are accessed via HTTP and may require authentication.\n`;
+    }
     
     return toolsInfo;
   } catch (error) {
@@ -536,7 +592,7 @@ You are an autonomous agent. Act like one.`
       }
       
       // Execute Browser MCP tools if relevant
-      if (relevantMCPs.includes('browser')) {
+      if (relevantMCPs.local.includes('browser')) {
         const toolResults = await this.executeBrowserMCPTools(userMessage, assistantMessage);
         if (toolResults.length > 0) {
           mcpUsed.push('browser');

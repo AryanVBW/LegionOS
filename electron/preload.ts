@@ -148,6 +148,31 @@ interface ElectronAPI {
   mcpSaveConfig: (config: any) => Promise<{ success: boolean; error?: string }>
   mcpGetConfigPath: () => Promise<string>
   
+  // Remote MCP Server methods
+  remoteMcpGetRegistry: () => Promise<any[]>
+  remoteMcpRefreshRegistry: () => Promise<any[]>
+  remoteMcpGetInstalled: () => Promise<any[]>
+  remoteMcpInstallServer: (server: any, auth: any, headers?: Record<string, string>) => Promise<{ success: boolean; serverId?: string; error?: string }>
+  remoteMcpInstallCustomServer: (name: string, url: string, auth: any, headers?: Record<string, string>) => Promise<{ success: boolean; serverId?: string; error?: string }>
+  remoteMcpUninstallServer: (serverId: string) => Promise<boolean>
+  remoteMcpConnectServer: (serverId: string) => Promise<boolean>
+  remoteMcpDisconnectServer: (serverId: string) => Promise<boolean>
+  remoteMcpToggleServer: (serverId: string, enabled: boolean) => Promise<boolean>
+  remoteMcpUpdateConfig: (serverId: string, updates: any) => Promise<boolean>
+  remoteMcpTestConnection: (server: any) => Promise<{ success: boolean; serverInfo?: any; error?: string }>
+  remoteMcpCheckHealth: (serverId: string) => Promise<{ serverId: string; status: string; isConnected: boolean; error?: string }>
+  remoteMcpGetConnectedServers: () => Promise<any[]>
+  remoteMcpGetAllTools: () => Promise<any>
+  remoteMcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => Promise<any>
+  remoteMcpFindToolServer: (toolName: string) => Promise<{ serverId: string; serverName: string } | null>
+  
+  // Combined MCP methods (Local + Remote)
+  mcpGetAllConnectedServersWithTools: () => Promise<any[]>
+  mcpCallAnyTool: (toolName: string, args: Record<string, any>) => Promise<any>
+  
+  // Remote MCP State change listener
+  onRemoteMCPStateChanged: (callback: (servers: any[]) => void) => () => void
+  
   // Terminal Executor methods - Smart OS/Terminal Integration
   terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
     success: boolean;
@@ -591,6 +616,52 @@ contextBridge.exposeInMainWorld("electronAPI", {
   mcpGetConfig: () => ipcRenderer.invoke("mcp-get-config"),
   mcpSaveConfig: (config: any) => ipcRenderer.invoke("mcp-save-config", config),
   mcpGetConfigPath: () => ipcRenderer.invoke("mcp-get-config-path"),
+  
+  // Remote MCP Server methods
+  remoteMcpGetRegistry: () => ipcRenderer.invoke("remote-mcp-get-registry"),
+  remoteMcpRefreshRegistry: () => ipcRenderer.invoke("remote-mcp-refresh-registry"),
+  remoteMcpGetInstalled: () => ipcRenderer.invoke("remote-mcp-get-installed"),
+  remoteMcpInstallServer: (server: any, auth: any, headers?: Record<string, string>) => 
+    ipcRenderer.invoke("remote-mcp-install-server", server, auth, headers),
+  remoteMcpInstallCustomServer: (name: string, url: string, auth: any, headers?: Record<string, string>) => 
+    ipcRenderer.invoke("remote-mcp-install-custom-server", name, url, auth, headers),
+  remoteMcpUninstallServer: (serverId: string) => 
+    ipcRenderer.invoke("remote-mcp-uninstall-server", serverId),
+  remoteMcpConnectServer: (serverId: string) => 
+    ipcRenderer.invoke("remote-mcp-connect-server", serverId),
+  remoteMcpDisconnectServer: (serverId: string) => 
+    ipcRenderer.invoke("remote-mcp-disconnect-server", serverId),
+  remoteMcpToggleServer: (serverId: string, enabled: boolean) => 
+    ipcRenderer.invoke("remote-mcp-toggle-server", serverId, enabled),
+  remoteMcpUpdateConfig: (serverId: string, updates: any) => 
+    ipcRenderer.invoke("remote-mcp-update-config", serverId, updates),
+  remoteMcpTestConnection: (server: any) => 
+    ipcRenderer.invoke("remote-mcp-test-connection", server),
+  remoteMcpCheckHealth: (serverId: string) => 
+    ipcRenderer.invoke("remote-mcp-check-health", serverId),
+  remoteMcpGetConnectedServers: () => 
+    ipcRenderer.invoke("remote-mcp-get-connected-servers"),
+  remoteMcpGetAllTools: () => 
+    ipcRenderer.invoke("remote-mcp-get-all-tools"),
+  remoteMcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => 
+    ipcRenderer.invoke("remote-mcp-call-tool", serverId, toolName, args),
+  remoteMcpFindToolServer: (toolName: string) => 
+    ipcRenderer.invoke("remote-mcp-find-tool-server", toolName),
+  
+  // Combined MCP methods (Local + Remote)
+  mcpGetAllConnectedServersWithTools: () => 
+    ipcRenderer.invoke("mcp-get-all-connected-servers-with-tools"),
+  mcpCallAnyTool: (toolName: string, args: Record<string, any>) => 
+    ipcRenderer.invoke("mcp-call-any-tool", toolName, args),
+  
+  // Remote MCP State change listener
+  onRemoteMCPStateChanged: (callback: (servers: any[]) => void) => {
+    const subscription = (_: any, servers: any[]) => callback(servers)
+    ipcRenderer.on("remote-mcp-state-changed", subscription)
+    return () => {
+      ipcRenderer.removeListener("remote-mcp-state-changed", subscription)
+    }
+  },
   
   // Terminal Executor methods - Smart OS/Terminal Integration
   terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => 

@@ -269,8 +269,14 @@ export type MCPInstallSource = 'npm' | 'npx' | 'github' | 'local' | 'url';
 /** Transport type for MCP communication */
 export type MCPTransportType = 'stdio' | 'http' | 'streamable-http';
 
+/** Server location type */
+export type MCPServerLocation = 'local' | 'remote';
+
+/** Remote authentication type */
+export type MCPRemoteAuthType = 'none' | 'api_key' | 'oauth' | 'bearer';
+
 /** Server status */
-export type MCPServerStatus = 'available' | 'installed' | 'running' | 'stopped' | 'error' | 'updating';
+export type MCPServerStatus = 'available' | 'installed' | 'running' | 'stopped' | 'error' | 'updating' | 'connecting';
 
 /** Permission level */
 export type MCPPermissionLevel = 'read' | 'write' | 'execute' | 'admin';
@@ -426,6 +432,10 @@ export interface MCPEnvVarDefinition {
   pattern?: string;
   /** Example value */
   example?: string;
+  /** Direct URL to generate/obtain the token */
+  tokenUrl?: string;
+  /** Label for the token URL link */
+  tokenUrlLabel?: string;
 }
 
 /** Review */
@@ -505,7 +515,157 @@ export interface MCPTransportConfig {
   cwd?: string;
   /** Additional environment variables for the process */
   env?: Record<string, string>;
+  /** Custom headers for HTTP transport */
+  headers?: Record<string, string>;
 }
+
+// ============================================================================
+// Remote MCP Server Types
+// ============================================================================
+
+/** Remote MCP authentication configuration */
+export interface MCPRemoteAuthConfig {
+  type: MCPRemoteAuthType;
+  /** For API key auth */
+  apiKey?: string;
+  /** Header name for API key (default: 'Authorization') */
+  apiKeyHeader?: string;
+  /** Prefix for API key (default: 'Bearer') */
+  apiKeyPrefix?: string;
+  /** For OAuth */
+  oauthClientId?: string;
+  oauthClientSecret?: string;
+  oauthTokenUrl?: string;
+  oauthAuthUrl?: string;
+  oauthScopes?: string[];
+  accessToken?: string;
+  refreshToken?: string;
+  tokenExpiresAt?: number;
+}
+
+/** Remote MCP server registry entry */
+export interface MCPRemoteRegistryServer {
+  /** Unique identifier */
+  id: string;
+  /** Display name */
+  name: string;
+  /** Description */
+  description: string;
+  /** Long description */
+  longDescription?: string;
+  /** MCP endpoint URL */
+  url: string;
+  /** Author information */
+  author: MCPAuthor;
+  /** Category */
+  category: MCPCategory;
+  /** Tags for search */
+  tags: string[];
+  /** Icons */
+  icons?: MCPIcon[];
+  /** Homepage URL */
+  homepageUrl?: string;
+  /** Documentation URL */
+  documentationUrl?: string;
+  /** Required authentication type */
+  authType: MCPRemoteAuthType;
+  /** Instructions for getting API key/credentials */
+  authInstructions?: string;
+  /** URL to get API key */
+  authUrl?: string;
+  /** Required scopes for OAuth */
+  requiredScopes?: string[];
+  /** Server capabilities */
+  capabilities: MCPServerCapabilities;
+  /** Tools provided (summary) */
+  tools: MCPToolSummary[];
+  /** Resources provided (summary) */
+  resources: MCPResourceSummary[];
+  /** Prompts provided (summary) */
+  prompts: MCPPromptSummary[];
+  /** Is verified/official */
+  isVerified: boolean;
+  /** Is featured */
+  isFeatured: boolean;
+  /** Downloads/connections count */
+  downloads: number;
+  /** Rating (0-5) */
+  rating: number;
+  /** Number of ratings */
+  ratingCount: number;
+  /** Last updated */
+  lastUpdated: string;
+  /** Created at */
+  createdAt: string;
+  /** Keywords for AI tool selection */
+  keywords: string[];
+}
+
+/** Installed remote MCP server configuration */
+export interface MCPRemoteInstalledServer {
+  /** Unique installation ID */
+  id: string;
+  /** Reference to registry server ID */
+  registryId: string;
+  /** Display name */
+  name: string;
+  /** MCP endpoint URL */
+  url: string;
+  /** Current status */
+  status: MCPServerStatus;
+  /** Is enabled */
+  enabled: boolean;
+  /** Authentication configuration */
+  auth: MCPRemoteAuthConfig;
+  /** Custom headers */
+  headers?: Record<string, string>;
+  /** Runtime settings */
+  settings: MCPRemoteServerSettings;
+  /** Installation timestamp */
+  installedAt: string;
+  /** Last connected timestamp */
+  lastConnected?: string;
+  /** Last error */
+  lastError?: string;
+  /** Session ID from server */
+  sessionId?: string;
+  /** Cached tools (for offline display) */
+  cachedTools?: MCPToolSummary[];
+  /** Cached resources */
+  cachedResources?: MCPResourceSummary[];
+}
+
+/** Remote server runtime settings */
+export interface MCPRemoteServerSettings {
+  /** Auto-connect on app launch */
+  autoConnect: boolean;
+  /** Reconnect on disconnect */
+  reconnectOnDisconnect: boolean;
+  /** Max reconnect attempts */
+  maxReconnectAttempts: number;
+  /** Reconnect delay (ms) */
+  reconnectDelay: number;
+  /** Connection timeout (ms) */
+  connectionTimeout: number;
+  /** Request timeout (ms) */
+  requestTimeout: number;
+  /** Enable verbose logging */
+  verboseLogging: boolean;
+  /** Protocol version */
+  protocolVersion: string;
+}
+
+/** Default remote server settings */
+export const DEFAULT_MCP_REMOTE_SERVER_SETTINGS: MCPRemoteServerSettings = {
+  autoConnect: false,
+  reconnectOnDisconnect: true,
+  maxReconnectAttempts: 3,
+  reconnectDelay: 3000,
+  connectionTimeout: 30000,
+  requestTimeout: 60000,
+  verboseLogging: false,
+  protocolVersion: '2025-03-26',
+};
 
 /** Server runtime settings */
 export interface MCPServerSettings {

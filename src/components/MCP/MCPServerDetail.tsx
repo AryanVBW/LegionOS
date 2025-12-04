@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import {
   ArrowLeft, Download, Star, Shield, Zap, ExternalLink, Clock, Tag,
   Play, Square, Settings, Trash2, AlertTriangle, CheckCircle, Info,
-  Code, FileText, Terminal, GitBranch, Users, RefreshCw
+  Code, FileText, Terminal, GitBranch, Users, RefreshCw, Key
 } from "lucide-react";
 import { MCPRegistryServer, MCPInstalledServer, MCPToolSummary } from "../../types/mcp";
 
@@ -258,9 +258,22 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
                 <div className="space-y-2">
                   {server.requiredEnvVars.map(env => (
                     <div key={env.name} className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                      <div className="flex items-center gap-2 mb-1">
-                        <code className="px-2 py-0.5 bg-yellow-500/20 rounded text-xs text-yellow-300 font-mono">{env.name}</code>
-                        <span className="px-1.5 py-0.5 bg-red-500/20 text-red-300 text-[10px] rounded">Required</span>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-2">
+                          <code className="px-2 py-0.5 bg-yellow-500/20 rounded text-xs text-yellow-300 font-mono">{env.name}</code>
+                          <span className="px-1.5 py-0.5 bg-red-500/20 text-red-300 text-[10px] rounded">Required</span>
+                        </div>
+                        {env.tokenUrl && (
+                          <button
+                            onClick={() => window.electronAPI?.openExternal?.(env.tokenUrl!)}
+                            className="flex items-center gap-1 px-2 py-1 bg-slate-700/40 hover:bg-slate-700/60 text-slate-300 text-[10px] rounded transition-colors border border-slate-600/30"
+                            title={`Get ${env.tokenUrlLabel || 'token'}`}
+                          >
+                            <Key className="w-3 h-3" />
+                            {env.tokenUrlLabel || 'Get Token'}
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </button>
+                        )}
                       </div>
                       <p className="text-xs text-white/60 leading-relaxed">{env.description}</p>
                     </div>
@@ -277,19 +290,19 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
               </h3>
               <div className="flex flex-wrap gap-2">
                 {server.repositoryUrl && (
-                  <a href={server.repositoryUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white/70 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all">
+                  <button onClick={() => window.electronAPI?.openExternal?.(server.repositoryUrl!)} className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700/30 border border-slate-600/30 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
                     <GitBranch className="w-3.5 h-3.5" /> Repository
-                  </a>
+                  </button>
                 )}
                 {server.documentationUrl && (
-                  <a href={server.documentationUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white/70 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all">
+                  <button onClick={() => window.electronAPI?.openExternal?.(server.documentationUrl!)} className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700/30 border border-slate-600/30 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
                     <FileText className="w-3.5 h-3.5" /> Documentation
-                  </a>
+                  </button>
                 )}
                 {server.homepageUrl && (
-                  <a href={server.homepageUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white/70 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all">
+                  <button onClick={() => window.electronAPI?.openExternal?.(server.homepageUrl!)} className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700/30 border border-slate-600/30 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
                     <ExternalLink className="w-3.5 h-3.5" /> Homepage
-                  </a>
+                  </button>
                 )}
               </div>
             </div>

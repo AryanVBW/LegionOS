@@ -1373,6 +1373,220 @@ export function initializeIpcHandlers(appState: AppState): void {
   })
 
   // ============================================================================
+  // Remote MCP Server IPC Handlers
+  // ============================================================================
+
+  ipcMain.handle("remote-mcp-get-registry", async () => {
+    try {
+      const { getRemoteRegistry } = await import('./RemoteMCPManager')
+      return getRemoteRegistry()
+    } catch (error: any) {
+      console.error("Error getting remote MCP registry:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("remote-mcp-refresh-registry", async () => {
+    try {
+      const { refreshRemoteRegistry } = await import('./RemoteMCPManager')
+      return await refreshRemoteRegistry()
+    } catch (error: any) {
+      console.error("Error refreshing remote MCP registry:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("remote-mcp-get-installed", async () => {
+    try {
+      const { getInstalledRemoteServers } = await import('./RemoteMCPManager')
+      return getInstalledRemoteServers()
+    } catch (error: any) {
+      console.error("Error getting installed remote MCP servers:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("remote-mcp-install-server", async (_event, server: any, auth: any, headers?: Record<string, string>) => {
+    try {
+      const { installRemoteServer } = await import('./RemoteMCPManager')
+      return await installRemoteServer(server, auth, headers)
+    } catch (error: any) {
+      console.error("Error installing remote MCP server:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("remote-mcp-install-custom-server", async (_event, name: string, url: string, auth: any, headers?: Record<string, string>) => {
+    try {
+      const { installCustomRemoteServer } = await import('./RemoteMCPManager')
+      return await installCustomRemoteServer(name, url, auth, headers)
+    } catch (error: any) {
+      console.error("Error installing custom remote MCP server:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("remote-mcp-uninstall-server", async (_event, serverId: string) => {
+    try {
+      const { uninstallRemoteServer } = await import('./RemoteMCPManager')
+      return await uninstallRemoteServer(serverId)
+    } catch (error: any) {
+      console.error("Error uninstalling remote MCP server:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("remote-mcp-connect-server", async (_event, serverId: string) => {
+    try {
+      const { connectRemoteServer } = await import('./RemoteMCPManager')
+      return await connectRemoteServer(serverId)
+    } catch (error: any) {
+      console.error("Error connecting to remote MCP server:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("remote-mcp-disconnect-server", async (_event, serverId: string) => {
+    try {
+      const { disconnectRemoteServer } = await import('./RemoteMCPManager')
+      return await disconnectRemoteServer(serverId)
+    } catch (error: any) {
+      console.error("Error disconnecting from remote MCP server:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("remote-mcp-toggle-server", async (_event, serverId: string, enabled: boolean) => {
+    try {
+      const { toggleRemoteServer } = await import('./RemoteMCPManager')
+      return await toggleRemoteServer(serverId, enabled)
+    } catch (error: any) {
+      console.error("Error toggling remote MCP server:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("remote-mcp-update-config", async (_event, serverId: string, updates: any) => {
+    try {
+      const { updateRemoteServerConfig } = await import('./RemoteMCPManager')
+      return updateRemoteServerConfig(serverId, updates)
+    } catch (error: any) {
+      console.error("Error updating remote MCP server config:", error)
+      return false
+    }
+  })
+
+  ipcMain.handle("remote-mcp-test-connection", async (_event, server: any) => {
+    try {
+      const { testRemoteConnection } = await import('./RemoteMCPManager')
+      return await testRemoteConnection(server)
+    } catch (error: any) {
+      console.error("Error testing remote MCP connection:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("remote-mcp-check-health", async (_event, serverId: string) => {
+    try {
+      const { checkRemoteServerHealth } = await import('./RemoteMCPManager')
+      return checkRemoteServerHealth(serverId)
+    } catch (error: any) {
+      console.error("Error checking remote MCP server health:", error)
+      return { serverId, status: 'error', isConnected: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("remote-mcp-get-connected-servers", async () => {
+    try {
+      const { getConnectedRemoteServers } = await import('./RemoteMCPManager')
+      return getConnectedRemoteServers()
+    } catch (error: any) {
+      console.error("Error getting connected remote MCP servers:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("remote-mcp-get-all-tools", async () => {
+    try {
+      const { getAllRemoteTools } = await import('./RemoteMCPManager')
+      const toolsMap = getAllRemoteTools()
+      // Convert Map to object for IPC serialization
+      const result: Record<string, any[]> = {}
+      toolsMap.forEach((tools, serverId) => {
+        result[serverId] = tools
+      })
+      return result
+    } catch (error: any) {
+      console.error("Error getting all remote MCP tools:", error)
+      return {}
+    }
+  })
+
+  ipcMain.handle("remote-mcp-call-tool", async (_event, serverId: string, toolName: string, args: Record<string, any>) => {
+    try {
+      const { callRemoteTool } = await import('./RemoteMCPManager')
+      return await callRemoteTool(serverId, toolName, args)
+    } catch (error: any) {
+      console.error("Error calling remote MCP tool:", error)
+      return { success: false, error: error.message, toolName, executionTime: 0 }
+    }
+  })
+
+  ipcMain.handle("remote-mcp-find-tool-server", async (_event, toolName: string) => {
+    try {
+      const { findRemoteToolServer } = await import('./RemoteMCPManager')
+      return findRemoteToolServer(toolName)
+    } catch (error: any) {
+      console.error("Error finding remote tool server:", error)
+      return null
+    }
+  })
+
+  // ============================================================================
+  // Combined MCP Tools (Local + Remote)
+  // ============================================================================
+
+  ipcMain.handle("mcp-get-all-connected-servers-with-tools", async () => {
+    try {
+      const { getConnectedMCPServers } = await import('./MCPManager')
+      const { getConnectedRemoteServers } = await import('./RemoteMCPManager')
+      
+      const localServers = getConnectedMCPServers().map(s => ({ ...s, isRemote: false }))
+      const remoteServers = getConnectedRemoteServers()
+      
+      return [...localServers, ...remoteServers]
+    } catch (error: any) {
+      console.error("Error getting all connected MCP servers:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("mcp-call-any-tool", async (_event, toolName: string, args: Record<string, any>) => {
+    try {
+      // First try to find in local servers
+      const { mcpClient } = await import('./MCPClient')
+      const localServer = mcpClient.findToolServer(toolName)
+      
+      if (localServer) {
+        return await mcpClient.callTool(localServer.serverId, toolName, args)
+      }
+      
+      // Then try remote servers
+      const { findRemoteToolServer, callRemoteTool } = await import('./RemoteMCPManager')
+      const remoteServer = findRemoteToolServer(toolName)
+      
+      if (remoteServer) {
+        return await callRemoteTool(remoteServer.serverId, toolName, args)
+      }
+      
+      return { success: false, error: `Tool not found: ${toolName}`, toolName, executionTime: 0 }
+    } catch (error: any) {
+      console.error("Error calling MCP tool:", error)
+      return { success: false, error: error.message, toolName, executionTime: 0 }
+    }
+  })
+
+  // ============================================================================
   // Connect MCP and Terminal log events to ConsoleWindowManager
   // This ensures logs are forwarded to console windows in real-time
   // ============================================================================
@@ -1393,5 +1607,14 @@ export function initializeIpcHandlers(appState: AppState): void {
     })
   }).catch((err) => {
     console.warn('Failed to connect TerminalExecutor log events:', err)
+  })
+
+  // Connect RemoteMCPClient log events to ConsoleWindowManager
+  import('./RemoteMCPClient').then(({ remoteMCPClient }) => {
+    remoteMCPClient.on('log', (log: any) => {
+      consoleWindowManager.sendMCPLog({ ...log, isRemote: true })
+    })
+  }).catch((err) => {
+    console.warn('Failed to connect RemoteMCPClient log events:', err)
   })
 }
