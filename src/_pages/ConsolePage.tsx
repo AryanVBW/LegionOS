@@ -1,7 +1,7 @@
 // ConsolePage.tsx - Standalone page for MCP and Terminal consoles in separate windows
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { 
-  Terminal, X, Minimize2, Maximize2, AlertCircle, CheckCircle, 
+import {
+  Terminal, X, Minimize2, Maximize2, AlertCircle, CheckCircle,
   Loader2, ChevronDown, ChevronUp, Trash2, Package,
   ExternalLink, AlertTriangle, Info, Copy, Check, Play, Square, Clock, Command, Monitor,
   RefreshCw, Cpu, HardDrive, Wifi, Settings2, Download
@@ -61,13 +61,13 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   const [isLoadingEnv, setIsLoadingEnv] = useState(false)
   const [showSystemInfo, setShowSystemInfo] = useState(false)
   const logsEndRef = useRef<HTMLDivElement>(null)
-  
+
   // Track completed commands by their commandId
   const [completedCommands, setCompletedCommands] = useState<Set<string>>(new Set())
 
   // Initialize click-through behavior for ghost mode
   useClickThrough()
-  
+
   // Fetch and track ghost mode state
   useEffect(() => {
     const fetchGhostMode = async () => {
@@ -81,7 +81,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
       }
     }
     fetchGhostMode()
-    
+
     // Poll for ghost mode changes
     const interval = setInterval(fetchGhostMode, 300)
     return () => clearInterval(interval)
@@ -148,26 +148,26 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
       const unsubClear = window.electronAPI?.onMCPClearLogs?.(() => {
         setLogs([])
       })
-      
+
       // Load existing logs
       window.electronAPI?.mcpGetCurrentSessionLogs?.().then((existingLogs: MCPLogEntry[]) => {
         if (existingLogs?.length > 0) {
           setLogs(existingLogs)
         }
       })
-      
+
       // Load active MCPs
       window.electronAPI?.mcpGetInstalled?.().then((installed: any[]) => {
         const active = installed?.filter(m => m.enabled && m.status === 'running').map(m => m.name) || []
         setActiveMCPs(active)
       })
-      
+
       // Subscribe to MCP state changes
       const unsubState = window.electronAPI?.onMCPStateChanged?.((servers: any[]) => {
         const active = servers?.filter(m => m.enabled && m.status === 'running').map(m => m.name) || []
         setActiveMCPs(active)
       })
-      
+
       return () => {
         unsubLog?.()
         unsubClear?.()
@@ -191,7 +191,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
         setLogs([])
         setCompletedCommands(new Set())
       })
-      
+
       // Load existing logs and build completed commands set
       window.electronAPI?.terminalGetLogs?.().then((existingLogs: TerminalLogEntry[]) => {
         if (existingLogs?.length > 0) {
@@ -206,7 +206,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
           setCompletedCommands(completed)
         }
       })
-      
+
       return () => {
         unsubLog?.()
         unsubClear?.()
@@ -261,7 +261,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   // Get icon for log entry - for command type, check if it's completed
   const getLogIcon = (log: MCPLogEntry | TerminalLogEntry) => {
     const logType = log.type
-    
+
     // For command type, check if this command has completed
     if (logType === 'command' && 'commandId' in log && log.commandId) {
       const isCompleted = completedCommands.has(log.commandId)
@@ -270,7 +270,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
       }
       return <Loader2 className="w-3 h-3 text-blue-400 animate-spin" />
     }
-    
+
     switch (logType) {
       case 'success':
       case 'tool_result':
@@ -293,22 +293,22 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
 
   const getLogColor = (logType: string) => {
     switch (logType) {
-      case 'success': 
+      case 'success':
       case 'tool_result':
         return 'border-l-green-500/50 bg-green-500/5'
-      case 'error': 
+      case 'error':
         return 'border-l-red-500/50 bg-red-500/5'
-      case 'warning': 
+      case 'warning':
         return 'border-l-yellow-500/50 bg-yellow-500/5'
-      case 'action': 
+      case 'action':
       case 'tool_call':
       case 'command':
         return 'border-l-blue-500/50 bg-blue-500/5'
-      case 'instruction': 
+      case 'instruction':
         return 'border-l-purple-500/50 bg-purple-500/5'
       case 'output':
         return 'border-l-purple-500/50 bg-purple-500/5'
-      default: 
+      default:
         return 'border-l-white/20 bg-white/5'
     }
   }
@@ -317,9 +317,9 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   const accentColor = isMCP ? 'purple' : 'emerald'
 
   return (
-    <div className={`h-screen w-screen matte-surface backdrop-blur-xl flex flex-col overflow-hidden ${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'}`}>
+    <div className={`h-screen w-screen bg-black/85 backdrop-blur-xl flex flex-col overflow-hidden ${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'}`}>
       {/* Header - Drag region */}
-      <div className="flex items-center justify-between px-3 py-2 matte-header rounded-t-lg drag-region cursor-move">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move">
         <div className="flex items-center gap-2">
           {isMCP ? (
             <Terminal className="w-4 h-4 text-slate-400" />
@@ -416,7 +416,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
               )}
             </div>
           </button>
-          
+
           {showSystemInfo && (
             <div className="px-3 py-2 bg-black/30 space-y-1.5">
               <div className="grid grid-cols-2 gap-2 text-[9px]">
@@ -443,7 +443,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
                   <span className="text-white/70 truncate">{systemEnv.shell?.split('/').pop()}</span>
                 </div>
               </div>
-              
+
               <div className="pt-1 border-t border-white/5">
                 <div className="flex items-center justify-between">
                   <span className="text-[9px] text-white/40">CLI Tools Available</span>
@@ -452,20 +452,20 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
                   </span>
                 </div>
                 <div className="mt-1 h-1 bg-white/10 rounded-full overflow-hidden">
-                  <div 
+                  <div
                     className="h-full bg-emerald-500/50 rounded-full transition-all"
                     style={{ width: `${(systemEnv.availableToolsCount / systemEnv.totalToolsCount) * 100}%` }}
                   />
                 </div>
               </div>
-              
+
               {systemEnv.missingEssentialCount > 0 && (
                 <div className="pt-1 flex items-center gap-1 text-[9px] text-yellow-400">
                   <AlertTriangle className="w-2.5 h-2.5" />
                   <span>{systemEnv.missingEssentialCount} essential tool(s) missing</span>
                 </div>
               )}
-              
+
               {systemEnv.scanDurationMs > 0 && (
                 <div className="pt-1 flex items-center justify-between text-[8px] text-white/30">
                   <span>Last scan: {new Date().toLocaleTimeString()}</span>
@@ -537,7 +537,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
                         </button>
                       )}
                     </div>
-                    
+
                     {/* Terminal command display */}
                     {!isMCP && 'command' in log && (log as TerminalLogEntry).command && (
                       <div className="mt-1 p-1.5 bg-black/40 rounded font-mono text-[9px] text-emerald-300 overflow-x-auto">
@@ -545,11 +545,11 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
                         {(log as TerminalLogEntry).command}
                       </div>
                     )}
-                    
+
                     <p className="text-[10px] text-white/80 mt-0.5 break-words">
                       {log.message}
                     </p>
-                    
+
                     {/* MCP tool arguments */}
                     {isMCP && log.type === 'tool_call' && 'toolArgs' in log && (log as MCPLogEntry).toolArgs && Object.keys((log as MCPLogEntry).toolArgs!).length > 0 && (
                       <div className="mt-1 p-1.5 bg-blue-500/10 rounded border border-blue-500/20">
@@ -559,19 +559,19 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
                         </pre>
                       </div>
                     )}
-                    
+
                     {/* MCP tool result */}
                     {isMCP && log.type === 'tool_result' && 'toolResult' in log && (log as MCPLogEntry).toolResult && (
                       <div className="mt-1 p-1.5 bg-green-500/10 rounded border border-green-500/20">
                         <span className="text-[8px] text-green-400 uppercase tracking-wider">Result:</span>
                         <pre className="mt-0.5 text-[9px] text-white/60 font-mono overflow-x-auto max-h-[100px]">
-                          {typeof (log as MCPLogEntry).toolResult === 'string' 
-                            ? (log as MCPLogEntry).toolResult 
+                          {typeof (log as MCPLogEntry).toolResult === 'string'
+                            ? (log as MCPLogEntry).toolResult
                             : JSON.stringify((log as MCPLogEntry).toolResult, null, 2)}
                         </pre>
                       </div>
                     )}
-                    
+
                     {/* Details section */}
                     {log.details && (
                       <div className="mt-1">

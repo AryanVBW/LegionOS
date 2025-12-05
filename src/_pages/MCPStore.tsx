@@ -156,7 +156,7 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
     return servers;
   }, [registryServers, installedServers, filters, activeTab]);
 
-  const getInstalledServer = (registryId: string) => 
+  const getInstalledServer = (registryId: string) =>
     installedServers.find(s => s.registryId === registryId);
 
   const handleInstall = async (server: MCPRegistryServer) => {
@@ -237,9 +237,9 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
   }
 
   return (
-    <div ref={contentRef} className="matte-surface backdrop-blur-xl rounded-lg shadow-2xl pointer-events-auto w-[680px] h-[85vh] min-h-[600px] overflow-hidden flex flex-col">
+    <div ref={contentRef} className="bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto w-[680px] h-[85vh] min-h-[600px] overflow-hidden flex flex-col">
       {/* Header - Drag region for window movement */}
-      <div className="flex items-center justify-between px-4 py-3 matte-header rounded-t-lg drag-region cursor-move">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 drag-region cursor-move">
         <div className="flex items-center gap-3">
           <button onClick={onNavigateBack} className="p-1.5 hover:bg-white/10 rounded-md transition-colors no-drag">
             <ArrowLeft className="w-4 h-4 text-slate-400" />
@@ -253,16 +253,16 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
           </div>
         </div>
         <div className="flex items-center gap-2 no-drag">
-          <button 
-            onClick={() => setShowCustomInstall(true)} 
+          <button
+            onClick={() => setShowCustomInstall(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700/40 hover:bg-slate-700/60 border border-slate-600/30 rounded-md transition-colors"
             title="Add Custom MCP"
           >
             <Plus className="w-3.5 h-3.5 text-slate-300" />
             <span className="text-xs text-slate-300">Custom</span>
           </button>
-          <button 
-            onClick={() => setShowConfigEditor(true)} 
+          <button
+            onClick={() => setShowConfigEditor(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700/40 hover:bg-slate-700/60 border border-slate-600/30 rounded-md transition-colors"
             title="Edit MCP Config JSON"
           >
@@ -279,17 +279,15 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
       <div className="flex items-center gap-2 px-4 py-2 border-b border-white/10">
         <button
           onClick={() => setActiveTab('browse')}
-          className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
-            activeTab === 'browse' ? 'bg-purple-500 text-white' : 'text-white/60 hover:text-white hover:bg-white/10'
-          }`}
+          className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'browse' ? 'bg-purple-500 text-white' : 'text-white/60 hover:text-white hover:bg-white/10'
+            }`}
         >
           Browse ({registryServers.length})
         </button>
         <button
           onClick={() => setActiveTab('installed')}
-          className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
-            activeTab === 'installed' ? 'bg-green-500 text-white' : 'text-white/60 hover:text-white hover:bg-white/10'
-          }`}
+          className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'installed' ? 'bg-green-500 text-white' : 'text-white/60 hover:text-white hover:bg-white/10'
+            }`}
         >
           Installed ({installedServers.length})
         </button>
