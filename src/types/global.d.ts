@@ -172,6 +172,31 @@ interface Window {
     mcpSaveConfig: (config: any) => Promise<{ success: boolean; error?: string }>
     mcpGetConfigPath: () => Promise<string>
     
+    // Remote MCP Server methods
+    remoteMcpGetRegistry: () => Promise<any[]>
+    remoteMcpRefreshRegistry: () => Promise<any[]>
+    remoteMcpGetInstalled: () => Promise<any[]>
+    remoteMcpInstallServer: (server: any, auth: any, headers?: Record<string, string>) => Promise<{ success: boolean; serverId?: string; error?: string }>
+    remoteMcpInstallCustomServer: (name: string, url: string, auth: any, headers?: Record<string, string>) => Promise<{ success: boolean; serverId?: string; error?: string }>
+    remoteMcpUninstallServer: (serverId: string) => Promise<boolean>
+    remoteMcpConnectServer: (serverId: string) => Promise<boolean>
+    remoteMcpDisconnectServer: (serverId: string) => Promise<boolean>
+    remoteMcpToggleServer: (serverId: string, enabled: boolean) => Promise<boolean>
+    remoteMcpUpdateConfig: (serverId: string, updates: any) => Promise<boolean>
+    remoteMcpTestConnection: (server: any) => Promise<{ success: boolean; serverInfo?: any; error?: string }>
+    remoteMcpCheckHealth: (serverId: string) => Promise<{ serverId: string; status: string; isConnected: boolean; error?: string }>
+    remoteMcpGetConnectedServers: () => Promise<any[]>
+    remoteMcpGetAllTools: () => Promise<any>
+    remoteMcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => Promise<any>
+    remoteMcpFindToolServer: (toolName: string) => Promise<{ serverId: string; serverName: string } | null>
+    
+    // Combined MCP methods (Local + Remote)
+    mcpGetAllConnectedServersWithTools: () => Promise<any[]>
+    mcpCallAnyTool: (toolName: string, args: Record<string, any>) => Promise<any>
+    
+    // Remote MCP State change listener
+    onRemoteMCPStateChanged: (callback: (servers: any[]) => void) => () => void
+    
     // Terminal Executor methods - Smart OS/Terminal Integration
     terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
       success: boolean;
