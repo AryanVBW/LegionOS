@@ -166,7 +166,7 @@ jobs:
             "mandatory": $MANDATORY,
             "minVersion": "$MIN_VERSION",
             "releaseDate": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
-            "releaseNotes": "Nexus-V v${{ steps.get_version.outputs.version }} - AI-powered desktop application for Apple Silicon. This update includes bug fixes and performance improvements.",
+            "releaseNotes": "Nexus-V ${{ steps.get_version.outputs.version }} - AI-powered desktop assistant for Apple Silicon. Performance improvements and bug fixes.",
             "differentialUpdate": true,
             "files": {
               "zip": {
@@ -188,35 +188,38 @@ jobs:
       - name: Create release notes
         run: |
           cat > release_notes.md << 'EOF'
-          # Nexus-V v${{ steps.get_version.outputs.version }}
+          # Nexus-V ${{ steps.get_version.outputs.version }}
           
-          AI-powered desktop application for Apple Silicon.
+          AI-powered desktop assistant for Apple Silicon Macs.
           
-          ## What's New
-          - Bug fixes and performance improvements
-          - Enhanced stability
+          ## Highlights
+          
+          - Performance improvements and bug fixes
+          - Enhanced stability and reliability
           
           ## Installation
           
-          ### New Installation
-          1. Download the DMG file for your Mac
-          2. Open the DMG and drag Nexus-V to Applications
-          3. If you see a security warning, run: `xattr -cr /Applications/Nexus-V.app`
-          4. Launch Nexus-V from Applications
+          **New Users:**
+          1. Download the `.dmg` file below
+          2. Open and drag Nexus-V to Applications
+          3. If blocked by Gatekeeper: `xattr -cr /Applications/Nexus-V.app`
           
-          ### Auto-Update (Existing Users)
-          If you have an existing installation, the app will automatically detect this update.
-          **Differential updates are now supported** - only changed parts will be downloaded, making updates faster and smaller!
+          **Existing Users:**
+          The app updates automatically. Differential updates download only changed components.
           
-          ## Requirements
-          - macOS 11.0 or later
-          - Apple Silicon (M1/M2/M3) Mac
+          ## System Requirements
           
-          ## Release Files
-          - `*.dmg` - Disk image for manual installation
-          - `*.zip` - ZIP archive for auto-updates
-          - `*.blockmap` - Differential update metadata (enables partial downloads)
-          - `latest-mac.yml` - Update metadata for electron-updater
+          - macOS 11.0+
+          - Apple Silicon (M1/M2/M3/M4)
+          
+          ## Assets
+          
+          | File | Purpose |
+          |------|---------|
+          | `.dmg` | Manual installation |
+          | `.zip` | Auto-updater archive |
+          | `.blockmap` | Differential update data |
+          | `latest-mac.yml` | Update metadata |
           EOF
           
       - name: Create tag
@@ -229,7 +232,7 @@ jobs:
       - name: Create GitHub Release with all update files
         uses: softprops/action-gh-release@v2
         with:
-          name: "Nexus-V v${{ steps.get_version.outputs.version }}"
+          name: "Nexus-V ${{ steps.get_version.outputs.version }}"
           tag_name: v${{ steps.get_version.outputs.version }}
           body_path: release_notes.md
           files: |
