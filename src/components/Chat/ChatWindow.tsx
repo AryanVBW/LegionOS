@@ -45,11 +45,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
   const [aiStatus, setAiStatus] = useState<{ provider: string; model: string } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const chatContainerRef = useRef<HTMLDivElement>(null)
-  
+
   // Console window visibility state (now separate windows)
   const [mcpConsoleVisible, setMcpConsoleVisible] = useState(false)
   const [terminalConsoleVisible, setTerminalConsoleVisible] = useState(false)
-  
+
   // MCP Integration State
   const [showMCPConsole, setShowMCPConsole] = useState(false)
   const [mcpLogs, setMcpLogs] = useState<MCPLogEntry[]>([])
@@ -63,12 +63,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null)
   const [showInlineLogs, setShowInlineLogs] = useState(true)
   const [isRefreshingTools, setIsRefreshingTools] = useState(false)
-  
+
   // Terminal Integration State
   const [showTerminalConsole, setShowTerminalConsole] = useState(false)
   const [terminalLogs, setTerminalLogs] = useState<TerminalLogEntry[]>([])
   const [isTerminalExecuting, setIsTerminalExecuting] = useState(false)
-  
+
   // Processing state for stop functionality
   const [isProcessing, setIsProcessing] = useState(false)
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -89,7 +89,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
             })
           }
         }
-        
+
         // Load persisted chat history
         try {
           const persistedMessages = await window.electronAPI?.chatGetSessionMessages?.()
@@ -107,7 +107,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
         } catch (historyError) {
           console.log('Chat history not available:', historyError)
         }
-        
+
         // Load persisted MCP logs
         try {
           const persistedLogs = await window.electronAPI?.mcpGetCurrentSessionLogs?.()
@@ -126,7 +126,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
         } catch (logsError) {
           console.log('MCP logs not available:', logsError)
         }
-        
+
         // Load MCP data
         const [installed, registry] = await Promise.all([
           window.electronAPI?.mcpGetInstalled?.() || [],
@@ -134,7 +134,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
         ])
         setInstalledMCPs(installed)
         setRegistryMCPs(registry)
-        
+
         // Check for config errors (missing env vars, etc.)
         const errors: { mcpName: string; error: string }[] = []
         for (const mcp of installed) {
@@ -150,11 +150,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
           }
         }
         setMcpConfigErrors(errors)
-        
+
         // Set active MCPs
         const active = installed.filter((m: MCPInstalledServer) => m.enabled && m.status === 'running').map((m: MCPInstalledServer) => m.name)
         setActiveMCPs(active)
-        
+
         // Load available tools from connected servers
         try {
           const connectedServers = await window.electronAPI?.mcpGetConnectedServersWithTools?.()
@@ -194,7 +194,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
         } catch (toolsError) {
           console.log('Tools not available:', toolsError)
         }
-        
+
         // Get current session
         try {
           const session = await window.electronAPI?.chatGetCurrentSession?.()
@@ -204,19 +204,19 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
         } catch (sessionError) {
           console.log('Session not available:', sessionError)
         }
-        
+
       } catch (error) {
         console.error('Failed to load data:', error)
       }
     }
     loadData()
-    
+
     // Subscribe to MCP state changes for real-time updates
     const unsubscribe = window.electronAPI?.onMCPStateChanged?.((servers: any[]) => {
       setInstalledMCPs(servers)
       const active = servers.filter((m: MCPInstalledServer) => m.enabled && m.status === 'running').map((m: MCPInstalledServer) => m.name)
       setActiveMCPs(active)
-      
+
       // Refresh tools when MCP state changes
       window.electronAPI?.mcpGetConnectedServersWithTools?.().then((connectedServers: any[]) => {
         if (connectedServers && connectedServers.length > 0) {
@@ -244,7 +244,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
         }
       }).catch(console.error)
     })
-    
+
     return () => {
       if (unsubscribe) unsubscribe()
     }
@@ -272,11 +272,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
     const unsubTerminalVisibility = window.electronAPI?.onConsoleTerminalVisibilityChanged?.((isVisible: boolean) => {
       setTerminalConsoleVisible(isVisible)
     })
-    
+
     // Check initial visibility state
     window.electronAPI?.consoleIsVisible?.('mcp').then(setMcpConsoleVisible)
     window.electronAPI?.consoleIsVisible?.('terminal').then(setTerminalConsoleVisible)
-    
+
     return () => {
       unsubMCPClosed?.()
       unsubTerminalClosed?.()
@@ -301,25 +301,25 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
   const detectRelevantMCPs = useCallback((message: string): string[] => {
     const lowerMessage = message.toLowerCase()
     const relevant: string[] = []
-    
+
     for (const [mcpName, keywords] of Object.entries(MCP_KEYWORDS)) {
       if (keywords.some(keyword => lowerMessage.includes(keyword))) {
         relevant.push(mcpName)
       }
     }
-    
+
     return relevant
   }, [])
 
   const checkMissingMCPs = useCallback((relevantMCPs: string[]): { name: string; reason: string }[] => {
     const missing: { name: string; reason: string }[] = []
-    
+
     for (const mcpName of relevantMCPs) {
-      const installed = installedMCPs.find(m => 
-        m.name.toLowerCase().includes(mcpName) || 
+      const installed = installedMCPs.find(m =>
+        m.name.toLowerCase().includes(mcpName) ||
         m.registryId.toLowerCase().includes(mcpName)
       )
-      
+
       if (!installed) {
         missing.push({ name: mcpName, reason: 'Not installed' })
       } else if (!installed.enabled) {
@@ -328,7 +328,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
         missing.push({ name: mcpName, reason: 'Not running' })
       }
     }
-    
+
     return missing
   }, [installedMCPs])
 
@@ -359,7 +359,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
     setIsLoading(false)
     setIsProcessing(false)
     setIsTerminalExecuting(false)
-    
+
     // Add a message indicating the request was stopped
     const stoppedMessage: Message = {
       role: "assistant",
@@ -402,7 +402,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
     if (relevantMCPs.length > 0) {
       window.electronAPI?.consoleOpen?.('mcp')
       setMcpConsoleVisible(true)
-      
+
       // Log the detection
       addMCPLog({
         type: 'info',
@@ -420,8 +420,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
       }
 
       // Log active MCPs being used
-      const activeRelevant = relevantMCPs.filter(mcp => 
-        installedMCPs.some(m => 
+      const activeRelevant = relevantMCPs.filter(mcp =>
+        installedMCPs.some(m =>
           (m.name.toLowerCase().includes(mcp) || m.registryId.toLowerCase().includes(mcp)) &&
           m.enabled && m.status === 'running'
         )
@@ -438,14 +438,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
     try {
       // AI-driven execution - the LLM decides what commands to run
       // No pre-detection needed, just send the message
-      const response = await window.electronAPI.sendChatMessage(input) as { 
-        text?: string; 
+      const response = await window.electronAPI.sendChatMessage(input) as {
+        text?: string;
         message?: string;
         mcpUsed?: string[];
         mcpLogs?: MCPLogEntry[];
         terminalLogs?: any[];
       }
-      
+
       // Handle response - ChatHelper returns { text: string }
       const responseText = response?.text || response?.message || "I'm here to help!"
 
@@ -473,7 +473,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
 
       // Check if terminal was used
       const terminalUsed = response?.mcpUsed?.includes('terminal')
-      
+
       const assistantMessage: Message = {
         role: "assistant",
         content: responseText,
@@ -484,7 +484,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
       setMessages(prev => [...prev, assistantMessage])
     } catch (error: any) {
       console.error("Chat error:", error)
-      
+
       // Log error
       if (relevantMCPs.length > 0) {
         addMCPLog({
@@ -557,7 +557,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
         const installed = await window.electronAPI?.mcpGetInstalled?.() || []
         const registry = await window.electronAPI?.mcpGetRegistry?.() || []
         const enabledServers = installed.filter((s: MCPInstalledServer) => s.enabled)
-        
+
         if (enabledServers.length > 0) {
           const toolsFromRegistry = enabledServers.map((inst: MCPInstalledServer) => {
             const regServer = registry.find((r: MCPRegistryServer) => r.id === inst.registryId)
@@ -567,7 +567,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
               tools: (regServer as any)?.tools || []
             }
           }).filter((s: any) => s.tools.length > 0)
-          
+
           if (toolsFromRegistry.length > 0) {
             setAvailableTools(toolsFromRegistry)
             addMCPLog({
@@ -595,9 +595,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
 
   return (
     <>
-      <div className="w-[360px] max-h-[480px] flex flex-col matte-surface backdrop-blur-xl rounded-lg shadow-2xl overflow-hidden">
+      <div className="w-[360px] max-h-[480px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden">
         {/* Header - Drag region for window movement */}
-        <div className="flex items-center justify-between px-3 py-2.5 matte-header rounded-t-lg drag-region cursor-move">
+        <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 drag-region cursor-move">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-slate-700/50 border border-slate-600/30 flex items-center justify-center">
               <Bot className="w-4 h-4 text-slate-300" />
@@ -639,11 +639,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
             {/* Tools Panel Button */}
             <button
               onClick={() => setShowToolsPanel(!showToolsPanel)}
-              className={`p-1.5 rounded-md transition-colors relative ${
-                showToolsPanel 
-                  ? 'bg-slate-700/60 text-slate-200' 
+              className={`p-1.5 rounded-md transition-colors relative ${showToolsPanel
+                  ? 'bg-slate-700/60 text-slate-200'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
-              }`}
+                }`}
               title={`Available Tools (${totalToolsCount})`}
             >
               <Wrench className="w-3.5 h-3.5" />
@@ -661,11 +660,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
                   setTerminalConsoleVisible(result.isVisible)
                 }
               }}
-              className={`p-1.5 rounded-md transition-colors relative ${
-                terminalConsoleVisible 
-                  ? 'bg-slate-700/60 text-emerald-400' 
+              className={`p-1.5 rounded-md transition-colors relative ${terminalConsoleVisible
+                  ? 'bg-slate-700/60 text-emerald-400'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
-              }`}
+                }`}
               title={`System Console (${terminalLogs.length} logs) - Opens in separate window`}
             >
               <Monitor className="w-3.5 h-3.5" />
@@ -689,11 +687,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
                   setMcpConsoleVisible(result.isVisible)
                 }
               }}
-              className={`p-1.5 rounded-md transition-colors relative ${
-                mcpConsoleVisible 
-                  ? 'bg-slate-700/60 text-slate-200' 
+              className={`p-1.5 rounded-md transition-colors relative ${mcpConsoleVisible
+                  ? 'bg-slate-700/60 text-slate-200'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
-              }`}
+                }`}
               title={`PowerHub Console (${activeMCPs.length} active, ${mcpLogs.length} logs) - Opens in separate window`}
             >
               <Terminal className="w-3.5 h-3.5" />
@@ -797,7 +794,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
                   </button>
                 </div>
               </div>
-              
+
               {availableTools.length === 0 ? (
                 <div className="text-center py-3">
                   <p className="text-[10px] text-white/40">No MCP servers connected</p>
@@ -897,7 +894,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
               </div>
             </div>
           )}
-          
+
           {/* Inline PowerHub Activity Log - Shows recent MCP activity */}
           {showInlineLogs && mcpLogs.length > 0 && (
             <div className="mt-2 mx-1 p-2 bg-purple-500/5 border border-purple-500/20 rounded-lg">
@@ -929,13 +926,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
                 {mcpLogs.slice(-5).map((log) => (
                   <div
                     key={log.id}
-                    className={`flex items-start gap-1.5 text-[9px] ${
-                      log.type === 'error' ? 'text-red-300' :
-                      log.type === 'success' || log.type === 'tool_result' ? 'text-green-300' :
-                      log.type === 'warning' ? 'text-yellow-300' :
-                      log.type === 'action' || log.type === 'tool_call' ? 'text-blue-300' :
-                      'text-white/60'
-                    }`}
+                    className={`flex items-start gap-1.5 text-[9px] ${log.type === 'error' ? 'text-red-300' :
+                        log.type === 'success' || log.type === 'tool_result' ? 'text-green-300' :
+                          log.type === 'warning' ? 'text-yellow-300' :
+                            log.type === 'action' || log.type === 'tool_call' ? 'text-blue-300' :
+                              'text-white/60'
+                      }`}
                   >
                     {log.type === 'error' && <AlertCircle className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
                     {(log.type === 'success' || log.type === 'tool_result') && <CheckCircle className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
@@ -952,7 +948,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
               </div>
             </div>
           )}
-          
+
           <div ref={messagesEndRef} />
         </div>
 

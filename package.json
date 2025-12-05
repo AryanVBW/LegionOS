@@ -1,6 +1,6 @@
 {
   "name": "nexus-v",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "main": "./dist-electron/main.js",
   "scripts": {
     "clean": "rimraf dist dist-electron",
@@ -225,7 +225,6 @@
     "remark-gfm": "^4.0.1",
     "screenshot-desktop": "^1.15.0",
     "sharp": "^0.33.5",
-    "speaker": "^0.5.5",
     "tailwind-merge": "^2.6.0",
     "uuid": "^11.0.3",
     "ws": "^8.18.3"
