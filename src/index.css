@@ -147,9 +147,9 @@
   /* Matte header style - professional dark finish with subtle grain */
   .matte-header {
     position: relative;
-    background: linear-gradient(180deg, 
-      rgba(30, 32, 40, 0.98) 0%, 
-      rgba(22, 24, 30, 0.95) 100%);
+    background: linear-gradient(180deg,
+        rgba(30, 32, 40, 0.98) 0%,
+        rgba(22, 24, 30, 0.95) 100%);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
@@ -165,7 +165,7 @@
     mix-blend-mode: overlay;
   }
 
-  .matte-header > * {
+  .matte-header>* {
     position: relative;
     z-index: 1;
   }
@@ -173,9 +173,9 @@
   /* Matte surface for cards and panels */
   .matte-surface {
     position: relative;
-    background: linear-gradient(180deg, 
-      rgba(26, 28, 35, 0.95) 0%, 
-      rgba(20, 22, 28, 0.92) 100%);
+    background: linear-gradient(180deg,
+        rgba(26, 28, 35, 0.95) 0%,
+        rgba(20, 22, 28, 0.92) 100%);
     border: 1px solid rgba(255, 255, 255, 0.05);
   }
 
@@ -191,7 +191,7 @@
     mix-blend-mode: overlay;
   }
 
-  .matte-surface > * {
+  .matte-surface>* {
     position: relative;
     z-index: 1;
   }
@@ -199,11 +199,11 @@
   /* Processing button style - subtle pulsing glow */
   .processing-btn {
     position: relative;
-    background: linear-gradient(135deg, 
-      rgba(99, 102, 241, 0.9) 0%, 
-      rgba(79, 70, 229, 0.85) 100%);
+    background: linear-gradient(135deg,
+        rgba(99, 102, 241, 0.9) 0%,
+        rgba(79, 70, 229, 0.85) 100%);
     border: 1px solid rgba(129, 140, 248, 0.3);
-    box-shadow: 
+    box-shadow:
       0 0 20px rgba(99, 102, 241, 0.15),
       inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
@@ -220,19 +220,22 @@
     mix-blend-mode: overlay;
   }
 
-  .processing-btn > * {
+  .processing-btn>* {
     position: relative;
     z-index: 1;
   }
 
   @keyframes subtle-pulse {
-    0%, 100% { 
-      box-shadow: 
+
+    0%,
+    100% {
+      box-shadow:
         0 0 15px rgba(99, 102, 241, 0.2),
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
-    50% { 
-      box-shadow: 
+
+    50% {
+      box-shadow:
         0 0 25px rgba(99, 102, 241, 0.35),
         inset 0 1px 0 rgba(255, 255, 255, 0.15);
     }
