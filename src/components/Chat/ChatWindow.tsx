@@ -595,27 +595,113 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
 
   return (
     <>
-      <div className="w-[360px] max-h-[480px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden">
+      <div className="w-[420px] max-h-[560px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden">
         {/* Header - Drag region for window movement */}
-        <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 drag-region cursor-move">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-slate-700/50 border border-slate-600/30 flex items-center justify-center">
-              <Bot className="w-4 h-4 text-slate-300" />
+            {/* Unified Icon from 1.svg with animations from 1.css */}
+            <div className="w-7 h-7 flex items-center justify-center">
+              <img
+                src="/1.svg"
+                alt="Nexus"
+                className="w-6 h-6"
+                style={{ filter: 'drop-shadow(0 0 3px rgba(151, 230, 255, 0.4))' }}
+              />
             </div>
-            <div>
-              <h3 className="text-sm font-semibold text-white">Nexus Agent</h3>
-              {aiStatus ? (
-                <p className="text-[10px] text-white/50 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span>
-                  {aiStatus.provider} • {aiStatus.model.length > 20 ? aiStatus.model.slice(0, 20) + '...' : aiStatus.model}
-                </p>
-              ) : (
-                <p className="text-[10px] text-yellow-400/70 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
-                  Configure AI in Settings
-                </p>
-              )}
-            </div>
+            {/* Small provider chip - Premium Style */}
+            {aiStatus ? (
+              <span
+                className="premium-provider-pill relative inline-flex items-center overflow-hidden text-[9px] font-semibold text-white rounded-full px-2.5 py-1 no-drag"
+                style={{
+                  background: 'linear-gradient(135deg, rgb(26, 26, 26) 0%, rgb(10, 10, 10) 100%)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1)',
+                  transition: '0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                }}
+              >
+                {/* Animated glow background */}
+                <div
+                  className="absolute inset-0 z-[1]"
+                  style={{
+                    background: 'transparent',
+                    mask: 'repeating-linear-gradient(90deg, transparent 0, transparent 4px, black 5px, black 6px)',
+                    WebkitMask: 'repeating-linear-gradient(90deg, transparent 0, transparent 4px, black 5px, black 6px)',
+                  }}
+                >
+                  <div
+                    className="provider-glow-effect absolute inset-0"
+                    style={{
+                      backgroundImage: `
+                        radial-gradient(circle at 50% 50%, #3b82f6 0%, transparent 50%),
+                        radial-gradient(circle at 45% 45%, #8b5cf6 0%, transparent 45%),
+                        radial-gradient(circle at 55% 55%, #06b6d4 0%, transparent 45%)
+                      `,
+                      mask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 30%)',
+                      WebkitMask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 30%)',
+                      filter: 'drop-shadow(0 0 4px rgba(139, 92, 246, 0.5))',
+                    }}
+                  />
+                </div>
+
+                {/* Provider text with animation */}
+                <span className="relative z-[2] flex gap-[1px]" style={{ userSelect: 'none' }}>
+                  {aiStatus.provider.split('').map((letter, idx) => (
+                    <span
+                      key={idx}
+                      className="provider-letter"
+                      style={{ animationDelay: `${0.1 + idx * 0.04}s` }}
+                    >
+                      {letter}
+                    </span>
+                  ))}
+                </span>
+
+                {/* Premium styles */}
+                <style>{`
+                  .premium-provider-pill:hover {
+                    transform: translateY(-1px);
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.15), 0 0 0 1px rgba(139,92,246,0.3) !important;
+                  }
+                  
+                  .provider-glow-effect {
+                    animation: provider-transform 2.5s infinite alternate, provider-opacity 5s infinite;
+                    animation-timing-function: cubic-bezier(0.6, 0.8, 0.5, 1);
+                  }
+                  
+                  .provider-letter {
+                    display: inline-block;
+                    opacity: 0;
+                    animation: provider-letter-anim 4s infinite linear;
+                  }
+                  
+                  @keyframes provider-transform {
+                    0% { transform: translateX(-60%); }
+                    100% { transform: translateX(60%); }
+                  }
+                  
+                  @keyframes provider-opacity {
+                    0%, 100% { opacity: 0; }
+                    20% { opacity: 1; }
+                    60% { opacity: 0; }
+                  }
+                  
+                  @keyframes provider-letter-anim {
+                    0% { opacity: 0; }
+                    5% { 
+                      opacity: 1; 
+                      text-shadow: 0 0 6px #8b5cf6, 0 0 10px #8b5cf6;
+                      transform: scale(1.1) translateY(-0.5px);
+                    }
+                    20% { opacity: 0.85; }
+                    100% { opacity: 0.7; }
+                  }
+                `}</style>
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 text-[9px] font-medium bg-yellow-500/20 text-yellow-300 rounded-full border border-yellow-500/30">
+                No AI
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-1 no-drag">
             {/* New Conversation Button */}
@@ -640,8 +726,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
             <button
               onClick={() => setShowToolsPanel(!showToolsPanel)}
               className={`p-1.5 rounded-md transition-colors relative ${showToolsPanel
-                  ? 'bg-slate-700/60 text-slate-200'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
+                ? 'bg-slate-700/60 text-slate-200'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
                 }`}
               title={`Available Tools (${totalToolsCount})`}
             >
@@ -661,8 +747,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
                 }
               }}
               className={`p-1.5 rounded-md transition-colors relative ${terminalConsoleVisible
-                  ? 'bg-slate-700/60 text-emerald-400'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
+                ? 'bg-slate-700/60 text-emerald-400'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
                 }`}
               title={`System Console (${terminalLogs.length} logs) - Opens in separate window`}
             >
@@ -688,8 +774,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
                 }
               }}
               className={`p-1.5 rounded-md transition-colors relative ${mcpConsoleVisible
-                  ? 'bg-slate-700/60 text-slate-200'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
+                ? 'bg-slate-700/60 text-slate-200'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
                 }`}
               title={`PowerHub Console (${activeMCPs.length} active, ${mcpLogs.length} logs) - Opens in separate window`}
             >
@@ -927,10 +1013,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
                   <div
                     key={log.id}
                     className={`flex items-start gap-1.5 text-[9px] ${log.type === 'error' ? 'text-red-300' :
-                        log.type === 'success' || log.type === 'tool_result' ? 'text-green-300' :
-                          log.type === 'warning' ? 'text-yellow-300' :
-                            log.type === 'action' || log.type === 'tool_call' ? 'text-blue-300' :
-                              'text-white/60'
+                      log.type === 'success' || log.type === 'tool_result' ? 'text-green-300' :
+                        log.type === 'warning' ? 'text-yellow-300' :
+                          log.type === 'action' || log.type === 'tool_call' ? 'text-blue-300' :
+                            'text-white/60'
                       }`}
                   >
                     {log.type === 'error' && <AlertCircle className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
@@ -958,7 +1044,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
-            placeholder="Ask anything... (tools auto-detected)"
+            placeholder="what can i do for you?"
             disabled={isLoading}
             className="flex-1 h-8 px-3 py-1 text-[11px] rounded-md bg-slate-800/50 border border-slate-700/50 text-white placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-600/50 focus:border-slate-600/50 focus:bg-slate-800/70 hover:bg-slate-800/60 hover:border-slate-600/50 transition-all duration-200 disabled:opacity-50"
           />
