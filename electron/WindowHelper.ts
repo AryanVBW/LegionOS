@@ -68,7 +68,7 @@ export class WindowHelper {
     this.screenHeight = workArea.height
 
     this.step = Math.floor(this.screenWidth / 10) // 10 steps
-    this.currentX = 0 // Start at the left
+    this.currentX = 0.4 // Start at the left
 
     const windowSettings: Electron.BrowserWindowConstructorOptions = {
       width: Math.floor(workArea.width * 0.6), // Start with 60% of screen width
