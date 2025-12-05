@@ -24,8 +24,10 @@ on:
         default: ''
 
 jobs:
-  build-macos:
+  build-and-release:
     runs-on: macos-latest
+    permissions:
+      contents: write
     
     steps:
       - name: Checkout code
@@ -55,14 +57,12 @@ jobs:
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           
       - name: Install dependencies
-        run: |
-          npm ci
+        run: npm ci
         env:
           ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
           
       - name: Update package.json version
-        run: |
-          npm pkg set version=$VERSION
+        run: npm pkg set version=$VERSION
           
       - name: Build TypeScript
         run: npx tsc
@@ -72,95 +72,40 @@ jobs:
       - name: Build Vite
         run: npx vite build
         
-      - name: Build Electron app with differential update support
+      - name: Build Electron app
         run: |
           rm -f electron-builder.env
-          # Build with publish never - we'll upload manually to include all files
           npx electron-builder --mac --arm64 --publish never --config electron-builder.config.js
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
           NOTARIZE: false
           ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
           
-      - name: List all artifacts (including blockmap files)
+      - name: List build artifacts
         run: |
-          echo "=== All release artifacts ==="
+          echo "=== Release artifacts ==="
           ls -la release/
-          echo ""
-          echo "=== Blockmap files for differential updates ==="
-          ls -la release/*.blockmap 2>/dev/null || echo "No blockmap files found"
-          echo ""
-          echo "=== YAML metadata files ==="
-          ls -la release/*.yml 2>/dev/null || echo "No yml files found"
-          
-      - name: Upload all artifacts including blockmap and yml files
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-arm64
-          path: |
-            release/*.dmg
-            release/*.dmg.blockmap
-            release/*.zip
-            release/*.zip.blockmap
-            release/*.yml
-          retention-days: 7
-
-  release:
-    needs: build-macos
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-          
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        
-      - name: Get version
-        id: get_version
-        run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            VERSION="${{ github.event.inputs.version }}"
-          else
-            VERSION="${{ github.ref_name }}"
-            VERSION="${VERSION#v}"
-          fi
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: macos-arm64
-          path: release-files
-          
-      - name: List downloaded artifacts
-        run: |
-          echo "=== Downloaded release files ==="
-          ls -la release-files/
           
       - name: Create update manifest
         run: |
-          # Determine if mandatory (default to true for tag pushes)
           MANDATORY="${{ github.event.inputs.mandatory || 'true' }}"
           MIN_VERSION="${{ github.event.inputs.min_version || '' }}"
           
-          # Get file sizes for the manifest
-          ZIP_FILE=$(ls release-files/*.zip 2>/dev/null | head -1)
-          DMG_FILE=$(ls release-files/*.dmg 2>/dev/null | head -1)
+          ZIP_FILE=$(ls release/*.zip 2>/dev/null | head -1)
+          DMG_FILE=$(ls release/*.dmg 2>/dev/null | head -1)
           
           ZIP_SIZE=0
           DMG_SIZE=0
           
           if [ -f "$ZIP_FILE" ]; then
-            ZIP_SIZE=$(stat -f%z "$ZIP_FILE" 2>/dev/null || stat -c%s "$ZIP_FILE" 2>/dev/null || echo "0")
+            ZIP_SIZE=$(stat -f%z "$ZIP_FILE" 2>/dev/null || echo "0")
           fi
           
           if [ -f "$DMG_FILE" ]; then
-            DMG_SIZE=$(stat -f%z "$DMG_FILE" 2>/dev/null || stat -c%s "$DMG_FILE" 2>/dev/null || echo "0")
+            DMG_SIZE=$(stat -f%z "$DMG_FILE" 2>/dev/null || echo "0")
           fi
           
-          # Create the update manifest JSON with differential update info
-          cat > release-files/update-manifest.json << EOF
+          cat > release/update-manifest.json << EOF
           {
             "version": "${{ steps.get_version.outputs.version }}",
             "mandatory": $MANDATORY,
@@ -169,21 +114,15 @@ jobs:
             "releaseNotes": "Nexus-V ${{ steps.get_version.outputs.version }} - AI-powered desktop assistant for Apple Silicon. Performance improvements and bug fixes.",
             "differentialUpdate": true,
             "files": {
-              "zip": {
-                "size": $ZIP_SIZE,
-                "blockmap": true
-              },
-              "dmg": {
-                "size": $DMG_SIZE,
-                "blockmap": true
-              }
+              "zip": { "size": $ZIP_SIZE, "blockmap": true },
+              "dmg": { "size": $DMG_SIZE, "blockmap": true }
             },
             "additionalFiles": []
           }
           EOF
           
           echo "Created update manifest:"
-          cat release-files/update-manifest.json
+          cat release/update-manifest.json
           
       - name: Create release notes
         run: |
@@ -226,21 +165,21 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git tag -fa v${{ steps.get_version.outputs.version }} -m "Release v${{ steps.get_version.outputs.version }}"
+          git tag -fa v${{ steps.get_version.outputs.version }} -m "Release ${{ steps.get_version.outputs.version }}"
           git push origin v${{ steps.get_version.outputs.version }} --force
           
-      - name: Create GitHub Release with all update files
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: "Nexus-V ${{ steps.get_version.outputs.version }}"
           tag_name: v${{ steps.get_version.outputs.version }}
           body_path: release_notes.md
           files: |
-            release-files/*.dmg
-            release-files/*.dmg.blockmap
-            release-files/*.zip
-            release-files/*.zip.blockmap
-            release-files/*.yml
-            release-files/update-manifest.json
+            release/*.dmg
+            release/*.dmg.blockmap
+            release/*.zip
+            release/*.zip.blockmap
+            release/*.yml
+            release/update-manifest.json
           repository: The-Nexus-V/nexus
           token: ${{ secrets.RELEASE_TOKEN }}
