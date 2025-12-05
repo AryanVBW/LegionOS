@@ -3,7 +3,7 @@
  * Direct integration of BlackHole functionality for reliable audio capture
  */
 
-import { spawn, exec, ChildProcess } from 'child_process';
+import { spawn, exec, execSync, ChildProcess } from 'child_process';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -513,13 +513,88 @@ export class BlackHoleManager {
 
     console.log('No BlackHole devices detected, checking installation...');
     
+    // Check if Homebrew is available first
+    if (!this.isHomebrewAvailable()) {
+      console.log('Homebrew not available - skipping BlackHole auto-installation');
+      console.log('BlackHole can be installed manually:');
+      console.log('  1. Install Homebrew: https://brew.sh');
+      console.log('  2. Run: brew install blackhole-2ch');
+      console.log('  Or download directly from: https://existential.audio/blackhole');
+      // Don't throw - just continue without BlackHole
+      return;
+    }
+    
     // Check if BlackHole is installed via Homebrew
     try {
       await this.checkBrewInstallation();
     } catch (error) {
       console.log('BlackHole not found via Homebrew, attempting installation...');
-      await this.installBlackHoleViaBrew();
+      try {
+        await this.installBlackHoleViaBrew();
+      } catch (installError) {
+        // Log but don't crash - BlackHole is optional
+        console.log('Could not auto-install BlackHole:', installError);
+        console.log('The app will continue without system audio capture.');
+      }
     }
+  }
+
+  /**
+   * Check if Homebrew is available on the system
+   */
+  private isHomebrewAvailable(): boolean {
+    try {
+      // Check common Homebrew paths
+      const brewPaths = [
+        '/opt/homebrew/bin/brew',  // Apple Silicon
+        '/usr/local/bin/brew',     // Intel Mac
+        '/home/linuxbrew/.linuxbrew/bin/brew'  // Linux
+      ];
+      
+      for (const brewPath of brewPaths) {
+        try {
+          execSync(`${brewPath} --version`, { stdio: 'ignore', timeout: 5000 });
+          return true;
+        } catch {
+          continue;
+        }
+      }
+      
+      // Try which command as fallback
+      const result = execSync('which brew 2>/dev/null || echo ""', { 
+        encoding: 'utf8', 
+        timeout: 5000,
+        env: {
+          ...process.env,
+          PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`
+        }
+      }).trim();
+      return result.length > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Get the Homebrew executable path
+   */
+  private getBrewPath(): string | null {
+    const brewPaths = [
+      '/opt/homebrew/bin/brew',
+      '/usr/local/bin/brew',
+      '/home/linuxbrew/.linuxbrew/bin/brew'
+    ];
+    
+    for (const brewPath of brewPaths) {
+      try {
+        execSync(`${brewPath} --version`, { stdio: 'ignore', timeout: 5000 });
+        return brewPath;
+      } catch {
+        continue;
+      }
+    }
+    
+    return null;
   }
 
   /**
@@ -527,7 +602,20 @@ export class BlackHoleManager {
    */
   private async checkBrewInstallation(): Promise<void> {
     return new Promise((resolve, reject) => {
-      exec('brew list blackhole-2ch', (error, stdout, stderr) => {
+      // First check if Homebrew is available
+      if (!this.isHomebrewAvailable()) {
+        console.log('Homebrew not available on this system');
+        reject(new Error('Homebrew not installed'));
+        return;
+      }
+
+      const brewPath = this.getBrewPath() || 'brew';
+      exec(`${brewPath} list blackhole-2ch`, {
+        env: {
+          ...process.env,
+          PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`
+        }
+      }, (error, stdout, stderr) => {
         if (error) {
           reject(new Error('BlackHole not installed via Homebrew'));
         } else {
@@ -543,10 +631,24 @@ export class BlackHoleManager {
    */
   private async installBlackHoleViaBrew(): Promise<void> {
     return new Promise((resolve, reject) => {
+      // Check if Homebrew is available first
+      if (!this.isHomebrewAvailable()) {
+        console.log('Homebrew not available - cannot auto-install BlackHole');
+        console.log('Please install Homebrew first: https://brew.sh');
+        console.log('Then run: brew install blackhole-2ch');
+        reject(new Error('Homebrew not installed. Please install Homebrew first (https://brew.sh) then run: brew install blackhole-2ch'));
+        return;
+      }
+
       console.log('Installing BlackHole via Homebrew...');
       
-      const installProcess = spawn('brew', ['install', 'blackhole-2ch'], {
-        stdio: ['ignore', 'pipe', 'pipe']
+      const brewPath = this.getBrewPath() || 'brew';
+      const installProcess = spawn(brewPath, ['install', 'blackhole-2ch'], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: {
+          ...process.env,
+          PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`
+        }
       });
 
       let output = '';

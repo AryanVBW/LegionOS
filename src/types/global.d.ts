@@ -154,6 +154,9 @@ interface Window {
     chatClearAllHistory: () => Promise<{ success: boolean; error?: string }>
     chatExportHistory: () => Promise<any>
     chatSearchMessages: (query: string) => Promise<any[]>
+    chatUpdateSessionTitle: (sessionId: string, title: string) => Promise<{ success: boolean; error?: string }>
+    chatReloadSession: (sessionId: string) => Promise<{ success: boolean; session?: any; messages?: any[]; error?: string }>
+    chatStartNewSessionOnLaunch: () => Promise<{ success: boolean; sessionId?: string; session?: any; error?: string }>
     
     // MCP Logs methods
     mcpGetLogs: () => Promise<any[]>
@@ -295,4 +298,56 @@ interface Window {
     logUsage: (action: string, metadata?: any) => Promise<{ success: boolean; error?: string }>
     exchangeLoginCode: (code: string) => Promise<{ success: boolean; error?: string }>
   }
+  
+  // Model Registry API - Unified Model Loading Layer
+  modelRegistryAPI: {
+    getAllModels: (apiKeys: Record<string, string>) => Promise<NormalizedModel[]>
+    getProviderModels: (provider: string, apiKey: string) => Promise<NormalizedModel[]>
+    getProviderStatus: (provider: string) => Promise<ProviderStatus | null>
+    getAllProviderStatuses: () => Promise<ProviderStatus[]>
+    clearCache: (provider?: string) => Promise<{ success: boolean; error?: string }>
+    getChatModels: (apiKeys: Record<string, string>) => Promise<NormalizedModel[]>
+    getVisionModels: (apiKeys: Record<string, string>) => Promise<NormalizedModel[]>
+  }
+}
+
+// Model Registry Types
+interface NormalizedModel {
+  id: string
+  provider: 'openai' | 'google' | 'anthropic'
+  displayName: string
+  description?: string
+  contextWindow?: number
+  maxOutputTokens?: number
+  capabilities: ModelCapabilities
+  pricing?: ModelPricing
+  deprecated?: boolean
+  createdAt?: Date
+  lastFetched: Date
+}
+
+interface ModelCapabilities {
+  chat: boolean
+  completion: boolean
+  vision: boolean
+  functionCalling: boolean
+  streaming: boolean
+  transcription: boolean
+  embedding: boolean
+}
+
+interface ModelPricing {
+  inputPer1kTokens?: number
+  outputPer1kTokens?: number
+  currency: string
+}
+
+interface ProviderStatus {
+  provider: 'openai' | 'google' | 'anthropic'
+  available: boolean
+  lastChecked: Date
+  error?: string
+  modelCount: number
+  rateLimited?: boolean
+  rateLimitResetAt?: Date
 }

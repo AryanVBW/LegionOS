@@ -1,4 +1,4 @@
-import { app, BrowserWindow, protocol } from "electron"
+import { app, BrowserWindow, protocol, dialog } from "electron"
 import path from "path"
 import { initializeIpcHandlers } from "./ipcHandlers"
 import { WindowHelper } from "./WindowHelper"
@@ -12,6 +12,35 @@ import { initAutoUpdater } from "./autoUpdater"
 import { AuthManager } from "./AuthManager"
 import { URL } from "url"
 import { consoleWindowManager } from "./ConsoleWindowManager"
+
+// Global error handler for uncaught exceptions (like spawn ENOENT)
+process.on('uncaughtException', (error: Error) => {
+  console.error('[Main] Uncaught Exception:', error.message)
+  
+  // Handle specific ENOENT errors gracefully
+  if (error.message.includes('ENOENT') && error.message.includes('spawn')) {
+    const command = error.message.match(/spawn\s+(\w+)/)?.[1] || 'unknown'
+    console.warn(`[Main] Command not found: ${command} - continuing without it`)
+    
+    // Don't crash the app for missing optional commands like brew
+    if (['brew', 'ffmpeg', 'node', 'npm'].includes(command)) {
+      console.log(`[Main] Optional dependency '${command}' not found. Some features may be unavailable.`)
+      return // Don't rethrow - allow app to continue
+    }
+  }
+  
+  // For other critical errors, show dialog and exit gracefully
+  if (app.isReady()) {
+    dialog.showErrorBox('Application Error', 
+      `An unexpected error occurred:\n\n${error.message}\n\nThe application will continue, but some features may not work correctly.`)
+  }
+})
+
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (reason: any) => {
+  console.error('[Main] Unhandled Promise Rejection:', reason)
+  // Don't crash - just log
+})
 
 export class AppState {
   private static instance: AppState | null = null

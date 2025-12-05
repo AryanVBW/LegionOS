@@ -130,6 +130,9 @@ interface ElectronAPI {
   chatClearAllHistory: () => Promise<{ success: boolean; error?: string }>
   chatExportHistory: () => Promise<any>
   chatSearchMessages: (query: string) => Promise<any[]>
+  chatUpdateSessionTitle: (sessionId: string, title: string) => Promise<{ success: boolean; error?: string }>
+  chatReloadSession: (sessionId: string) => Promise<{ success: boolean; session?: any; messages?: any[]; error?: string }>
+  chatStartNewSessionOnLaunch: () => Promise<{ success: boolean; sessionId?: string; session?: any; error?: string }>
   
   // MCP Logs methods
   mcpGetLogs: () => Promise<any[]>
@@ -593,6 +596,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   chatClearAllHistory: () => ipcRenderer.invoke("chat-clear-all-history"),
   chatExportHistory: () => ipcRenderer.invoke("chat-export-history"),
   chatSearchMessages: (query: string) => ipcRenderer.invoke("chat-search-messages", query),
+  chatUpdateSessionTitle: (sessionId: string, title: string) => ipcRenderer.invoke("chat-update-session-title", sessionId, title),
+  chatReloadSession: (sessionId: string) => ipcRenderer.invoke("chat-reload-session", sessionId),
+  chatStartNewSessionOnLaunch: () => ipcRenderer.invoke("chat-start-new-session-on-launch"),
   
   // MCP Logs methods
   mcpGetLogs: () => ipcRenderer.invoke("mcp-get-logs"),
@@ -1036,4 +1042,37 @@ ipcRenderer.on("restore-focus", () => {
   if (activeElement && typeof activeElement.focus === "function") {
     activeElement.focus()
   }
+})
+
+// ============================================================================
+// Model Registry API - Unified Model Loading Layer
+// ============================================================================
+contextBridge.exposeInMainWorld("modelRegistryAPI", {
+  // Get all models from all configured providers
+  getAllModels: (apiKeys: Record<string, string>) => 
+    ipcRenderer.invoke("model-registry-get-all-models", apiKeys),
+  
+  // Get models for a specific provider
+  getProviderModels: (provider: string, apiKey: string) => 
+    ipcRenderer.invoke("model-registry-get-provider-models", provider, apiKey),
+  
+  // Get provider status (availability, rate limits, etc.)
+  getProviderStatus: (provider: string) => 
+    ipcRenderer.invoke("model-registry-get-provider-status", provider),
+  
+  // Get all provider statuses
+  getAllProviderStatuses: () => 
+    ipcRenderer.invoke("model-registry-get-all-statuses"),
+  
+  // Clear model cache (for refresh)
+  clearCache: (provider?: string) => 
+    ipcRenderer.invoke("model-registry-clear-cache", provider),
+  
+  // Get only chat-capable models
+  getChatModels: (apiKeys: Record<string, string>) => 
+    ipcRenderer.invoke("model-registry-get-chat-models", apiKeys),
+  
+  // Get only vision-capable models
+  getVisionModels: (apiKeys: Record<string, string>) => 
+    ipcRenderer.invoke("model-registry-get-vision-models", apiKeys),
 })
