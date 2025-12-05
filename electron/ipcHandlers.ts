@@ -301,13 +301,47 @@ export function initializeIpcHandlers(appState: AppState): void {
           break
         }
         case 'anthropic': {
-          // Anthropic doesn't have a public models endpoint
+          // Try to fetch models from Anthropic API
+          try {
+            const anthropicResponse = await axios.get('https://api.anthropic.com/v1/models', {
+              headers: {
+                'x-api-key': apiKey,
+                'anthropic-version': '2023-06-01',
+                'Content-Type': 'application/json'
+              }
+            })
+            
+            if (anthropicResponse.data?.data && Array.isArray(anthropicResponse.data.data)) {
+              models = anthropicResponse.data.data
+                .filter((model: any) => model.id.includes('claude'))
+                .sort((a: any, b: any) => {
+                  const dateA = new Date(a.created_at || 0).getTime()
+                  const dateB = new Date(b.created_at || 0).getTime()
+                  return dateB - dateA
+                })
+                .map((model: any) => model.id)
+              
+              if (models.length > 0) {
+                console.log('Fetched Claude models from API:', models)
+                break
+              }
+            }
+          } catch (apiError) {
+            console.log('Could not fetch models from Anthropic API, using known models list')
+          }
+          
+          // Fallback to known models list (updated with latest models)
           models = [
+            'claude-sonnet-4-20250514',
             'claude-3-5-sonnet-20241022',
+            'claude-3-5-sonnet-latest',
             'claude-3-5-haiku-20241022',
+            'claude-3-5-haiku-latest',
             'claude-3-opus-20240229',
+            'claude-3-opus-latest',
             'claude-3-sonnet-20240229',
-            'claude-3-haiku-20240307'
+            'claude-3-haiku-20240307',
+            'claude-instant-1.2'
           ]
           break
         }
@@ -801,6 +835,65 @@ export function initializeIpcHandlers(appState: AppState): void {
     } catch (error: any) {
       console.error("Error searching messages:", error)
       return []
+    }
+  })
+
+  ipcMain.handle("chat-update-session-title", async (_event, sessionId: string, title: string) => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      chatHistoryManager.updateSessionTitle(sessionId, title)
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error updating session title:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("chat-reload-session", async (_event, sessionId: string) => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      // Switch to the session
+      const switched = chatHistoryManager.switchSession(sessionId)
+      if (!switched) {
+        return { success: false, error: 'Session not found' }
+      }
+      
+      // Reload ChatHelper with the session context
+      await appState.chatHelper.reloadFromCurrentSession()
+      
+      // Return the session messages
+      const messages = chatHistoryManager.getSessionMessages(sessionId)
+      const session = chatHistoryManager.getCurrentSession()
+      
+      return { 
+        success: true, 
+        session,
+        messages 
+      }
+    } catch (error: any) {
+      console.error("Error reloading session:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("chat-start-new-session-on-launch", async () => {
+    try {
+      const { chatHistoryManager } = await import('./ChatHistoryManager')
+      
+      // Create a new session for this launch
+      const sessionId = chatHistoryManager.createNewSession(`Chat ${new Date().toLocaleString()}`)
+      
+      // Reset ChatHelper for the new session
+      await appState.chatHelper.resetForNewSession()
+      
+      return { 
+        success: true, 
+        sessionId,
+        session: chatHistoryManager.getCurrentSession()
+      }
+    } catch (error: any) {
+      console.error("Error starting new session on launch:", error)
+      return { success: false, error: error.message }
     }
   })
 
@@ -1616,5 +1709,82 @@ export function initializeIpcHandlers(appState: AppState): void {
     })
   }).catch((err) => {
     console.warn('Failed to connect RemoteMCPClient log events:', err)
+  })
+
+  // ============================================================================
+  // Model Registry IPC Handlers - Unified Model Loading Layer
+  // ============================================================================
+
+  ipcMain.handle("model-registry-get-all-models", async (_event, apiKeys: Record<string, string>) => {
+    try {
+      const { modelRegistry } = await import('../src/lib/ModelRegistry')
+      return await modelRegistry.getAllModels(apiKeys)
+    } catch (error: any) {
+      console.error("Error getting all models:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("model-registry-get-provider-models", async (_event, provider: string, apiKey: string) => {
+    try {
+      const { modelRegistry } = await import('../src/lib/ModelRegistry')
+      return await modelRegistry.getModelsForProvider(provider as 'openai' | 'google' | 'anthropic', apiKey)
+    } catch (error: any) {
+      console.error(`Error getting models for ${provider}:`, error)
+      return []
+    }
+  })
+
+  ipcMain.handle("model-registry-get-provider-status", async (_event, provider: string) => {
+    try {
+      const { modelRegistry } = await import('../src/lib/ModelRegistry')
+      return modelRegistry.getProviderStatus(provider as 'openai' | 'google' | 'anthropic')
+    } catch (error: any) {
+      console.error(`Error getting provider status for ${provider}:`, error)
+      return null
+    }
+  })
+
+  ipcMain.handle("model-registry-get-all-statuses", async () => {
+    try {
+      const { modelRegistry } = await import('../src/lib/ModelRegistry')
+      return modelRegistry.getAllProviderStatuses()
+    } catch (error: any) {
+      console.error("Error getting all provider statuses:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("model-registry-clear-cache", async (_event, provider?: string) => {
+    try {
+      const { modelRegistry } = await import('../src/lib/ModelRegistry')
+      modelRegistry.clearCache(provider as 'openai' | 'google' | 'anthropic' | undefined)
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error clearing model registry cache:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("model-registry-get-chat-models", async (_event, apiKeys: Record<string, string>) => {
+    try {
+      const { modelRegistry } = await import('../src/lib/ModelRegistry')
+      const allModels = await modelRegistry.getAllModels(apiKeys)
+      return modelRegistry.getChatModels(allModels)
+    } catch (error: any) {
+      console.error("Error getting chat models:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("model-registry-get-vision-models", async (_event, apiKeys: Record<string, string>) => {
+    try {
+      const { modelRegistry } = await import('../src/lib/ModelRegistry')
+      const allModels = await modelRegistry.getAllModels(apiKeys)
+      return modelRegistry.getVisionModels(allModels)
+    } catch (error: any) {
+      console.error("Error getting vision models:", error)
+      return []
+    }
   })
 }

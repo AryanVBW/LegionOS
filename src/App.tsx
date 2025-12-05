@@ -13,6 +13,7 @@ import Settings from "./_pages/Settings"
 import { Audio } from "./_pages/Audio"
 import MCPStore from "./_pages/MCPStore"
 import ConsolePage from "./_pages/ConsolePage"
+import History from "./_pages/History"
 import { QueryClient, QueryClientProvider } from "react-query"
 import ChatWindow from "./components/Chat/ChatWindow"
 import { useClickThrough } from "./hooks/useClickThrough"
@@ -66,7 +67,7 @@ const App: React.FC = () => {
     )
   }
   
-  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store">("queue")
+  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store" | "history">("queue")
   const containerRef = useRef<HTMLDivElement>(null)
   const [toastOpen, setToastOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<ToastMessage>({
@@ -151,6 +152,10 @@ const App: React.FC = () => {
     setView("mcp-store")
   }
 
+  const handleNavigateToHistory = () => {
+    setView("history")
+  }
+
   const showToast = (
     title: string,
     description: string,
@@ -194,17 +199,28 @@ const App: React.FC = () => {
     }
   }, [])
 
-  // Log basic app usage when app mounts
+  // Log basic app usage when app mounts and start new chat session
   useEffect(() => {
-    const logLaunch = async () => {
+    const initializeApp = async () => {
       try {
+        // Log app launch
         const status = await (window as any).authAPI?.getStatus?.()
         if (status?.authenticated) {
           ; (window as any).authAPI?.logUsage?.('app_open')
         }
-      } catch { }
+        
+        // Start a new chat session on app launch
+        // This ensures each app launch gets a fresh conversation
+        // Previous sessions are preserved in History
+        const result = await window.electronAPI?.chatStartNewSessionOnLaunch?.()
+        if (result?.success) {
+          console.log('[App] Started new chat session:', result.sessionId)
+        }
+      } catch (error) {
+        console.warn('[App] Failed to initialize:', error)
+      }
     }
-    logLaunch()
+    initializeApp()
   }, [])
 
   // View-aware dimension management - only update when UpdateModal is NOT showing
@@ -305,8 +321,10 @@ const App: React.FC = () => {
                     return <Audio onNavigateToSettings={handleNavigateToSettings} onNavigateBack={handleNavigateToQueue} />
                   case "mcp-store":
                     return <MCPStore onNavigateBack={handleNavigateToQueue} />
+                  case "history":
+                    return <History onNavigateBack={handleNavigateToQueue} />
                   case "chat":
-                    return <ChatWindow onClose={() => setView("queue")} onOpenPowerHub={handleNavigateToMCPStore} />
+                    return <ChatWindow onClose={() => setView("queue")} onOpenPowerHub={handleNavigateToMCPStore} onOpenHistory={handleNavigateToHistory} />
                   default:
                     return null
                 }

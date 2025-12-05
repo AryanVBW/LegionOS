@@ -59,30 +59,97 @@ const AuthStatus: React.FC = () => {
       {pairData ? (
         <span className="text-[10px]">Code: <span className="font-mono tracking-widest">{pairData.code}</span></span>
       ) : (
-        <>
-          <button 
-              onClick={startPair} 
-              className="text-[10px] font-medium bg-blue-500/90 hover:bg-blue-500 text-white rounded-md px-3 py-1 shadow-sm border border-blue-400/30 transition-all duration-200 hover:shadow-md no-drag"
-            >
-              Sign in
-            </button>
-          <button
-            onClick={async () => {
-              const code = prompt('Enter code from website (if shown)')?.trim()
-              if (!code) return
-              const res = await window.authAPI.exchangeLoginCode(code)
-              if (res.success) {
-                showToast('Signed in', 'Login verified in app.', 'success')
-                setStatus({ loading: false, authenticated: true })
-              } else {
-                showToast('Failed', res.error || 'Invalid code', 'error')
-              }
+        <button 
+          onClick={startPair} 
+          className="premium-signin-btn relative inline-flex items-center overflow-hidden text-[10px] font-semibold text-white rounded-full px-4 py-1.5 no-drag group"
+          style={{
+            background: 'linear-gradient(135deg, rgb(26, 26, 26) 0%, rgb(10, 10, 10) 100%)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            boxShadow: '0 4px 16px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.5)',
+            transition: '0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+          }}
+        >
+          {/* Animated glow loader background */}
+          <div 
+            className="absolute inset-0 z-[1]"
+            style={{
+              background: 'transparent',
+              mask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
+              WebkitMask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
             }}
-            className="text-[10px] bg-white/10 hover:bg-white/20 rounded px-2 py-0.5 no-drag"
           >
-            I have a code
-          </button>
-        </>
+            <div 
+              className="signin-glow-effect absolute inset-0"
+              style={{
+                backgroundImage: `
+                  radial-gradient(circle at 50% 50%, #f43f5e 0%, transparent 50%),
+                  radial-gradient(circle at 45% 45%, #ef4444 0%, transparent 45%),
+                  radial-gradient(circle at 55% 55%, #fb7185 0%, transparent 45%),
+                  radial-gradient(circle at 45% 55%, #f87171 0%, transparent 45%),
+                  radial-gradient(circle at 55% 45%, #dc2626 0%, transparent 45%)
+                `,
+                mask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
+                WebkitMask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
+                filter: 'drop-shadow(0 0 8px rgba(244, 63, 94, 0.6))',
+              }}
+            />
+          </div>
+          
+          {/* Animated text */}
+          <span className="relative z-[2] flex gap-[2px]" style={{ userSelect: 'none' }}>
+            <span className="signin-letter" style={{ animationDelay: '0.1s' }}>S</span>
+            <span className="signin-letter" style={{ animationDelay: '0.15s' }}>i</span>
+            <span className="signin-letter" style={{ animationDelay: '0.2s' }}>g</span>
+            <span className="signin-letter" style={{ animationDelay: '0.25s' }}>n</span>
+            <span style={{ width: '3px' }}></span>
+            <span className="signin-letter" style={{ animationDelay: '0.35s' }}>i</span>
+            <span className="signin-letter" style={{ animationDelay: '0.4s' }}>n</span>
+          </span>
+          
+          {/* Premium button styles */}
+          <style>{`
+            .premium-signin-btn:hover {
+              transform: translateY(-2px);
+              box-shadow: 0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -1px 0 rgba(0,0,0,0.6), 0 0 0 2px rgba(244,63,94,0.3) !important;
+            }
+            .premium-signin-btn:active {
+              transform: translateY(0);
+            }
+            
+            .signin-glow-effect {
+              animation: signin-transform 2s infinite alternate, signin-opacity 4s infinite;
+              animation-timing-function: cubic-bezier(0.6, 0.8, 0.5, 1);
+            }
+            
+            .signin-letter {
+              display: inline-block;
+              opacity: 0;
+              animation: signin-letter-anim 4s infinite linear;
+            }
+            
+            @keyframes signin-transform {
+              0% { transform: translateX(-55%); }
+              100% { transform: translateX(55%); }
+            }
+            
+            @keyframes signin-opacity {
+              0%, 100% { opacity: 0; }
+              15% { opacity: 1; }
+              65% { opacity: 0; }
+            }
+            
+            @keyframes signin-letter-anim {
+              0% { opacity: 0; }
+              5% { 
+                opacity: 1; 
+                text-shadow: 0 0 8px #f43f5e, 0 0 12px #f43f5e;
+                transform: scale(1.1) translateY(-1px);
+              }
+              20% { opacity: 0.8; }
+              100% { opacity: 0.6; }
+            }
+          `}</style>
+        </button>
       )}
     </div>
   )

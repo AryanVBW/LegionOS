@@ -470,18 +470,81 @@ class AnthropicService {
   }
 
   async fetchModels(): Promise<string[]> {
-    // Anthropic doesn't have a public models endpoint, so we return known models
+    // Try to fetch models from Anthropic API first
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/models', {
+        method: 'GET',
+        headers: {
+          'x-api-key': this.apiKey,
+          'anthropic-version': '2023-06-01',
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        if (data.data && Array.isArray(data.data)) {
+          // Sort by created date descending to get newest first
+          const models = data.data
+            .filter((model: any) => model.id.includes('claude'))
+            .sort((a: any, b: any) => {
+              // Prefer newer models
+              const dateA = new Date(a.created_at || 0).getTime()
+              const dateB = new Date(b.created_at || 0).getTime()
+              return dateB - dateA
+            })
+            .map((model: any) => model.id)
+          
+          if (models.length > 0) {
+            console.log('Fetched Claude models from API:', models)
+            return models
+          }
+        }
+      }
+    } catch (error) {
+      console.log('Could not fetch models from Anthropic API, using known models list')
+    }
+
+    // Fallback to known models list (updated with latest models as of 2024)
     return [
+      // Latest Claude 4 models (when available)
+      'claude-sonnet-4-20250514',
+      // Claude 3.5 models (latest versions)
       'claude-3-5-sonnet-20241022',
+      'claude-3-5-sonnet-latest',
       'claude-3-5-haiku-20241022',
+      'claude-3-5-haiku-latest',
+      // Claude 3 models
       'claude-3-opus-20240229',
+      'claude-3-opus-latest',
       'claude-3-sonnet-20240229',
-      'claude-3-haiku-20240307'
+      'claude-3-haiku-20240307',
+      // Instant models for faster responses
+      'claude-instant-1.2'
     ]
   }
 
   async sendChatMessage(messages: ChatMessage[], model: string): Promise<any> {
     try {
+      // Validate and sanitize messages
+      const nonSystemMessages = messages
+        .filter(msg => msg.role !== 'system')
+        .map(msg => ({
+          role: msg.role,
+          content: msg.content || ''
+        }))
+        .filter(msg => msg.content.trim().length > 0)
+
+      const systemMessage = messages.find(msg => msg.role === 'system')?.content
+
+      // Ensure we have at least one message
+      if (nonSystemMessages.length === 0) {
+        throw new Error('No valid messages to send')
+      }
+
+      // Validate model name - use latest if invalid
+      const validModel = model && model.trim() ? model.trim() : 'claude-3-5-sonnet-latest'
+
       const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
@@ -490,18 +553,43 @@ class AnthropicService {
           'anthropic-version': '2023-06-01'
         },
         body: JSON.stringify({
-          model,
-          max_tokens: 4096,
-          messages: messages.filter(msg => msg.role !== 'system'),
-          system: messages.find(msg => msg.role === 'system')?.content
+          model: validModel,
+          max_tokens: 8192, // Increased for longer responses
+          messages: nonSystemMessages,
+          system: systemMessage
         })
       })
 
       if (!response.ok) {
-        throw new Error(`Anthropic API error: ${response.status}`)
+        let errorMessage = `Anthropic API error: ${response.status}`
+        try {
+          const errorData = await response.json()
+          if (errorData.error) {
+            errorMessage = `Anthropic API error: ${errorData.error.message || errorData.error.type || response.status}`
+            console.error('Anthropic API error details:', errorData)
+          }
+        } catch (e) {
+          // Ignore JSON parse errors
+        }
+        
+        if (response.status === 429) {
+          throw new Error('API rate limit exceeded. Please wait a moment and try again.')
+        } else if (response.status === 400) {
+          throw new Error(`Bad Request: ${errorMessage}`)
+        } else if (response.status === 401) {
+          throw new Error('Invalid API Key. Please check your Anthropic API key in settings.')
+        }
+        
+        throw new Error(errorMessage)
       }
 
       const data = await response.json()
+      
+      // Handle potential missing response
+      if (!data.content || !data.content[0]) {
+        throw new Error('No response generated from Claude.')
+      }
+      
       return data.content[0].text
     } catch (error) {
       console.error('Anthropic sendChatMessage error:', error)

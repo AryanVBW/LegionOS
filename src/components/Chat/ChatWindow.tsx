@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react"
 import { Button } from "../ui/button"
-import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap, ExternalLink, Plus, Wrench, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Play, RefreshCw, Monitor, Square } from "lucide-react"
+import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap, ExternalLink, Plus, Wrench, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Play, RefreshCw, Monitor, Square, Clock } from "lucide-react"
 import MarkdownRenderer from "./MarkdownRenderer"
 import { MCPLogEntry } from "./MCPConsole"
 import { TerminalLogEntry } from "./TerminalConsole"
@@ -15,6 +15,7 @@ interface Message {
 interface ChatWindowProps {
   onClose: () => void
   onOpenPowerHub?: () => void
+  onOpenHistory?: () => void
 }
 
 interface AISettings {
@@ -37,7 +38,7 @@ interface MCPRegistryServer {
   requiredEnvVars: { name: string; description: string }[]
 }
 
-const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
+const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpenHistory }) => {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -625,6 +626,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
+            {/* History Button */}
+            {onOpenHistory && (
+              <button
+                onClick={onOpenHistory}
+                className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 rounded-md transition-colors"
+                title="Chat History"
+              >
+                <Clock className="w-3.5 h-3.5" />
+              </button>
+            )}
             {/* Tools Panel Button */}
             <button
               onClick={() => setShowToolsPanel(!showToolsPanel)}
