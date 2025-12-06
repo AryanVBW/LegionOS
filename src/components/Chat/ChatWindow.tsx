@@ -596,7 +596,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
 
   return (
     <>
-      <div className="relative w-[680px] max-h-[920px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden">
+      <div className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden resize" style={{ resize: 'both' }}>
         {/* Header - Drag region for window movement */}
         <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move">
           <div className="flex items-center gap-2">
@@ -646,7 +646,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
 
                 {/* Provider text with animation */}
                 <span className="relative z-[2] flex gap-[1px]" style={{ userSelect: 'none' }}>
-                  {aiStatus.provider.split('').map((letter, idx) => (
+                  {'VoxKernel'.split('').map((letter, idx) => (
                     <span
                       key={idx}
                       className="provider-letter"
@@ -927,7 +927,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         )}
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-2 scrollbar-thin min-h-[140px] max-h-[280px]">
+        <div className="flex-1 overflow-y-auto p-2 space-y-2 scrollbar-thin min-h-[200px] max-h-[420px]">
           {messages.length === 0 && (
             <div className="text-center py-6">
               <Bot className="w-8 h-8 text-white/20 mx-auto mb-2" />

@@ -317,7 +317,7 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   const accentColor = isMCP ? 'purple' : 'emerald'
 
   return (
-    <div className={`h-screen w-screen bg-black/85 backdrop-blur-xl flex flex-col overflow-hidden ${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'}`}>
+    <div className={`h-screen w-screen bg-black/85 backdrop-blur-xl flex flex-col overflow-hidden pointer-events-auto`}>
       {/* Header - Drag region */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move">
         <div className="flex items-center gap-2">
