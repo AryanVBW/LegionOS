@@ -1076,3 +1076,56 @@ contextBridge.exposeInMainWorld("modelRegistryAPI", {
   getVisionModels: (apiKeys: Record<string, string>) => 
     ipcRenderer.invoke("model-registry-get-vision-models", apiKeys),
 })
+
+// ============================================================================
+// Supabase Auth API - New Authentication System
+// ============================================================================
+contextBridge.exposeInMainWorld("supabaseAuthAPI", {
+  // Sign in with email and password
+  signIn: (email: string, password: string) => 
+    ipcRenderer.invoke("supabase-auth-sign-in", email, password),
+  
+  // Sign up with email and password
+  signUp: (email: string, password: string, metadata?: { full_name?: string }) => 
+    ipcRenderer.invoke("supabase-auth-sign-up", email, password, metadata),
+  
+  // Sign in with OAuth provider (opens browser)
+  signInWithOAuth: (provider: 'google' | 'github' | 'apple') => 
+    ipcRenderer.invoke("supabase-auth-oauth", provider),
+  
+  // Handle OAuth callback from deep link
+  handleOAuthCallback: (url: string) => 
+    ipcRenderer.invoke("supabase-auth-oauth-callback", url),
+  
+  // Sign out
+  signOut: () => 
+    ipcRenderer.invoke("supabase-auth-sign-out"),
+  
+  // Get current session
+  getSession: () => 
+    ipcRenderer.invoke("supabase-auth-get-session"),
+  
+  // Refresh session
+  refreshSession: () => 
+    ipcRenderer.invoke("supabase-auth-refresh-session"),
+  
+  // Reset password (sends email)
+  resetPassword: (email: string) => 
+    ipcRenderer.invoke("supabase-auth-reset-password", email),
+  
+  // Update password (when logged in or with reset token)
+  updatePassword: (newPassword: string) => 
+    ipcRenderer.invoke("supabase-auth-update-password", newPassword),
+  
+  // Resend verification email
+  resendVerificationEmail: (email: string) => 
+    ipcRenderer.invoke("supabase-auth-resend-verification", email),
+  
+  // Check if authenticated
+  isAuthenticated: () => 
+    ipcRenderer.invoke("supabase-auth-is-authenticated"),
+  
+  // Log usage
+  logUsage: (action: string, metadata?: Record<string, any>) => 
+    ipcRenderer.invoke("supabase-auth-log-usage", action, metadata),
+})

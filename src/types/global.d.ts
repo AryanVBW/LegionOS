@@ -351,3 +351,66 @@ interface ProviderStatus {
   rateLimited?: boolean
   rateLimitResetAt?: Date
 }
+
+// Supabase Auth API Types
+interface SupabaseUser {
+  id: string
+  email?: string
+  user_metadata?: Record<string, any>
+  app_metadata?: Record<string, any>
+  created_at?: string
+}
+
+interface SupabaseSession {
+  access_token: string
+  refresh_token: string
+  expires_at?: number
+  user: SupabaseUser
+}
+
+interface SupabaseAuthAPI {
+  signIn: (email: string, password: string) => Promise<{
+    success: boolean
+    user?: SupabaseUser
+    session?: SupabaseSession
+    error?: string
+  }>
+  signUp: (email: string, password: string, metadata?: { full_name?: string }) => Promise<{
+    success: boolean
+    user?: SupabaseUser
+    session?: SupabaseSession
+    needsVerification?: boolean
+    error?: string
+  }>
+  signInWithOAuth: (provider: 'google' | 'github' | 'apple') => Promise<{
+    success: boolean
+    url?: string
+    error?: string
+  }>
+  handleOAuthCallback: (url: string) => Promise<{
+    success: boolean
+    user?: SupabaseUser
+    session?: SupabaseSession
+    error?: string
+  }>
+  signOut: () => Promise<{ success: boolean; error?: string }>
+  getSession: () => Promise<{
+    session: SupabaseSession | null
+    user: SupabaseUser | null
+    error?: string
+  }>
+  refreshSession: () => Promise<{
+    success: boolean
+    session?: SupabaseSession
+    error?: string
+  }>
+  resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>
+  updatePassword: (newPassword: string) => Promise<{ success: boolean; error?: string }>
+  resendVerificationEmail: (email: string) => Promise<{ success: boolean; error?: string }>
+  isAuthenticated: () => Promise<boolean>
+  logUsage: (action: string, metadata?: Record<string, any>) => Promise<{ success: boolean; error?: string }>
+}
+
+interface Window {
+  supabaseAuthAPI: SupabaseAuthAPI
+}

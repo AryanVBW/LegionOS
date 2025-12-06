@@ -1,6 +1,6 @@
 {
   "name": "nexus-v",
-  "version": "1.0.10",
+  "version": "1.0.12",
   "main": "./dist-electron/main.js",
   "scripts": {
     "clean": "rimraf dist dist-electron",
@@ -200,6 +200,7 @@
     "@radix-ui/react-label": "^2.1.0",
     "@radix-ui/react-slot": "^1.1.0",
     "@radix-ui/react-toast": "^1.2.2",
+    "@supabase/supabase-js": "^2.86.2",
     "@types/fluent-ffmpeg": "^2.1.27",
     "@types/ws": "^8.18.1",
     "axios": "^1.7.7",

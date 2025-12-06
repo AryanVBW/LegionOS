@@ -1,0 +1,519 @@
+/**
+ * Authentication Context for Nexus-V
+ * 
+ * Provides authentication state and methods throughout the React app.
+ * Handles session persistence, auth state changes, and user profile management.
+ */
+
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react'
+import { supabase, auth, profiles, Session, User, AuthChangeEvent } from '../lib/supabase'
+
+// Profile type based on the database schema
+interface Profile {
+  id: string
+  full_name: string | null
+  email: string | null
+  role: 'user' | 'admin'
+  os_type: string | null
+  created_at: string
+}
+
+// Auth context state
+interface AuthState {
+  user: User | null
+  session: Session | null
+  profile: Profile | null
+  isLoading: boolean
+  isAuthenticated: boolean
+  error: string | null
+}
+
+// Auth context methods
+interface AuthContextType extends AuthState {
+  // Sign in methods
+  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
+  signUp: (email: string, password: string, fullName?: string) => Promise<{ success: boolean; error?: string; needsVerification?: boolean }>
+  signInWithOAuth: (provider: 'google' | 'github' | 'apple') => Promise<{ success: boolean; url?: string; error?: string }>
+  signInWithMagicLink: (email: string) => Promise<{ success: boolean; error?: string }>
+  
+  // Sign out
+  signOut: () => Promise<{ success: boolean; error?: string }>
+  
+  // Password management
+  resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>
+  updatePassword: (newPassword: string) => Promise<{ success: boolean; error?: string }>
+  
+  // Profile management
+  updateProfile: (updates: { full_name?: string; os_type?: string }) => Promise<{ success: boolean; error?: string }>
+  refreshProfile: () => Promise<void>
+  
+  // Session management
+  refreshSession: () => Promise<{ success: boolean; error?: string }>
+  
+  // Email verification
+  resendVerificationEmail: (email: string) => Promise<{ success: boolean; error?: string }>
+  
+  // Clear error
+  clearError: () => void
+}
+
+// Create the context
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+// Provider component
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<AuthState>({
+    user: null,
+    session: null,
+    profile: null,
+    isLoading: true,
+    isAuthenticated: false,
+    error: null
+  })
+
+  // Fetch user profile
+  const fetchProfile = useCallback(async (userId: string): Promise<Profile | null> => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single()
+
+      if (error) {
+        console.warn('[Auth] Failed to fetch profile:', error.message)
+        return null
+      }
+
+      return data as Profile
+    } catch (error) {
+      console.warn('[Auth] Profile fetch error:', error)
+      return null
+    }
+  }, [])
+
+  // Initialize auth state
+  useEffect(() => {
+    let mounted = true
+
+    const initializeAuth = async () => {
+      try {
+        const { session, error } = await auth.getSession()
+
+        if (!mounted) return
+
+        if (error) {
+          console.warn('[Auth] Session error:', error.message)
+          setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+          return
+        }
+
+        if (session?.user) {
+          const profile = await fetchProfile(session.user.id)
+          
+          if (!mounted) return
+
+          setState({
+            user: session.user,
+            session,
+            profile,
+            isLoading: false,
+            isAuthenticated: true,
+            error: null
+          })
+
+          // Log app open
+          try {
+            await supabase.from('app_usage_logs').insert({
+              user_id: session.user.id,
+              action: 'app_open',
+              metadata: { timestamp: new Date().toISOString() }
+            })
+          } catch {
+            // Ignore logging errors
+          }
+        } else {
+          setState({
+            user: null,
+            session: null,
+            profile: null,
+            isLoading: false,
+            isAuthenticated: false,
+            error: null
+          })
+        }
+      } catch (error: any) {
+        if (!mounted) return
+        console.error('[Auth] Initialization error:', error)
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      }
+    }
+
+    initializeAuth()
+
+    // Subscribe to auth state changes
+    const subscription = auth.onAuthStateChange(async (event: AuthChangeEvent, session: Session | null) => {
+      if (!mounted) return
+
+      console.log('[Auth] State change:', event)
+
+      if (event === 'SIGNED_IN' && session?.user) {
+        const profile = await fetchProfile(session.user.id)
+        
+        if (!mounted) return
+
+        setState({
+          user: session.user,
+          session,
+          profile,
+          isLoading: false,
+          isAuthenticated: true,
+          error: null
+        })
+      } else if (event === 'SIGNED_OUT') {
+        setState({
+          user: null,
+          session: null,
+          profile: null,
+          isLoading: false,
+          isAuthenticated: false,
+          error: null
+        })
+      } else if (event === 'TOKEN_REFRESHED' && session) {
+        setState(prev => ({
+          ...prev,
+          session,
+          user: session.user
+        }))
+      } else if (event === 'USER_UPDATED' && session?.user) {
+        const profile = await fetchProfile(session.user.id)
+        
+        if (!mounted) return
+
+        setState(prev => ({
+          ...prev,
+          user: session.user,
+          profile
+        }))
+      }
+    })
+
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [fetchProfile])
+
+  // Sign in with email and password
+  const signIn = useCallback(async (email: string, password: string) => {
+    setState(prev => ({ ...prev, isLoading: true, error: null }))
+
+    try {
+      const { data, error } = await auth.signIn(email, password)
+
+      if (error) {
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        return { success: false, error: error.message }
+      }
+
+      if (data.user) {
+        const profile = await fetchProfile(data.user.id)
+        
+        setState({
+          user: data.user,
+          session: data.session,
+          profile,
+          isLoading: false,
+          isAuthenticated: true,
+          error: null
+        })
+
+        return { success: true }
+      }
+
+      setState(prev => ({ ...prev, isLoading: false }))
+      return { success: false, error: 'Sign in failed' }
+    } catch (error: any) {
+      setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      return { success: false, error: error.message }
+    }
+  }, [fetchProfile])
+
+  // Sign up with email and password
+  const signUp = useCallback(async (email: string, password: string, fullName?: string) => {
+    setState(prev => ({ ...prev, isLoading: true, error: null }))
+
+    try {
+      const { data, error } = await auth.signUp(email, password, { full_name: fullName })
+
+      if (error) {
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        return { success: false, error: error.message }
+      }
+
+      // Check if email confirmation is required
+      if (data.user && !data.session) {
+        setState(prev => ({ ...prev, isLoading: false }))
+        return { success: true, needsVerification: true }
+      }
+
+      if (data.user && data.session) {
+        const profile = await fetchProfile(data.user.id)
+        
+        setState({
+          user: data.user,
+          session: data.session,
+          profile,
+          isLoading: false,
+          isAuthenticated: true,
+          error: null
+        })
+
+        return { success: true }
+      }
+
+      setState(prev => ({ ...prev, isLoading: false }))
+      return { success: false, error: 'Sign up failed' }
+    } catch (error: any) {
+      setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      return { success: false, error: error.message }
+    }
+  }, [fetchProfile])
+
+  // Sign in with OAuth
+  const signInWithOAuth = useCallback(async (provider: 'google' | 'github' | 'apple') => {
+    setState(prev => ({ ...prev, isLoading: true, error: null }))
+
+    try {
+      const { data, error } = await auth.signInWithOAuth(provider)
+
+      if (error) {
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        return { success: false, error: error.message }
+      }
+
+      if (data.url) {
+        // Open the OAuth URL in the default browser
+        window.electronAPI?.openExternal(data.url)
+        setState(prev => ({ ...prev, isLoading: false }))
+        return { success: true, url: data.url }
+      }
+
+      setState(prev => ({ ...prev, isLoading: false }))
+      return { success: false, error: 'OAuth initialization failed' }
+    } catch (error: any) {
+      setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      return { success: false, error: error.message }
+    }
+  }, [])
+
+  // Sign in with magic link
+  const signInWithMagicLink = useCallback(async (email: string) => {
+    setState(prev => ({ ...prev, isLoading: true, error: null }))
+
+    try {
+      const { error } = await auth.signInWithMagicLink(email)
+
+      if (error) {
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        return { success: false, error: error.message }
+      }
+
+      setState(prev => ({ ...prev, isLoading: false }))
+      return { success: true }
+    } catch (error: any) {
+      setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      return { success: false, error: error.message }
+    }
+  }, [])
+
+  // Sign out
+  const signOut = useCallback(async () => {
+    setState(prev => ({ ...prev, isLoading: true, error: null }))
+
+    try {
+      const { error } = await auth.signOut()
+
+      if (error) {
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        return { success: false, error: error.message }
+      }
+
+      setState({
+        user: null,
+        session: null,
+        profile: null,
+        isLoading: false,
+        isAuthenticated: false,
+        error: null
+      })
+
+      return { success: true }
+    } catch (error: any) {
+      setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      return { success: false, error: error.message }
+    }
+  }, [])
+
+  // Reset password
+  const resetPassword = useCallback(async (email: string) => {
+    setState(prev => ({ ...prev, isLoading: true, error: null }))
+
+    try {
+      const { error } = await auth.resetPassword(email)
+
+      if (error) {
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        return { success: false, error: error.message }
+      }
+
+      setState(prev => ({ ...prev, isLoading: false }))
+      return { success: true }
+    } catch (error: any) {
+      setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      return { success: false, error: error.message }
+    }
+  }, [])
+
+  // Update password
+  const updatePassword = useCallback(async (newPassword: string) => {
+    setState(prev => ({ ...prev, isLoading: true, error: null }))
+
+    try {
+      const { error } = await auth.updatePassword(newPassword)
+
+      if (error) {
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        return { success: false, error: error.message }
+      }
+
+      setState(prev => ({ ...prev, isLoading: false }))
+      return { success: true }
+    } catch (error: any) {
+      setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      return { success: false, error: error.message }
+    }
+  }, [])
+
+  // Update profile
+  const updateProfile = useCallback(async (updates: { full_name?: string; os_type?: string }) => {
+    setState(prev => ({ ...prev, isLoading: true, error: null }))
+
+    try {
+      const { profile, error } = await profiles.updateProfile(updates)
+
+      if (error) {
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        return { success: false, error: error.message }
+      }
+
+      setState(prev => ({ ...prev, profile: profile as Profile, isLoading: false }))
+      return { success: true }
+    } catch (error: any) {
+      setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      return { success: false, error: error.message }
+    }
+  }, [])
+
+  // Refresh profile
+  const refreshProfile = useCallback(async () => {
+    if (!state.user) return
+
+    const profile = await fetchProfile(state.user.id)
+    setState(prev => ({ ...prev, profile }))
+  }, [state.user, fetchProfile])
+
+  // Refresh session
+  const refreshSession = useCallback(async () => {
+    try {
+      const { session, error } = await auth.refreshSession()
+
+      if (error) {
+        return { success: false, error: error.message }
+      }
+
+      if (session) {
+        setState(prev => ({ ...prev, session, user: session.user }))
+        return { success: true }
+      }
+
+      return { success: false, error: 'Session refresh failed' }
+    } catch (error: any) {
+      return { success: false, error: error.message }
+    }
+  }, [])
+
+  // Resend verification email
+  const resendVerificationEmail = useCallback(async (email: string) => {
+    setState(prev => ({ ...prev, isLoading: true, error: null }))
+
+    try {
+      const { error } = await auth.resendConfirmation(email)
+
+      if (error) {
+        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        return { success: false, error: error.message }
+      }
+
+      setState(prev => ({ ...prev, isLoading: false }))
+      return { success: true }
+    } catch (error: any) {
+      setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+      return { success: false, error: error.message }
+    }
+  }, [])
+
+  // Clear error
+  const clearError = useCallback(() => {
+    setState(prev => ({ ...prev, error: null }))
+  }, [])
+
+  // Memoize the context value
+  const value = useMemo<AuthContextType>(() => ({
+    ...state,
+    signIn,
+    signUp,
+    signInWithOAuth,
+    signInWithMagicLink,
+    signOut,
+    resetPassword,
+    updatePassword,
+    updateProfile,
+    refreshProfile,
+    refreshSession,
+    resendVerificationEmail,
+    clearError
+  }), [
+    state,
+    signIn,
+    signUp,
+    signInWithOAuth,
+    signInWithMagicLink,
+    signOut,
+    resetPassword,
+    updatePassword,
+    updateProfile,
+    refreshProfile,
+    refreshSession,
+    resendVerificationEmail,
+    clearError
+  ])
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+// Hook to use the auth context
+export const useAuth = (): AuthContextType => {
+  const context = useContext(AuthContext)
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider')
+  }
+  return context
+}
+
+// Export the context for testing
+export { AuthContext }

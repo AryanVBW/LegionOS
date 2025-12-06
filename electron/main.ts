@@ -10,6 +10,7 @@ import { AudioHelper } from "./AudioHelper"
 import { autoUpdater } from "electron-updater"
 import { initAutoUpdater } from "./autoUpdater"
 import { AuthManager } from "./AuthManager"
+import { supabaseAuth } from "./SupabaseAuthManager"
 import { URL } from "url"
 import { consoleWindowManager } from "./ConsoleWindowManager"
 
@@ -518,11 +519,44 @@ function setupDeepLinking(appState: AppState) {
     app.setAsDefaultProtocolClient('nexus-v')
   }
 
+  // Helper function to handle Supabase OAuth callback
+  const handleSupabaseOAuthCallback = async (urlStr: string) => {
+    try {
+      const result = await supabaseAuth.handleOAuthCallback(urlStr)
+      if (result.success) {
+        console.log('[DeepLink] Supabase OAuth callback successful for user:', result.user?.email)
+        const win = appState.getMainWindow()
+        if (win) {
+          // Notify renderer of successful auth
+          win.webContents.send('supabase-auth-callback-success', { user: result.user })
+          win.show()
+          win.focus()
+        } else {
+          appState.createWindow()
+        }
+        return true
+      } else {
+        console.error('[DeepLink] Supabase OAuth callback failed:', result.error)
+        return false
+      }
+    } catch (e) {
+      console.error('[DeepLink] Supabase OAuth callback error:', e)
+      return false
+    }
+  }
+
   // macOS: handle URLs when the app is already running
   app.on('open-url', async (event, urlStr) => {
     event.preventDefault()
     try {
       const url = new URL(urlStr)
+      
+      // Handle Supabase OAuth callback (check for access_token in hash or code in query)
+      if (url.hostname === 'auth' && (url.pathname === '/callback' || url.hash.includes('access_token') || url.searchParams.has('code'))) {
+        const handled = await handleSupabaseOAuthCallback(urlStr)
+        if (handled) return
+      }
+      
       if (url.hostname === 'auth') {
         // Handle auto-pair token authentication
         const token = url.searchParams.get('token')
