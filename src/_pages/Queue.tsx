@@ -7,150 +7,158 @@ import QueueCommands from "../components/Queue/QueueCommands"
 import { ContentSection, ComplexitySection } from "../_pages/Solutions"
 import { ProblemStatementData } from "../types/solutions"
 import { useToast } from "../App"
-import { CheckCircle, Users, Mic, Lightbulb, HelpCircle, Command, CornerDownLeft } from "lucide-react"
+import { useAuth } from "../contexts/AuthContext"
+import { CheckCircle, Users, Mic, Lightbulb, HelpCircle, Command, CornerDownLeft, LogOut } from "lucide-react"
 
-const AuthStatus: React.FC = () => {
+interface AuthStatusProps {
+  onSignInClick?: () => void
+}
+
+const AuthStatus: React.FC<AuthStatusProps> = ({ onSignInClick }) => {
   const { showToast } = useToast()
-  const [status, setStatus] = useState<{ loading: boolean; authenticated: boolean; userId?: string | null }>({ loading: true, authenticated: false })
-  const [pairData, setPairData] = useState<{ id: string; code: string; expires_at: string } | null>(null)
+  const { isAuthenticated, isLoading, user, profile, signOut } = useAuth()
+  const [showMenu, setShowMenu] = useState(false)
 
-  useEffect(() => {
-    let interval: any
-    const check = async () => {
-      const s = await window.authAPI.getStatus()
-      setStatus({ loading: false, authenticated: s.authenticated, userId: s.userId })
+  const handleSignOut = async () => {
+    const result = await signOut()
+    if (result.success) {
+      showToast("Signed out", "You have been signed out successfully.", "success")
+    } else {
+      showToast("Error", result.error || "Failed to sign out", "error")
     }
-    check()
-    interval = setInterval(check, 10000)
-    return () => clearInterval(interval)
-  }, [])
-
-  const startPair = async () => {
-    const res = await window.authAPI.requestPair("Desktop")
-    if (!res.success) {
-      showToast("Pairing failed", res.error || "", "error")
-      return
-    }
-    // open portal pair page for user convenience
-    const portal = (res as any).portalBaseUrl as string | undefined
-    if (portal) {
-      try {
-        window.electronAPI.openExternal(`${portal}/portal/pair`)
-      } catch { }
-    }
-    setPairData({ id: res.id!, code: res.code!, expires_at: res.expires_at! })
-    showToast("Pairing", "Open the portal and enter the code.", "neutral")
-    const poll = setInterval(async () => {
-      const p = await window.authAPI.pollApproval(res.id!, res.code!)
-      if (p.success && p.approved && p.token) {
-        clearInterval(poll)
-        await window.authAPI.saveToken(p.token)
-        setPairData(null)
-        setStatus({ loading: false, authenticated: true })
-        showToast("Paired", "Device successfully paired.", "success")
-      }
-    }, 3000)
+    setShowMenu(false)
   }
 
-  if (status.loading) return <span className="text-[10px]">Checking auth...</span>
-  if (status.authenticated) return <span className="text-[10px] text-emerald-300 no-drag">Signed in</span>
+  // Get display name
+  const displayName = profile?.full_name || 
+    user?.user_metadata?.full_name || 
+    user?.email?.split('@')[0] || 
+    'User'
+
+  if (isLoading) return <span className="text-[10px]">Checking auth...</span>
+  
+  if (isAuthenticated) {
+    return (
+      <div className="relative no-drag">
+        <button 
+          onClick={() => setShowMenu(!showMenu)}
+          className="flex items-center gap-1.5 text-[10px] text-emerald-300 hover:text-emerald-200 transition-colors"
+        >
+          <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+          <span className="max-w-[80px] truncate">{displayName}</span>
+        </button>
+        
+        {showMenu && (
+          <div className="absolute top-full right-0 mt-1 bg-gray-900 border border-gray-700 rounded-lg shadow-xl py-1 min-w-[120px] z-50">
+            <div className="px-3 py-1.5 text-[10px] text-gray-400 border-b border-gray-700">
+              {user?.email}
+            </div>
+            <button
+              onClick={handleSignOut}
+              className="w-full px-3 py-1.5 text-[10px] text-red-400 hover:bg-gray-800 flex items-center gap-2 transition-colors"
+            >
+              <LogOut className="w-3 h-3" />
+              Sign out
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="flex items-center gap-2 no-drag">
-      {pairData ? (
-        <span className="text-[10px]">Code: <span className="font-mono tracking-widest">{pairData.code}</span></span>
-      ) : (
-        <button 
-          onClick={startPair} 
-          className="premium-signin-btn relative inline-flex items-center overflow-hidden text-[10px] font-semibold text-white rounded-full px-4 py-1.5 no-drag group"
+      <button 
+        onClick={onSignInClick} 
+        className="premium-signin-btn relative inline-flex items-center overflow-hidden text-[10px] font-semibold text-white rounded-full px-4 py-1.5 no-drag group"
+        style={{
+          background: 'linear-gradient(135deg, rgb(26, 26, 26) 0%, rgb(10, 10, 10) 100%)',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+          boxShadow: '0 4px 16px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.5)',
+          transition: '0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
+      >
+        {/* Animated glow loader background */}
+        <div 
+          className="absolute inset-0 z-[1]"
           style={{
-            background: 'linear-gradient(135deg, rgb(26, 26, 26) 0%, rgb(10, 10, 10) 100%)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.5)',
-            transition: '0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+            background: 'transparent',
+            mask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
+            WebkitMask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
           }}
         >
-          {/* Animated glow loader background */}
           <div 
-            className="absolute inset-0 z-[1]"
+            className="signin-glow-effect absolute inset-0"
             style={{
-              background: 'transparent',
-              mask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
-              WebkitMask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
+              backgroundImage: `
+                radial-gradient(circle at 50% 50%, #8b5cf6 0%, transparent 50%),
+                radial-gradient(circle at 45% 45%, #7c3aed 0%, transparent 45%),
+                radial-gradient(circle at 55% 55%, #a78bfa 0%, transparent 45%),
+                radial-gradient(circle at 45% 55%, #9333ea 0%, transparent 45%),
+                radial-gradient(circle at 55% 45%, #6d28d9 0%, transparent 45%)
+              `,
+              mask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
+              WebkitMask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
+              filter: 'drop-shadow(0 0 8px rgba(139, 92, 246, 0.6))',
             }}
-          >
-            <div 
-              className="signin-glow-effect absolute inset-0"
-              style={{
-                backgroundImage: `
-                  radial-gradient(circle at 50% 50%, #f43f5e 0%, transparent 50%),
-                  radial-gradient(circle at 45% 45%, #ef4444 0%, transparent 45%),
-                  radial-gradient(circle at 55% 55%, #fb7185 0%, transparent 45%),
-                  radial-gradient(circle at 45% 55%, #f87171 0%, transparent 45%),
-                  radial-gradient(circle at 55% 45%, #dc2626 0%, transparent 45%)
-                `,
-                mask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
-                WebkitMask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
-                filter: 'drop-shadow(0 0 8px rgba(244, 63, 94, 0.6))',
-              }}
-            />
-          </div>
+          />
+        </div>
+        
+        {/* Animated text */}
+        <span className="relative z-[2] flex gap-[2px]" style={{ userSelect: 'none' }}>
+          <span className="signin-letter" style={{ animationDelay: '0.1s' }}>S</span>
+          <span className="signin-letter" style={{ animationDelay: '0.15s' }}>i</span>
+          <span className="signin-letter" style={{ animationDelay: '0.2s' }}>g</span>
+          <span className="signin-letter" style={{ animationDelay: '0.25s' }}>n</span>
+          <span style={{ width: '3px' }}></span>
+          <span className="signin-letter" style={{ animationDelay: '0.35s' }}>i</span>
+          <span className="signin-letter" style={{ animationDelay: '0.4s' }}>n</span>
+        </span>
+        
+        {/* Premium button styles */}
+        <style>{`
+          .premium-signin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -1px 0 rgba(0,0,0,0.6), 0 0 0 2px rgba(139,92,246,0.3) !important;
+          }
+          .premium-signin-btn:active {
+            transform: translateY(0);
+          }
           
-          {/* Animated text */}
-          <span className="relative z-[2] flex gap-[2px]" style={{ userSelect: 'none' }}>
-            <span className="signin-letter" style={{ animationDelay: '0.1s' }}>S</span>
-            <span className="signin-letter" style={{ animationDelay: '0.15s' }}>i</span>
-            <span className="signin-letter" style={{ animationDelay: '0.2s' }}>g</span>
-            <span className="signin-letter" style={{ animationDelay: '0.25s' }}>n</span>
-            <span style={{ width: '3px' }}></span>
-            <span className="signin-letter" style={{ animationDelay: '0.35s' }}>i</span>
-            <span className="signin-letter" style={{ animationDelay: '0.4s' }}>n</span>
-          </span>
+          .signin-glow-effect {
+            animation: signin-transform 2s infinite alternate, signin-opacity 4s infinite;
+            animation-timing-function: cubic-bezier(0.6, 0.8, 0.5, 1);
+          }
           
-          {/* Premium button styles */}
-          <style>{`
-            .premium-signin-btn:hover {
-              transform: translateY(-2px);
-              box-shadow: 0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -1px 0 rgba(0,0,0,0.6), 0 0 0 2px rgba(244,63,94,0.3) !important;
+          .signin-letter {
+            display: inline-block;
+            opacity: 0;
+            animation: signin-letter-anim 4s infinite linear;
+          }
+          
+          @keyframes signin-transform {
+            0% { transform: translateX(-55%); }
+            100% { transform: translateX(55%); }
+          }
+          
+          @keyframes signin-opacity {
+            0%, 100% { opacity: 0; }
+            15% { opacity: 1; }
+            65% { opacity: 0; }
+          }
+          
+          @keyframes signin-letter-anim {
+            0% { opacity: 0; }
+            5% { 
+              opacity: 1; 
+              text-shadow: 0 0 8px #8b5cf6, 0 0 12px #8b5cf6;
+              transform: scale(1.1) translateY(-1px);
             }
-            .premium-signin-btn:active {
-              transform: translateY(0);
-            }
-            
-            .signin-glow-effect {
-              animation: signin-transform 2s infinite alternate, signin-opacity 4s infinite;
-              animation-timing-function: cubic-bezier(0.6, 0.8, 0.5, 1);
-            }
-            
-            .signin-letter {
-              display: inline-block;
-              opacity: 0;
-              animation: signin-letter-anim 4s infinite linear;
-            }
-            
-            @keyframes signin-transform {
-              0% { transform: translateX(-55%); }
-              100% { transform: translateX(55%); }
-            }
-            
-            @keyframes signin-opacity {
-              0%, 100% { opacity: 0; }
-              15% { opacity: 1; }
-              65% { opacity: 0; }
-            }
-            
-            @keyframes signin-letter-anim {
-              0% { opacity: 0; }
-              5% { 
-                opacity: 1; 
-                text-shadow: 0 0 8px #f43f5e, 0 0 12px #f43f5e;
-                transform: scale(1.1) translateY(-1px);
-              }
-              20% { opacity: 0.8; }
-              100% { opacity: 0.6; }
-            }
-          `}</style>
-        </button>
-      )}
+            20% { opacity: 0.8; }
+            100% { opacity: 0.6; }
+          }
+        `}</style>
+      </button>
     </div>
   )
 }
@@ -160,11 +168,12 @@ interface QueueProps {
   onNavigateToSettings: () => void
   onNavigateToAudio: () => void
   onNavigateToMCPStore?: () => void
+  onNavigateToAuth?: () => void
   showChat: boolean
-  view: "queue" | "settings" | "chat" | "audio" | "mcp-store"
+  view: "queue" | "settings" | "chat" | "audio" | "mcp-store" | "history" | "auth"
 }
 
-const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNavigateToAudio, onNavigateToMCPStore, showChat, view }) => {
+const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNavigateToAudio, onNavigateToMCPStore, onNavigateToAuth, showChat, view }) => {
   const { showToast } = useToast()
   const queryClient = useQueryClient()
 
@@ -411,7 +420,7 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
       <div className="inline-flex">
         <div className="text-[11px] text-white/90 backdrop-blur-xl bg-black/75 py-1.5 px-2.5 flex items-center gap-2 rounded-full border border-white/15 shadow-2xl pointer-events-auto drag-region cursor-move">
             {/* Auth status */}
-          <AuthStatus />
+          <AuthStatus onSignInClick={onNavigateToAuth} />
           
           {/* Divider */}
           <div className="h-3.5 w-px bg-white/20" />

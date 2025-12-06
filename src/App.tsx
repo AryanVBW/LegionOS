@@ -18,6 +18,8 @@ import { QueryClient, QueryClientProvider } from "react-query"
 import ChatWindow from "./components/Chat/ChatWindow"
 import { useClickThrough } from "./hooks/useClickThrough"
 import UpdateModal from "./components/Update/UpdateModal"
+import { AuthProvider, useAuth } from "./contexts/AuthContext"
+import { AuthFlow } from "./components/Auth"
 
 // Check if this is a console window based on URL hash
 const getConsoleType = (): 'mcp' | 'terminal' | null => {
@@ -67,7 +69,7 @@ const App: React.FC = () => {
     )
   }
 
-  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store" | "history">("queue")
+  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store" | "history" | "auth">("queue")
   const containerRef = useRef<HTMLDivElement>(null)
   const [toastOpen, setToastOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<ToastMessage>({
@@ -297,60 +299,70 @@ const App: React.FC = () => {
   return (
     <div ref={containerRef} className="inline-block overflow-visible">
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <ToastContext.Provider value={useMemo(() => ({ showToast }), [])}>
+        <AuthProvider>
+          <ToastProvider>
+            <ToastContext.Provider value={useMemo(() => ({ showToast }), [])}>
 
-            {/* Main Content - pointer-events-none only in Ghost Mode for click-through */}
-            <div className={`${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'} relative z-10`}>
-              {useMemo(() => {
-                switch (view) {
-                  case "queue":
-                    return (
-                      <Queue
-                        onToggleChat={() => setView(prev => prev === "chat" ? "queue" : "chat")}
-                        onNavigateToSettings={handleNavigateToSettings}
-                        onNavigateToAudio={handleNavigateToAudio}
-                        onNavigateToMCPStore={handleNavigateToMCPStore}
-                        showChat={false}
-                        view={view}
-                      />
-                    )
-                  case "settings":
-                    return <Settings onNavigateToQueue={handleNavigateToQueue} />
-                  case "audio":
-                    return <Audio onNavigateToSettings={handleNavigateToSettings} onNavigateBack={handleNavigateToQueue} />
-                  case "mcp-store":
-                    return <MCPStore onNavigateBack={handleNavigateToQueue} />
-                  case "history":
-                    return <History onNavigateBack={handleNavigateToQueue} />
-                  case "chat":
-                    return <ChatWindow onClose={() => setView("queue")} onOpenPowerHub={handleNavigateToMCPStore} />
-                  default:
-                    return null
-                }
-              }, [view])}
-            </div>
-          </ToastContext.Provider>
-          <Toast
-            open={toastOpen}
-            onOpenChange={setToastOpen}
-            variant={toastMessage.variant}
-            duration={3000}
-            className="pointer-events-auto"
-          >
-            <ToastTitle>{toastMessage.title}</ToastTitle>
-            <ToastDescription>{toastMessage.description}</ToastDescription>
-          </Toast>
-          <ToastViewport className="pointer-events-auto" />
+              {/* Main Content - pointer-events-none only in Ghost Mode for click-through */}
+              <div className={`${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'} relative z-10`}>
+                {useMemo(() => {
+                  switch (view) {
+                    case "queue":
+                      return (
+                        <Queue
+                          onToggleChat={() => setView(prev => prev === "chat" ? "queue" : "chat")}
+                          onNavigateToSettings={handleNavigateToSettings}
+                          onNavigateToAudio={handleNavigateToAudio}
+                          onNavigateToMCPStore={handleNavigateToMCPStore}
+                          onNavigateToAuth={() => setView("auth")}
+                          showChat={false}
+                          view={view}
+                        />
+                      )
+                    case "settings":
+                      return <Settings onNavigateToQueue={handleNavigateToQueue} />
+                    case "audio":
+                      return <Audio onNavigateToSettings={handleNavigateToSettings} onNavigateBack={handleNavigateToQueue} />
+                    case "mcp-store":
+                      return <MCPStore onNavigateBack={handleNavigateToQueue} />
+                    case "history":
+                      return <History onNavigateBack={handleNavigateToQueue} />
+                    case "chat":
+                      return <ChatWindow onClose={() => setView("queue")} onOpenPowerHub={handleNavigateToMCPStore} />
+                    case "auth":
+                      return (
+                        <AuthFlow 
+                          onAuthSuccess={() => setView("queue")}
+                          initialView="login"
+                        />
+                      )
+                    default:
+                      return null
+                  }
+                }, [view])}
+              </div>
+            </ToastContext.Provider>
+            <Toast
+              open={toastOpen}
+              onOpenChange={setToastOpen}
+              variant={toastMessage.variant}
+              duration={3000}
+              className="pointer-events-auto"
+            >
+              <ToastTitle>{toastMessage.title}</ToastTitle>
+              <ToastDescription>{toastMessage.description}</ToastDescription>
+            </Toast>
+            <ToastViewport className="pointer-events-auto" />
 
-          {/* Update Modal - Shows on every launch if update is available */}
-          {showUpdateModal && (
-            <UpdateModal
-              onClose={() => setShowUpdateModal(false)}
-              forceShow={updateAvailable}
-            />
-          )}
-        </ToastProvider>
+            {/* Update Modal - Shows on every launch if update is available */}
+            {showUpdateModal && (
+              <UpdateModal
+                onClose={() => setShowUpdateModal(false)}
+                forceShow={updateAvailable}
+              />
+            )}
+          </ToastProvider>
+        </AuthProvider>
       </QueryClientProvider>
     </div>
   )

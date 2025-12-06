@@ -4,6 +4,7 @@ import { ipcMain } from "electron"
 import { AppState } from "./main"
 import { store, ChatSettings } from "./store"
 import { AuthManager } from "./AuthManager"
+import { supabaseAuth } from "./SupabaseAuthManager"
 import axios from "axios"
 import { AISettings, AIProvider } from "../src/lib/aiService"
 import { consoleWindowManager } from "./ConsoleWindowManager"
@@ -216,6 +217,125 @@ export function initializeIpcHandlers(appState: AppState): void {
     try {
       const result = await auth.processAutoPairToken(token, userId, email)
       return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // ============================================
+  // Supabase Auth Handlers (New Authentication System)
+  // ============================================
+
+  // Sign in with email and password
+  ipcMain.handle("supabase-auth-sign-in", async (_event, email: string, password: string) => {
+    try {
+      const result = await supabaseAuth.signInWithPassword(email, password)
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Sign up with email and password
+  ipcMain.handle("supabase-auth-sign-up", async (_event, email: string, password: string, metadata?: { full_name?: string }) => {
+    try {
+      const result = await supabaseAuth.signUp(email, password, metadata)
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Sign in with OAuth provider
+  ipcMain.handle("supabase-auth-oauth", async (_event, provider: 'google' | 'github' | 'apple') => {
+    try {
+      const result = await supabaseAuth.signInWithOAuth(provider)
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Handle OAuth callback
+  ipcMain.handle("supabase-auth-oauth-callback", async (_event, url: string) => {
+    try {
+      const result = await supabaseAuth.handleOAuthCallback(url)
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Sign out
+  ipcMain.handle("supabase-auth-sign-out", async () => {
+    try {
+      const result = await supabaseAuth.signOut()
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Get current session
+  ipcMain.handle("supabase-auth-get-session", async () => {
+    try {
+      const result = await supabaseAuth.getSession()
+      return result
+    } catch (e: any) {
+      return { session: null, user: null, error: e.message }
+    }
+  })
+
+  // Refresh session
+  ipcMain.handle("supabase-auth-refresh-session", async () => {
+    try {
+      const result = await supabaseAuth.refreshSession()
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Reset password
+  ipcMain.handle("supabase-auth-reset-password", async (_event, email: string) => {
+    try {
+      const result = await supabaseAuth.resetPassword(email)
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Update password
+  ipcMain.handle("supabase-auth-update-password", async (_event, newPassword: string) => {
+    try {
+      const result = await supabaseAuth.updatePassword(newPassword)
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Resend verification email
+  ipcMain.handle("supabase-auth-resend-verification", async (_event, email: string) => {
+    try {
+      const result = await supabaseAuth.resendVerificationEmail(email)
+      return result
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Check if authenticated
+  ipcMain.handle("supabase-auth-is-authenticated", async () => {
+    return supabaseAuth.isAuthenticated()
+  })
+
+  // Log usage
+  ipcMain.handle("supabase-auth-log-usage", async (_event, action: string, metadata?: Record<string, any>) => {
+    try {
+      await supabaseAuth.logUsage(action, metadata)
+      return { success: true }
     } catch (e: any) {
       return { success: false, error: e.message }
     }
