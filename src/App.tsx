@@ -57,7 +57,7 @@ export function useToast() {
 const App: React.FC = () => {
   // Check if this is a console window
   const consoleType = getConsoleType()
-  
+
   // If this is a console window, render the ConsolePage directly
   if (consoleType) {
     return (
@@ -66,7 +66,7 @@ const App: React.FC = () => {
       </QueryClientProvider>
     )
   }
-  
+
   const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store" | "history">("queue")
   const containerRef = useRef<HTMLDivElement>(null)
   const [toastOpen, setToastOpen] = useState(false)
@@ -81,7 +81,7 @@ const App: React.FC = () => {
 
   // Initialize click-through behavior
   useClickThrough()
-  
+
   // Check for updates on app launch
   useEffect(() => {
     const checkForUpdates = async () => {
@@ -98,10 +98,10 @@ const App: React.FC = () => {
         setShowUpdateModal(false)
       }
     }
-    
+
     // Check for updates after a short delay
     const timer = setTimeout(checkForUpdates, 2000)
-    
+
     // Listen for update available events
     const cleanupUpdateAvailable = window.electronAPI?.onUpdateAvailable?.((status: any) => {
       if (status?.available) {
@@ -109,13 +109,13 @@ const App: React.FC = () => {
         setShowUpdateModal(true)
       }
     })
-    
+
     return () => {
       clearTimeout(timer)
       cleanupUpdateAvailable?.()
     }
   }, [])
-  
+
   // Fetch and track ghost mode state
   useEffect(() => {
     const fetchGhostMode = async () => {
@@ -129,7 +129,7 @@ const App: React.FC = () => {
       }
     }
     fetchGhostMode()
-    
+
     // Poll for ghost mode changes
     const interval = setInterval(fetchGhostMode, 300)
     return () => clearInterval(interval)
@@ -208,7 +208,7 @@ const App: React.FC = () => {
         if (status?.authenticated) {
           ; (window as any).authAPI?.logUsage?.('app_open')
         }
-        
+
         // Start a new chat session on app launch
         // This ensures each app launch gets a fresh conversation
         // Previous sessions are preserved in History
@@ -234,7 +234,7 @@ const App: React.FC = () => {
       if (!containerRef.current) return
       // Don't update if UpdateModal is showing
       if (showUpdateModal) return
-      
+
       const height = containerRef.current.scrollHeight
       const width = containerRef.current.scrollWidth
       window.electronAPI?.updateContentDimensions({ width, height })
@@ -324,7 +324,7 @@ const App: React.FC = () => {
                   case "history":
                     return <History onNavigateBack={handleNavigateToQueue} />
                   case "chat":
-                    return <ChatWindow onClose={() => setView("queue")} onOpenPowerHub={handleNavigateToMCPStore} onOpenHistory={handleNavigateToHistory} />
+                    return <ChatWindow onClose={() => setView("queue")} onOpenPowerHub={handleNavigateToMCPStore} />
                   default:
                     return null
                 }
@@ -342,10 +342,10 @@ const App: React.FC = () => {
             <ToastDescription>{toastMessage.description}</ToastDescription>
           </Toast>
           <ToastViewport className="pointer-events-auto" />
-          
+
           {/* Update Modal - Shows on every launch if update is available */}
           {showUpdateModal && (
-            <UpdateModal 
+            <UpdateModal
               onClose={() => setShowUpdateModal(false)}
               forceShow={updateAvailable}
             />

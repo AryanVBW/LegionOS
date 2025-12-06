@@ -4,6 +4,7 @@ import { X, Send, Loader2, Bot, Terminal, Package, Settings, AlertTriangle, Zap,
 import MarkdownRenderer from "./MarkdownRenderer"
 import { MCPLogEntry } from "./MCPConsole"
 import { TerminalLogEntry } from "./TerminalConsole"
+import HistorySidebar from "./HistorySidebar"
 
 interface Message {
   role: "user" | "assistant"
@@ -15,7 +16,6 @@ interface Message {
 interface ChatWindowProps {
   onClose: () => void
   onOpenPowerHub?: () => void
-  onOpenHistory?: () => void
 }
 
 interface AISettings {
@@ -38,8 +38,9 @@ interface MCPRegistryServer {
   requiredEnvVars: { name: string; description: string }[]
 }
 
-const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpenHistory }) => {
+const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
   const [messages, setMessages] = useState<Message[]>([])
+  const [showHistorySidebar, setShowHistorySidebar] = useState(false)
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [aiStatus, setAiStatus] = useState<{ provider: string; model: string } | null>(null)
@@ -595,7 +596,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
 
   return (
     <>
-      <div className="w-[420px] max-h-[560px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden">
+      <div className="relative w-[680px] max-h-[920px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden">
         {/* Header - Drag region for window movement */}
         <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move">
           <div className="flex items-center gap-2">
@@ -713,15 +714,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
               <Plus className="w-3.5 h-3.5" />
             </button>
             {/* History Button */}
-            {onOpenHistory && (
-              <button
-                onClick={onOpenHistory}
-                className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 rounded-md transition-colors"
-                title="Chat History"
-              >
-                <Clock className="w-3.5 h-3.5" />
-              </button>
-            )}
+            <button
+              onClick={() => setShowHistorySidebar(!showHistorySidebar)}
+              className={`p-1.5 rounded-md transition-colors ${showHistorySidebar
+                ? 'bg-slate-700/60 text-slate-200'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
+                }`}
+              title="Chat History"
+            >
+              <Clock className="w-3.5 h-3.5" />
+            </button>
             {/* Tools Panel Button */}
             <button
               onClick={() => setShowToolsPanel(!showToolsPanel)}
@@ -1073,6 +1075,32 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub, onOpen
           )}
         </div>
       </div>
+
+      {/* History Sidebar */}
+      <HistorySidebar
+        isOpen={showHistorySidebar}
+        onClose={() => setShowHistorySidebar(false)}
+        onResumeSession={async (sessionId) => {
+          try {
+            // Reload session messages into the chat
+            const persistedMessages = await window.electronAPI?.chatGetSessionMessages?.(sessionId)
+            if (persistedMessages && persistedMessages.length > 0) {
+              const formattedMessages: Message[] = persistedMessages
+                .filter((m: any) => m.role !== 'system')
+                .map((m: any) => ({
+                  role: m.role as "user" | "assistant",
+                  content: m.content,
+                  timestamp: m.timestamp,
+                  mcpUsed: m.mcpUsed
+                }))
+              setMessages(formattedMessages)
+            }
+            setShowHistorySidebar(false)
+          } catch (error) {
+            console.error('Failed to resume session:', error)
+          }
+        }}
+      />
 
       {/* Console windows are now separate Electron windows - no embedded components needed */}
       {/* Logs are synced via IPC to the separate console windows */}
