@@ -952,15 +952,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
 
         {/* Messages */}
         <div className="flex-1 overflow-y-auto p-2 space-y-2 scrollbar-thin min-h-[200px] max-h-[420px]">
-          {messages.length === 0 && (
-            <div className="text-center py-6">
-              <Bot className="w-8 h-8 text-white/20 mx-auto mb-2" />
-              <p className="text-white/40 text-[11px]">Start a conversation...</p>
-              <p className="text-white/30 text-[9px] mt-1">
-                I can help with tasks using {registryMCPs.length} available Tools
-              </p>
-            </div>
-          )}
           {messages.map((message, index) => (
             <div
               key={index}
