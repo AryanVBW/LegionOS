@@ -62,10 +62,10 @@ const radarPositions = [
 ]
 
 // Radar Detection Animation Component (ForgeUI-inspired)
-const RadarDetection: React.FC<{ 
+const RadarDetection: React.FC<{
   isActive: boolean
   mode: 'checking' | 'downloading' | 'ready' | 'error'
-  progress?: number 
+  progress?: number
 }> = ({ isActive, mode, progress = 0 }) => {
   const [currentIndex, setCurrentIndex] = useState(0)
 
@@ -260,7 +260,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
   const [isDownloaded, setIsDownloaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showReleaseNotes, setShowReleaseNotes] = useState(false)
-  
+
   // Use ref to store previous dimensions so cleanup can access them
   const previousDimensionsRef = useRef<{ width: number; height: number } | null>(null)
 
@@ -279,12 +279,12 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
       }
     }
     getCurrentBounds()
-    
+
     // Set modal dimensions after a small delay to ensure bounds are captured
     const timer = setTimeout(() => {
       window.electronAPI?.updateContentDimensions?.(MODAL_DIMENSIONS)
     }, 50)
-    
+
     // Cleanup: restore previous dimensions when modal closes
     return () => {
       clearTimeout(timer)
@@ -297,7 +297,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
   // Check for updates on mount
   useEffect(() => {
     checkForUpdates()
-    
+
     // Set up event listeners
     const cleanupFunctions: (() => void)[] = []
 
@@ -351,7 +351,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
   const checkForUpdates = useCallback(async () => {
     setIsChecking(true)
     setError(null)
-    
+
     try {
       const status = await window.electronAPI?.updateCheck?.()
       if (status) {
@@ -368,7 +368,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
     setIsDownloading(true)
     setError(null)
     setDownloadProgress(null)
-    
+
     try {
       const result = await window.electronAPI?.updateDownload?.()
       if (!result?.success) {
@@ -435,13 +435,13 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
     <AnimatePresence>
       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
         {/* Backdrop */}
-        <motion.div 
+        <motion.div
           className="absolute inset-0 bg-black/80 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         />
-        
+
         {/* Modal Card - ForgeUI inspired */}
         <motion.div
           className={cn(
@@ -467,7 +467,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
 
           {/* Radar Animation Area */}
           <div className="relative pt-6 pb-2">
-            <RadarDetection 
+            <RadarDetection
               isActive={isChecking || isDownloading}
               mode={radarMode}
               progress={downloadProgress?.percent || 0}
@@ -477,13 +477,13 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
           {/* Content Area */}
           <div className="px-5 pb-6">
             {/* Title */}
-            <motion.h3 
+            <motion.h3
               className="text-base font-semibold text-neutral-100 text-center"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
             >
-              {isChecking 
+              {isChecking
                 ? 'Checking for Updates'
                 : isDownloaded
                   ? 'Ready to Install'
@@ -496,13 +496,13 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
             </motion.h3>
 
             {/* Description */}
-            <motion.p 
+            <motion.p
               className="mt-2 text-xs text-neutral-400 text-center leading-relaxed"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
             >
-              {isChecking 
+              {isChecking
                 ? 'Scanning for the latest version of Nexus-V...'
                 : isDownloaded
                   ? 'Your update is ready. Restart to apply the latest improvements.'
@@ -516,7 +516,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
 
             {/* Version badges */}
             {updateStatus && !isChecking && (
-              <motion.div 
+              <motion.div
                 className="flex items-center justify-center gap-2 mt-4"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -534,7 +534,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
 
             {/* Error state */}
             {error && (
-              <motion.div 
+              <motion.div
                 className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -558,7 +558,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
 
             {/* Download Progress */}
             {isDownloading && downloadProgress && (
-              <motion.div 
+              <motion.div
                 className="mt-4 space-y-3"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -573,7 +573,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
 
             {/* Mandatory warning */}
             {updateStatus?.mandatory && !isDownloading && !isDownloaded && (
-              <motion.div 
+              <motion.div
                 className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -589,7 +589,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
 
             {/* Release notes toggle */}
             {updateStatus?.releaseNotes && !isDownloading && !isChecking && (
-              <motion.div 
+              <motion.div
                 className="mt-4"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -634,7 +634,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
 
             {/* Download size info */}
             {updateStatus?.downloadSize && !isDownloading && !isDownloaded && !isChecking && (
-              <motion.p 
+              <motion.p
                 className="mt-3 text-xs text-neutral-600 text-center flex items-center justify-center gap-1"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -646,7 +646,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
             )}
 
             {/* Action Buttons */}
-            <motion.div 
+            <motion.div
               className="mt-5 space-y-2"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -679,58 +679,137 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
                 </button>
               ) : updateStatus?.available && !isChecking ? (
                 <>
+                  {/* Premium Update Now Button with Sign-in style animation */}
                   <button
                     onClick={handleDownload}
                     disabled={isDownloading}
                     className={cn(
-                      "group relative w-full py-3 px-4 rounded-lg font-medium text-sm",
-                      "bg-gradient-to-r from-indigo-600 to-indigo-500",
-                      "text-white shadow-lg shadow-indigo-500/20",
-                      "hover:from-indigo-500 hover:to-indigo-400",
-                      "hover:shadow-indigo-500/30 hover:scale-[1.02]",
-                      "active:scale-[0.98]",
-                      "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100",
-                      "transition-all duration-200",
-                      "flex items-center justify-center gap-2"
+                      "premium-update-btn group relative w-full py-3 px-4 rounded-full font-semibold text-sm",
+                      "text-white overflow-hidden",
+                      "disabled:opacity-50 disabled:cursor-not-allowed",
+                      "transition-all duration-[400ms]"
                     )}
+                    style={{
+                      background: 'linear-gradient(135deg, rgb(26, 26, 26) 0%, rgb(10, 10, 10) 100%)',
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.5)',
+                    }}
                   >
-                    {isDownloading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Downloading...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-4 h-4" />
-                        Download Update
-                      </>
-                    )}
-                    {/* Shimmer effect */}
+                    {/* Animated glow loader background */}
                     {!isDownloading && (
-                      <div className="absolute inset-0 rounded-lg overflow-hidden">
-                        <motion.div
-                          className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-                          animate={{ x: ["-100%", "400%"] }}
-                          transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                      <div
+                        className="absolute inset-0 z-[1]"
+                        style={{
+                          background: 'transparent',
+                          mask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
+                          WebkitMask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
+                        }}
+                      >
+                        <div
+                          className="update-glow-effect absolute inset-0"
+                          style={{
+                            backgroundImage: `
+                              radial-gradient(circle at 50% 50%, #6366f1 0%, transparent 50%),
+                              radial-gradient(circle at 45% 45%, #4f46e5 0%, transparent 45%),
+                              radial-gradient(circle at 55% 55%, #818cf8 0%, transparent 45%),
+                              radial-gradient(circle at 45% 55%, #6366f1 0%, transparent 45%),
+                              radial-gradient(circle at 55% 45%, #4338ca 0%, transparent 45%)
+                            `,
+                            mask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
+                            WebkitMask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
+                            filter: 'drop-shadow(0 0 8px rgba(99, 102, 241, 0.6))',
+                          }}
                         />
                       </div>
                     )}
+
+                    {/* Button content */}
+                    <span className="relative z-[2] flex items-center justify-center gap-2">
+                      {isDownloading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Downloading...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-4 h-4" />
+                          <span className="flex gap-[2px]" style={{ userSelect: 'none' }}>
+                            <span className="update-letter" style={{ animationDelay: '0.1s' }}>U</span>
+                            <span className="update-letter" style={{ animationDelay: '0.15s' }}>p</span>
+                            <span className="update-letter" style={{ animationDelay: '0.2s' }}>d</span>
+                            <span className="update-letter" style={{ animationDelay: '0.25s' }}>a</span>
+                            <span className="update-letter" style={{ animationDelay: '0.3s' }}>t</span>
+                            <span className="update-letter" style={{ animationDelay: '0.35s' }}>e</span>
+                            <span style={{ width: '3px' }}></span>
+                            <span className="update-letter" style={{ animationDelay: '0.45s' }}>n</span>
+                            <span className="update-letter" style={{ animationDelay: '0.5s' }}>o</span>
+                            <span className="update-letter" style={{ animationDelay: '0.55s' }}>w</span>
+                          </span>
+                        </>
+                      )}
+                    </span>
+
+                    {/* Premium button styles */}
+                    <style>{`
+                      .premium-update-btn:hover:not(:disabled) {
+                        transform: translateY(-2px);
+                        box-shadow: 0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -1px 0 rgba(0,0,0,0.6), 0 0 0 2px rgba(99,102,241,0.3) !important;
+                      }
+                      .premium-update-btn:active:not(:disabled) {
+                        transform: translateY(0);
+                      }
+                      
+                      .update-glow-effect {
+                        animation: update-transform 2s infinite alternate, update-opacity 4s infinite;
+                        animation-timing-function: cubic-bezier(0.6, 0.8, 0.5, 1);
+                      }
+                      
+                      .update-letter {
+                        display: inline-block;
+                        opacity: 0;
+                        animation: update-letter-anim 4s infinite linear;
+                      }
+                      
+                      @keyframes update-transform {
+                        0% { transform: translateX(-55%); }
+                        100% { transform: translateX(55%); }
+                      }
+                      
+                      @keyframes update-opacity {
+                        0%, 100% { opacity: 0; }
+                        15% { opacity: 1; }
+                        65% { opacity: 0; }
+                      }
+                      
+                      @keyframes update-letter-anim {
+                        0% { opacity: 0; }
+                        5% { 
+                          opacity: 1; 
+                          text-shadow: 0 0 8px #6366f1, 0 0 12px #6366f1;
+                          transform: scale(1.1) translateY(-1px);
+                        }
+                        20% { opacity: 0.8; }
+                        100% { opacity: 0.6; }
+                      }
+                    `}</style>
                   </button>
 
-                  <button
-                    onClick={handleOpenReleases}
-                    className={cn(
-                      "w-full py-2.5 px-4 rounded-lg text-sm",
-                      "bg-neutral-900 border border-neutral-800",
-                      "text-neutral-300 hover:text-neutral-100",
-                      "hover:bg-neutral-800 hover:border-neutral-700",
-                      "transition-all duration-200",
-                      "flex items-center justify-center gap-2"
-                    )}
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    View on GitHub
-                  </button>
+                  {/* Small Beta Button centered */}
+                  <div className="flex justify-center mt-4">
+                    <button
+                      onClick={handleOpenReleases}
+                      className={cn(
+                        "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-medium",
+                        "bg-amber-500/10 border border-amber-500/30",
+                        "text-amber-300 hover:text-amber-200",
+                        "hover:bg-amber-500/20 hover:border-amber-500/40",
+                        "transition-all duration-200"
+                      )}
+                    >
+                      <Rocket className="w-3 h-3" />
+                      Beta
+                    </button>
+                  </div>
 
                   {!updateStatus.mandatory && (
                     <button
@@ -746,7 +825,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ onClose, forceShow = f
 
             {/* Mandatory footer */}
             {updateStatus?.mandatory && !isDownloaded && (
-              <motion.p 
+              <motion.p
                 className="mt-4 text-xs text-center text-neutral-600 flex items-center justify-center gap-1"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
