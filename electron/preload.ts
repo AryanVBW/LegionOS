@@ -32,7 +32,7 @@ interface ElectronAPI {
   onDebugError: (callback: (error: string) => void) => () => void
   takeScreenshot: () => Promise<void>
   processScreenshots: () => Promise<{ success: boolean; result?: any; error?: string }>
-  
+
   // New optimized methods
   captureCurrentScreen: () => Promise<{ id: string; preview: string; timestamp: number }>
   captureAndProcessInstantly: () => Promise<{ success: boolean; message?: string; error?: string }>
@@ -44,22 +44,22 @@ interface ElectronAPI {
   sendChatMessage: (message: string) => Promise<{ text: string }>
   onToggleChat: (callback: () => void) => () => void
   onToggleSettings: (callback: () => void) => () => void
-  
+
   // AI Settings methods
   getAISettings: () => Promise<any>
   saveAISettings: (settings: any) => Promise<{ success: boolean; error?: string }>
   fetchAIModels: (provider: string, apiKey: string) => Promise<string[]>
-  
+
   // Click-through control methods
   setClickThrough: (enable: boolean) => Promise<{ success: boolean; error?: string }>
   enableClickThrough: () => Promise<{ success: boolean; error?: string }>
   disableClickThrough: () => Promise<{ success: boolean; error?: string }>
-  
+
   // Ghost mode (content protection) methods
   setGhostMode: (enable: boolean) => Promise<{ success: boolean; enabled?: boolean; error?: string }>
   toggleGhostMode: () => Promise<{ success: boolean; enabled?: boolean; error?: string }>
   getGhostMode: () => Promise<{ success: boolean; enabled: boolean; error?: string }>
-  
+
   // Chat settings methods
   getChatSettings: () => Promise<{
     width: number;
@@ -77,7 +77,7 @@ interface ElectronAPI {
     maxHeight: number;
     minHeight: number;
   }) => Promise<{ success: boolean; error?: string }>
-  
+
   // Audio functionality methods
   startAudioCapture: () => Promise<{ success: boolean; error?: string }>
   stopAudioCapture: () => Promise<{ success: boolean; error?: string }>
@@ -87,7 +87,7 @@ interface ElectronAPI {
   clearAudioTranscript: () => Promise<{ success: boolean; error?: string }>
   updateAudioConfig: (config: any) => Promise<{ success: boolean; error?: string }>
   playAIResponse: (text: string) => Promise<{ success: boolean; error?: string }>
-  
+
   // Audio event listeners
   onAudioQuestionDetected: (callback: (data: { question: string; suggestedAnswer: string; interactionId: string }) => void) => () => void
   onAudioTranscriptionReceived: (callback: (transcription: any) => void) => () => void
@@ -95,16 +95,16 @@ interface ElectronAPI {
   onAudioCaptureStarted: (callback: () => void) => () => void
   onAudioCaptureStopped: (callback: () => void) => () => void
   onAudioLevelUpdate: (callback: (data: { speaker: string; level: number; timestamp: number }) => void) => () => void
-  
+
   // Transcription methods
   getTranscriptionProviders: () => Promise<any[]>
   setTranscriptionProvider: (provider: string, model?: string) => Promise<{ success: boolean; error?: string }>
   getTranscriptionModels: (provider: string, apiKey: string) => Promise<string[]>
-  
+
   // Audio driver setup
   setupAudioDriver: () => Promise<any>
   listAudioDevices: () => Promise<any>
-  
+
   // MCP Store methods
   mcpGetRegistry: () => Promise<any[]>
   mcpRefreshRegistry: () => Promise<any[]>
@@ -119,7 +119,7 @@ interface ElectronAPI {
   mcpUpdateConfig: (serverId: string, updates: any) => Promise<boolean>
   mcpCheckHealth: (serverId: string) => Promise<any>
   mcpCheckUpdates: () => Promise<Map<string, string>>
-  
+
   // Chat History methods
   chatGetSessions: () => Promise<any[]>
   chatGetCurrentSession: () => Promise<any>
@@ -133,7 +133,7 @@ interface ElectronAPI {
   chatUpdateSessionTitle: (sessionId: string, title: string) => Promise<{ success: boolean; error?: string }>
   chatReloadSession: (sessionId: string) => Promise<{ success: boolean; session?: any; messages?: any[]; error?: string }>
   chatStartNewSessionOnLaunch: () => Promise<{ success: boolean; sessionId?: string; session?: any; error?: string }>
-  
+
   // MCP Logs methods
   mcpGetLogs: () => Promise<any[]>
   mcpGetCurrentSessionLogs: () => Promise<any[]>
@@ -142,15 +142,15 @@ interface ElectronAPI {
   mcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => Promise<any>
   mcpGetAllTools: () => Promise<any>
   mcpGetConnectedServersWithTools: () => Promise<any[]>
-  
+
   // MCP State change listener
   onMCPStateChanged: (callback: (servers: any[]) => void) => () => void
-  
+
   // MCP Config methods
   mcpGetConfig: () => Promise<any>
   mcpSaveConfig: (config: any) => Promise<{ success: boolean; error?: string }>
   mcpGetConfigPath: () => Promise<string>
-  
+
   // Remote MCP Server methods
   remoteMcpGetRegistry: () => Promise<any[]>
   remoteMcpRefreshRegistry: () => Promise<any[]>
@@ -168,14 +168,14 @@ interface ElectronAPI {
   remoteMcpGetAllTools: () => Promise<any>
   remoteMcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => Promise<any>
   remoteMcpFindToolServer: (toolName: string) => Promise<{ serverId: string; serverName: string } | null>
-  
+
   // Combined MCP methods (Local + Remote)
   mcpGetAllConnectedServersWithTools: () => Promise<any[]>
   mcpCallAnyTool: (toolName: string, args: Record<string, any>) => Promise<any>
-  
+
   // Remote MCP State change listener
   onRemoteMCPStateChanged: (callback: (servers: any[]) => void) => () => void
-  
+
   // Terminal Executor methods - Smart OS/Terminal Integration
   terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
     success: boolean;
@@ -208,7 +208,7 @@ interface ElectronAPI {
   terminalGetCommandHistory: () => Promise<any[]>
   terminalGetSystemInfo: () => Promise<Record<string, string>>
   terminalGetAvailableIntents: () => Promise<string[]>
-  
+
   // Console Window methods - Separate windows for MCP and Terminal consoles
   consoleOpen: (type: 'mcp' | 'terminal') => Promise<{ success: boolean }>
   consoleClose: (type: 'mcp' | 'terminal') => Promise<{ success: boolean }>
@@ -219,7 +219,7 @@ interface ElectronAPI {
   consoleClearMCP: () => Promise<{ success: boolean }>
   consoleClearTerminal: () => Promise<{ success: boolean }>
   consoleGetState: (type: 'mcp' | 'terminal') => Promise<{ isVisible: boolean; position: { x: number; y: number }; size: { width: number; height: number } }>
-  
+
   // Console event listeners
   onConsoleMCPClosed: (callback: () => void) => () => void
   onConsoleTerminalClosed: (callback: () => void) => () => void
@@ -229,7 +229,7 @@ interface ElectronAPI {
   onTerminalLog: (callback: (log: any) => void) => () => void
   onMCPClearLogs: (callback: () => void) => () => void
   onTerminalClearLogs: (callback: () => void) => () => void
-  
+
   // Execution Agent methods - Intelligent Task Execution
   agentGetInstalledApps: () => Promise<any[]>
   agentGetAppsByType: (type: string) => Promise<any[]>
@@ -241,7 +241,7 @@ interface ElectronAPI {
   agentDetectTaskIntent: (message: string) => Promise<any>
   agentGenerateExecutionPlan: (message: string) => Promise<any>
   agentExecuteAction: (option: any) => Promise<{ success: boolean; message: string; data?: any }>
-  
+
   // System Environment methods - CLI Tool Detection & Management
   systemEnvGetEnvironment: (forceRefresh?: boolean) => Promise<any>
   systemEnvQuickCheck: () => Promise<{ brew: boolean; wget: boolean; git: boolean; node: boolean }>
@@ -262,7 +262,7 @@ interface ElectronAPI {
   systemEnvGetScanStatus: () => Promise<'idle' | 'scanning' | 'completed' | 'error'>
   systemEnvIsReady: () => Promise<boolean>
   systemEnvWaitForReady: (timeoutMs?: number) => Promise<any>
-  
+
   // Enhanced Terminal methods
   terminalGetDetailedReport: () => Promise<{
     environment: any;
@@ -281,7 +281,7 @@ interface ElectronAPI {
     installHint?: string;
   }>
   terminalRefreshSystemEnv: () => Promise<any>
-  
+
   // Auto Update methods - Mandatory update system
   updateCheck: () => Promise<{
     available: boolean;
@@ -308,7 +308,7 @@ interface ElectronAPI {
   updateDismiss: () => Promise<{ success: boolean }>
   updateGetVersion: () => Promise<string>
   updateDownloadAdditional: (fileUrl: string, fileName: string) => Promise<{ success: boolean; path?: string; error?: string }>
-  
+
   // Auto Update event listeners
   onUpdateAvailable: (callback: (status: any) => void) => () => void
   onUpdateNotAvailable: (callback: () => void) => () => void
@@ -317,7 +317,7 @@ interface ElectronAPI {
   onUpdateError: (callback: (data: { error: string }) => void) => () => void
   onUpdateChecking: (callback: () => void) => () => void
   onAdditionalFileProgress: (callback: (data: { fileName: string; percent: number; transferred: number; total: number }) => void) => () => void
-  
+
   // Window bounds methods
   getWindowBounds: () => Promise<{ x: number; y: number; width: number; height: number } | null>
 }
@@ -350,7 +350,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   deleteScreenshot: (path: string) =>
     ipcRenderer.invoke("delete-screenshot", path),
   processScreenshots: () => ipcRenderer.invoke("process-screenshots"),
-  
+
   // New optimized methods
   captureCurrentScreen: () => ipcRenderer.invoke("capture-current-screen"),
   captureAndProcessInstantly: () => ipcRenderer.invoke("capture-and-process-instantly"),
@@ -488,26 +488,26 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ipcRenderer.removeListener("toggle-settings", subscription)
     }
   },
-  
+
   // AI Settings methods
   getAISettings: () => ipcRenderer.invoke("get-ai-settings"),
   saveAISettings: (settings: any) => ipcRenderer.invoke("save-ai-settings", settings),
   fetchAIModels: (provider: string, apiKey: string) => ipcRenderer.invoke("fetch-ai-models", provider, apiKey),
-  
+
   // Click-through control methods
   setClickThrough: (enable: boolean) => ipcRenderer.invoke("set-click-through", enable),
   enableClickThrough: () => ipcRenderer.invoke("enable-click-through"),
   disableClickThrough: () => ipcRenderer.invoke("disable-click-through"),
-  
+
   // Ghost mode (content protection) methods
   setGhostMode: (enable: boolean) => ipcRenderer.invoke("set-ghost-mode", enable),
   toggleGhostMode: () => ipcRenderer.invoke("toggle-ghost-mode"),
   getGhostMode: () => ipcRenderer.invoke("get-ghost-mode"),
-  
+
   // Chat settings methods
   getChatSettings: () => ipcRenderer.invoke("get-chat-settings"),
   saveChatSettings: (settings: any) => ipcRenderer.invoke("save-chat-settings", settings),
-  
+
   // Audio functionality methods
   startAudioCapture: () => ipcRenderer.invoke("start-audio-capture"),
   stopAudioCapture: () => ipcRenderer.invoke("stop-audio-capture"),
@@ -517,7 +517,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   clearAudioTranscript: () => ipcRenderer.invoke("clear-audio-transcript"),
   updateAudioConfig: (config: any) => ipcRenderer.invoke("update-audio-config", config),
   playAIResponse: (text: string) => ipcRenderer.invoke("play-ai-response", text),
-  
+
   // Audio event listeners
   onAudioQuestionDetected: (callback: (data: { question: string; suggestedAnswer: string; interactionId: string }) => void) => {
     const subscription = (_: any, data: { question: string; suggestedAnswer: string; interactionId: string }) => callback(data)
@@ -566,11 +566,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   getTranscriptionProviders: () => ipcRenderer.invoke("get-transcription-providers"),
   setTranscriptionProvider: (provider: string, model?: string) => ipcRenderer.invoke("set-transcription-provider", provider, model),
   getTranscriptionModels: (provider: string, apiKey: string) => ipcRenderer.invoke("get-transcription-models", provider, apiKey),
-  
+
   // Audio driver setup
   setupAudioDriver: () => ipcRenderer.invoke("setup-audio-driver"),
   listAudioDevices: () => ipcRenderer.invoke("list-audio-devices"),
-  
+
   // MCP Store methods
   mcpGetRegistry: () => ipcRenderer.invoke("mcp-get-registry"),
   mcpRefreshRegistry: () => ipcRenderer.invoke("mcp-refresh-registry"),
@@ -585,7 +585,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   mcpUpdateConfig: (serverId: string, updates: any) => ipcRenderer.invoke("mcp-update-config", serverId, updates),
   mcpCheckHealth: (serverId: string) => ipcRenderer.invoke("mcp-check-health", serverId),
   mcpCheckUpdates: () => ipcRenderer.invoke("mcp-check-updates"),
-  
+
   // Chat History methods
   chatGetSessions: () => ipcRenderer.invoke("chat-get-sessions"),
   chatGetCurrentSession: () => ipcRenderer.invoke("chat-get-current-session"),
@@ -599,7 +599,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   chatUpdateSessionTitle: (sessionId: string, title: string) => ipcRenderer.invoke("chat-update-session-title", sessionId, title),
   chatReloadSession: (sessionId: string) => ipcRenderer.invoke("chat-reload-session", sessionId),
   chatStartNewSessionOnLaunch: () => ipcRenderer.invoke("chat-start-new-session-on-launch"),
-  
+
   // MCP Logs methods
   mcpGetLogs: () => ipcRenderer.invoke("mcp-get-logs"),
   mcpGetCurrentSessionLogs: () => ipcRenderer.invoke("mcp-get-current-session-logs"),
@@ -608,7 +608,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   mcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => ipcRenderer.invoke("mcp-call-tool", serverId, toolName, args),
   mcpGetAllTools: () => ipcRenderer.invoke("mcp-get-all-tools"),
   mcpGetConnectedServersWithTools: () => ipcRenderer.invoke("mcp-get-connected-servers-with-tools"),
-  
+
   // MCP State change listener
   onMCPStateChanged: (callback: (servers: any[]) => void) => {
     const subscription = (_: any, servers: any[]) => callback(servers)
@@ -617,49 +617,49 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ipcRenderer.removeListener("mcp-state-changed", subscription)
     }
   },
-  
+
   // MCP Config methods
   mcpGetConfig: () => ipcRenderer.invoke("mcp-get-config"),
   mcpSaveConfig: (config: any) => ipcRenderer.invoke("mcp-save-config", config),
   mcpGetConfigPath: () => ipcRenderer.invoke("mcp-get-config-path"),
-  
+
   // Remote MCP Server methods
   remoteMcpGetRegistry: () => ipcRenderer.invoke("remote-mcp-get-registry"),
   remoteMcpRefreshRegistry: () => ipcRenderer.invoke("remote-mcp-refresh-registry"),
   remoteMcpGetInstalled: () => ipcRenderer.invoke("remote-mcp-get-installed"),
-  remoteMcpInstallServer: (server: any, auth: any, headers?: Record<string, string>) => 
+  remoteMcpInstallServer: (server: any, auth: any, headers?: Record<string, string>) =>
     ipcRenderer.invoke("remote-mcp-install-server", server, auth, headers),
-  remoteMcpInstallCustomServer: (name: string, url: string, auth: any, headers?: Record<string, string>) => 
+  remoteMcpInstallCustomServer: (name: string, url: string, auth: any, headers?: Record<string, string>) =>
     ipcRenderer.invoke("remote-mcp-install-custom-server", name, url, auth, headers),
-  remoteMcpUninstallServer: (serverId: string) => 
+  remoteMcpUninstallServer: (serverId: string) =>
     ipcRenderer.invoke("remote-mcp-uninstall-server", serverId),
-  remoteMcpConnectServer: (serverId: string) => 
+  remoteMcpConnectServer: (serverId: string) =>
     ipcRenderer.invoke("remote-mcp-connect-server", serverId),
-  remoteMcpDisconnectServer: (serverId: string) => 
+  remoteMcpDisconnectServer: (serverId: string) =>
     ipcRenderer.invoke("remote-mcp-disconnect-server", serverId),
-  remoteMcpToggleServer: (serverId: string, enabled: boolean) => 
+  remoteMcpToggleServer: (serverId: string, enabled: boolean) =>
     ipcRenderer.invoke("remote-mcp-toggle-server", serverId, enabled),
-  remoteMcpUpdateConfig: (serverId: string, updates: any) => 
+  remoteMcpUpdateConfig: (serverId: string, updates: any) =>
     ipcRenderer.invoke("remote-mcp-update-config", serverId, updates),
-  remoteMcpTestConnection: (server: any) => 
+  remoteMcpTestConnection: (server: any) =>
     ipcRenderer.invoke("remote-mcp-test-connection", server),
-  remoteMcpCheckHealth: (serverId: string) => 
+  remoteMcpCheckHealth: (serverId: string) =>
     ipcRenderer.invoke("remote-mcp-check-health", serverId),
-  remoteMcpGetConnectedServers: () => 
+  remoteMcpGetConnectedServers: () =>
     ipcRenderer.invoke("remote-mcp-get-connected-servers"),
-  remoteMcpGetAllTools: () => 
+  remoteMcpGetAllTools: () =>
     ipcRenderer.invoke("remote-mcp-get-all-tools"),
-  remoteMcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => 
+  remoteMcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) =>
     ipcRenderer.invoke("remote-mcp-call-tool", serverId, toolName, args),
-  remoteMcpFindToolServer: (toolName: string) => 
+  remoteMcpFindToolServer: (toolName: string) =>
     ipcRenderer.invoke("remote-mcp-find-tool-server", toolName),
-  
+
   // Combined MCP methods (Local + Remote)
-  mcpGetAllConnectedServersWithTools: () => 
+  mcpGetAllConnectedServersWithTools: () =>
     ipcRenderer.invoke("mcp-get-all-connected-servers-with-tools"),
-  mcpCallAnyTool: (toolName: string, args: Record<string, any>) => 
+  mcpCallAnyTool: (toolName: string, args: Record<string, any>) =>
     ipcRenderer.invoke("mcp-call-any-tool", toolName, args),
-  
+
   // Remote MCP State change listener
   onRemoteMCPStateChanged: (callback: (servers: any[]) => void) => {
     const subscription = (_: any, servers: any[]) => callback(servers)
@@ -668,51 +668,51 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ipcRenderer.removeListener("remote-mcp-state-changed", subscription)
     }
   },
-  
+
   // Terminal Executor methods - Smart OS/Terminal Integration
-  terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => 
+  terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) =>
     ipcRenderer.invoke("terminal-execute-command", command, options),
-  terminalExecuteFromIntent: (userMessage: string) => 
+  terminalExecuteFromIntent: (userMessage: string) =>
     ipcRenderer.invoke("terminal-execute-from-intent", userMessage),
-  terminalDetectIntent: (message: string) => 
+  terminalDetectIntent: (message: string) =>
     ipcRenderer.invoke("terminal-detect-intent", message),
-  terminalHasIntent: (message: string) => 
+  terminalHasIntent: (message: string) =>
     ipcRenderer.invoke("terminal-has-intent", message),
-  terminalCancelCommand: (commandId: string) => 
+  terminalCancelCommand: (commandId: string) =>
     ipcRenderer.invoke("terminal-cancel-command", commandId),
-  terminalGetLogs: () => 
+  terminalGetLogs: () =>
     ipcRenderer.invoke("terminal-get-logs"),
-  terminalGetRecentLogs: (count?: number) => 
+  terminalGetRecentLogs: (count?: number) =>
     ipcRenderer.invoke("terminal-get-recent-logs", count),
-  terminalClearLogs: () => 
+  terminalClearLogs: () =>
     ipcRenderer.invoke("terminal-clear-logs"),
-  terminalGetCommandHistory: () => 
+  terminalGetCommandHistory: () =>
     ipcRenderer.invoke("terminal-get-command-history"),
-  terminalGetSystemInfo: () => 
+  terminalGetSystemInfo: () =>
     ipcRenderer.invoke("terminal-get-system-info"),
-  terminalGetAvailableIntents: () => 
+  terminalGetAvailableIntents: () =>
     ipcRenderer.invoke("terminal-get-available-intents"),
-  
+
   // Console Window methods - Separate windows for MCP and Terminal consoles
-  consoleOpen: (type: 'mcp' | 'terminal') => 
+  consoleOpen: (type: 'mcp' | 'terminal') =>
     ipcRenderer.invoke("console-open", type),
-  consoleClose: (type: 'mcp' | 'terminal') => 
+  consoleClose: (type: 'mcp' | 'terminal') =>
     ipcRenderer.invoke("console-close", type),
-  consoleToggle: (type: 'mcp' | 'terminal') => 
+  consoleToggle: (type: 'mcp' | 'terminal') =>
     ipcRenderer.invoke("console-toggle", type),
-  consoleIsVisible: (type: 'mcp' | 'terminal') => 
+  consoleIsVisible: (type: 'mcp' | 'terminal') =>
     ipcRenderer.invoke("console-is-visible", type),
-  consoleSendMCPLogs: (logs: any[]) => 
+  consoleSendMCPLogs: (logs: any[]) =>
     ipcRenderer.invoke("console-send-mcp-logs", logs),
-  consoleSendTerminalLogs: (logs: any[]) => 
+  consoleSendTerminalLogs: (logs: any[]) =>
     ipcRenderer.invoke("console-send-terminal-logs", logs),
-  consoleClearMCP: () => 
+  consoleClearMCP: () =>
     ipcRenderer.invoke("console-clear-mcp"),
-  consoleClearTerminal: () => 
+  consoleClearTerminal: () =>
     ipcRenderer.invoke("console-clear-terminal"),
-  consoleGetState: (type: 'mcp' | 'terminal') => 
+  consoleGetState: (type: 'mcp' | 'terminal') =>
     ipcRenderer.invoke("console-get-state", type),
-  
+
   // Console event listeners
   onConsoleMCPClosed: (callback: () => void) => {
     const subscription = () => callback()
@@ -770,29 +770,29 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ipcRenderer.removeListener("terminal-clear-logs", subscription)
     }
   },
-  
+
   // Execution Agent methods - Intelligent Task Execution
-  agentGetInstalledApps: () => 
+  agentGetInstalledApps: () =>
     ipcRenderer.invoke("agent-get-installed-apps"),
-  agentGetAppsByType: (type: string) => 
+  agentGetAppsByType: (type: string) =>
     ipcRenderer.invoke("agent-get-apps-by-type", type),
-  agentOpenApp: (appPath: string) => 
+  agentOpenApp: (appPath: string) =>
     ipcRenderer.invoke("agent-open-app", appPath),
-  agentOpenAppByName: (appName: string) => 
+  agentOpenAppByName: (appName: string) =>
     ipcRenderer.invoke("agent-open-app-by-name", appName),
-  agentGetMCPStatus: () => 
+  agentGetMCPStatus: () =>
     ipcRenderer.invoke("agent-get-mcp-status"),
-  agentCheckMCPAvailable: (mcpId: string) => 
+  agentCheckMCPAvailable: (mcpId: string) =>
     ipcRenderer.invoke("agent-check-mcp-available", mcpId),
-  agentBuildContext: () => 
+  agentBuildContext: () =>
     ipcRenderer.invoke("agent-build-context"),
-  agentDetectTaskIntent: (message: string) => 
+  agentDetectTaskIntent: (message: string) =>
     ipcRenderer.invoke("agent-detect-task-intent", message),
-  agentGenerateExecutionPlan: (message: string) => 
+  agentGenerateExecutionPlan: (message: string) =>
     ipcRenderer.invoke("agent-generate-execution-plan", message),
-  agentExecuteAction: (option: any) => 
+  agentExecuteAction: (option: any) =>
     ipcRenderer.invoke("agent-execute-action", option),
-  
+
   // System Environment methods - CLI Tool Detection & Management
   systemEnvGetEnvironment: (forceRefresh?: boolean) =>
     ipcRenderer.invoke("system-env-get-environment", forceRefresh),
@@ -832,7 +832,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.invoke("system-env-is-ready"),
   systemEnvWaitForReady: (timeoutMs?: number) =>
     ipcRenderer.invoke("system-env-wait-for-ready", timeoutMs),
-  
+
   // Enhanced Terminal methods
   terminalGetDetailedReport: () =>
     ipcRenderer.invoke("terminal-get-detailed-report"),
@@ -840,7 +840,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.invoke("terminal-execute-with-tool-check", command, options),
   terminalRefreshSystemEnv: () =>
     ipcRenderer.invoke("terminal-refresh-system-env"),
-  
+
   // Auto Update methods - Mandatory update system
   updateCheck: () => ipcRenderer.invoke("update-check"),
   updateGetStatus: () => ipcRenderer.invoke("update-get-status"),
@@ -849,9 +849,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   updateOpenReleases: () => ipcRenderer.invoke("update-open-releases"),
   updateDismiss: () => ipcRenderer.invoke("update-dismiss"),
   updateGetVersion: () => ipcRenderer.invoke("update-get-version"),
-  updateDownloadAdditional: (fileUrl: string, fileName: string) => 
+  updateDownloadAdditional: (fileUrl: string, fileName: string) =>
     ipcRenderer.invoke("update-download-additional", fileUrl, fileName),
-  
+
   // Auto Update event listeners
   onUpdateAvailable: (callback: (status: any) => void) => {
     const subscription = (_: any, status: any) => callback(status)
@@ -923,29 +923,29 @@ contextBridge.exposeInMainWorld("systemAgentAPI", {
   getCapabilities: () => ipcRenderer.invoke("system-agent:get-capabilities"),
   executeTask: (task: any) => ipcRenderer.invoke("system-agent:execute-task", task),
   getTaskHistory: (limit?: number) => ipcRenderer.invoke("system-agent:get-task-history", limit),
-  
+
   // Command Execution
-  runCommand: (command: string, args?: string[], options?: any) => 
+  runCommand: (command: string, args?: string[], options?: any) =>
     ipcRenderer.invoke("system-agent:run-command", command, args, options),
   runAppleScript: (script: string) => ipcRenderer.invoke("system-agent:run-applescript", script),
   runJXA: (script: string) => ipcRenderer.invoke("system-agent:run-jxa", script),
-  analyzeCommand: (command: string, args?: string[]) => 
+  analyzeCommand: (command: string, args?: string[]) =>
     ipcRenderer.invoke("system-agent:analyze-command", command, args),
   abortCommand: (processId: string) => ipcRenderer.invoke("system-agent:abort-command", processId),
   getRunningProcesses: () => ipcRenderer.invoke("system-agent:get-running-processes"),
-  
+
   // App Automation
   getRunningApps: () => ipcRenderer.invoke("system-agent:get-running-apps"),
-  launchApp: (appName: string, hide?: boolean) => 
+  launchApp: (appName: string, hide?: boolean) =>
     ipcRenderer.invoke("system-agent:launch-app", appName, hide),
-  quitApp: (appName: string, saveChanges?: boolean) => 
+  quitApp: (appName: string, saveChanges?: boolean) =>
     ipcRenderer.invoke("system-agent:quit-app", appName, saveChanges),
   activateApp: (appName: string) => ipcRenderer.invoke("system-agent:activate-app", appName),
   getAppWindows: (appName: string) => ipcRenderer.invoke("system-agent:get-app-windows", appName),
   typeText: (text: string, delay?: number) => ipcRenderer.invoke("system-agent:type-text", text, delay),
-  pressKey: (key: string, modifiers?: string[]) => 
+  pressKey: (key: string, modifiers?: string[]) =>
     ipcRenderer.invoke("system-agent:press-key", key, modifiers),
-  clickAt: (x: number, y: number, button?: string) => 
+  clickAt: (x: number, y: number, button?: string) =>
     ipcRenderer.invoke("system-agent:click-at", x, y, button),
   getClipboard: () => ipcRenderer.invoke("system-agent:get-clipboard"),
   setClipboard: (text: string) => ipcRenderer.invoke("system-agent:set-clipboard", text),
@@ -954,52 +954,52 @@ contextBridge.exposeInMainWorld("systemAgentAPI", {
   revealInFinder: (path: string) => ipcRenderer.invoke("system-agent:reveal-in-finder", path),
   getVolume: () => ipcRenderer.invoke("system-agent:get-volume"),
   setVolume: (level: number) => ipcRenderer.invoke("system-agent:set-volume", level),
-  say: (text: string, voice?: string, rate?: number) => 
+  say: (text: string, voice?: string, rate?: number) =>
     ipcRenderer.invoke("system-agent:say", text, voice, rate),
-  
+
   // File System
   fsRead: (path: string, encoding?: string) => ipcRenderer.invoke("system-agent:fs-read", path, encoding),
-  fsWrite: (path: string, content: string, options?: any) => 
+  fsWrite: (path: string, content: string, options?: any) =>
     ipcRenderer.invoke("system-agent:fs-write", path, content, options),
   fsAppend: (path: string, content: string) => ipcRenderer.invoke("system-agent:fs-append", path, content),
   fsDelete: (path: string, options?: any) => ipcRenderer.invoke("system-agent:fs-delete", path, options),
-  fsCopy: (source: string, destination: string, options?: any) => 
+  fsCopy: (source: string, destination: string, options?: any) =>
     ipcRenderer.invoke("system-agent:fs-copy", source, destination, options),
-  fsMove: (source: string, destination: string) => 
+  fsMove: (source: string, destination: string) =>
     ipcRenderer.invoke("system-agent:fs-move", source, destination),
   fsList: (path: string, options?: any) => ipcRenderer.invoke("system-agent:fs-list", path, options),
   fsInfo: (path: string) => ipcRenderer.invoke("system-agent:fs-info", path),
   fsExists: (path: string) => ipcRenderer.invoke("system-agent:fs-exists", path),
-  fsSearch: (rootPath: string, options?: any) => 
+  fsSearch: (rootPath: string, options?: any) =>
     ipcRenderer.invoke("system-agent:fs-search", rootPath, options),
   fsMkdir: (path: string, options?: any) => ipcRenderer.invoke("system-agent:fs-mkdir", path, options),
   fsHash: (path: string, algorithm?: string) => ipcRenderer.invoke("system-agent:fs-hash", path, algorithm),
   fsDiskSpace: (path?: string) => ipcRenderer.invoke("system-agent:fs-disk-space", path),
-  
+
   // Permissions
   getPermissions: () => ipcRenderer.invoke("system-agent:get-permissions"),
-  checkPermission: (category: string, resource?: string) => 
+  checkPermission: (category: string, resource?: string) =>
     ipcRenderer.invoke("system-agent:check-permission", category, resource),
-  requestPermission: (category: string, reason: string, resource?: string) => 
+  requestPermission: (category: string, reason: string, resource?: string) =>
     ipcRenderer.invoke("system-agent:request-permission", category, reason, resource),
-  revokePermission: (category: string, resource?: string) => 
+  revokePermission: (category: string, resource?: string) =>
     ipcRenderer.invoke("system-agent:revoke-permission", category, resource),
   getMacOSPermissions: () => ipcRenderer.invoke("system-agent:get-macos-permissions"),
-  openSystemPreferences: (permissionType: string) => 
+  openSystemPreferences: (permissionType: string) =>
     ipcRenderer.invoke("system-agent:open-system-preferences", permissionType),
   requestAccessibility: () => ipcRenderer.invoke("system-agent:request-accessibility"),
-  
+
   // Secure Storage
   storageSet: (key: string, value: any) => ipcRenderer.invoke("system-agent:storage-set", key, value),
   storageGet: (key: string) => ipcRenderer.invoke("system-agent:storage-get", key),
   storageDelete: (key: string) => ipcRenderer.invoke("system-agent:storage-delete", key),
-  storeCredential: (service: string, account: string, password: string) => 
+  storeCredential: (service: string, account: string, password: string) =>
     ipcRenderer.invoke("system-agent:store-credential", service, account, password),
-  getCredential: (service: string, account: string) => 
+  getCredential: (service: string, account: string) =>
     ipcRenderer.invoke("system-agent:get-credential", service, account),
   getAuditLogs: (options?: any) => ipcRenderer.invoke("system-agent:get-audit-logs", options),
   getStorageStats: () => ipcRenderer.invoke("system-agent:get-storage-stats"),
-  
+
   // Background Tasks
   bgGetTasks: () => ipcRenderer.invoke("system-agent:bg-get-tasks"),
   bgGetTask: (taskId: string) => ipcRenderer.invoke("system-agent:bg-get-task", taskId),
@@ -1008,7 +1008,7 @@ contextBridge.exposeInMainWorld("systemAgentAPI", {
   bgPauseTask: (taskId: string) => ipcRenderer.invoke("system-agent:bg-pause-task", taskId),
   bgResumeTask: (taskId: string) => ipcRenderer.invoke("system-agent:bg-resume-task", taskId),
   bgGetSystemState: () => ipcRenderer.invoke("system-agent:bg-get-system-state"),
-  
+
   // Event Listeners
   onDangerousCommand: (callback: (data: any) => void) => {
     const handler = (_: any, data: any) => callback(data)
@@ -1049,31 +1049,31 @@ ipcRenderer.on("restore-focus", () => {
 // ============================================================================
 contextBridge.exposeInMainWorld("modelRegistryAPI", {
   // Get all models from all configured providers
-  getAllModels: (apiKeys: Record<string, string>) => 
+  getAllModels: (apiKeys: Record<string, string>) =>
     ipcRenderer.invoke("model-registry-get-all-models", apiKeys),
-  
+
   // Get models for a specific provider
-  getProviderModels: (provider: string, apiKey: string) => 
+  getProviderModels: (provider: string, apiKey: string) =>
     ipcRenderer.invoke("model-registry-get-provider-models", provider, apiKey),
-  
+
   // Get provider status (availability, rate limits, etc.)
-  getProviderStatus: (provider: string) => 
+  getProviderStatus: (provider: string) =>
     ipcRenderer.invoke("model-registry-get-provider-status", provider),
-  
+
   // Get all provider statuses
-  getAllProviderStatuses: () => 
+  getAllProviderStatuses: () =>
     ipcRenderer.invoke("model-registry-get-all-statuses"),
-  
+
   // Clear model cache (for refresh)
-  clearCache: (provider?: string) => 
+  clearCache: (provider?: string) =>
     ipcRenderer.invoke("model-registry-clear-cache", provider),
-  
+
   // Get only chat-capable models
-  getChatModels: (apiKeys: Record<string, string>) => 
+  getChatModels: (apiKeys: Record<string, string>) =>
     ipcRenderer.invoke("model-registry-get-chat-models", apiKeys),
-  
+
   // Get only vision-capable models
-  getVisionModels: (apiKeys: Record<string, string>) => 
+  getVisionModels: (apiKeys: Record<string, string>) =>
     ipcRenderer.invoke("model-registry-get-vision-models", apiKeys),
 })
 
@@ -1082,50 +1082,59 @@ contextBridge.exposeInMainWorld("modelRegistryAPI", {
 // ============================================================================
 contextBridge.exposeInMainWorld("supabaseAuthAPI", {
   // Sign in with email and password
-  signIn: (email: string, password: string) => 
+  signIn: (email: string, password: string) =>
     ipcRenderer.invoke("supabase-auth-sign-in", email, password),
-  
+
   // Sign up with email and password
-  signUp: (email: string, password: string, metadata?: { full_name?: string }) => 
+  signUp: (email: string, password: string, metadata?: { full_name?: string }) =>
     ipcRenderer.invoke("supabase-auth-sign-up", email, password, metadata),
-  
+
   // Sign in with OAuth provider (opens browser)
-  signInWithOAuth: (provider: 'google' | 'github' | 'apple') => 
+  signInWithOAuth: (provider: 'google' | 'github' | 'apple') =>
     ipcRenderer.invoke("supabase-auth-oauth", provider),
-  
+
   // Handle OAuth callback from deep link
-  handleOAuthCallback: (url: string) => 
+  handleOAuthCallback: (url: string) =>
     ipcRenderer.invoke("supabase-auth-oauth-callback", url),
-  
+
   // Sign out
-  signOut: () => 
+  signOut: () =>
     ipcRenderer.invoke("supabase-auth-sign-out"),
-  
+
   // Get current session
-  getSession: () => 
+  getSession: () =>
     ipcRenderer.invoke("supabase-auth-get-session"),
-  
+
   // Refresh session
-  refreshSession: () => 
+  refreshSession: () =>
     ipcRenderer.invoke("supabase-auth-refresh-session"),
-  
+
   // Reset password (sends email)
-  resetPassword: (email: string) => 
+  resetPassword: (email: string) =>
     ipcRenderer.invoke("supabase-auth-reset-password", email),
-  
+
   // Update password (when logged in or with reset token)
-  updatePassword: (newPassword: string) => 
+  updatePassword: (newPassword: string) =>
     ipcRenderer.invoke("supabase-auth-update-password", newPassword),
-  
+
   // Resend verification email
-  resendVerificationEmail: (email: string) => 
+  resendVerificationEmail: (email: string) =>
     ipcRenderer.invoke("supabase-auth-resend-verification", email),
-  
+
   // Check if authenticated
-  isAuthenticated: () => 
+  isAuthenticated: () =>
     ipcRenderer.invoke("supabase-auth-is-authenticated"),
-  
+
   // Log usage
-  logUsage: (action: string, metadata?: Record<string, any>) => 
+  logUsage: (action: string, metadata?: Record<string, any>) =>
     ipcRenderer.invoke("supabase-auth-log-usage", action, metadata),
+
+  // Listen for OAuth callback success from deep link
+  onOAuthCallbackSuccess: (callback: (data: { user: any }) => void) => {
+    const subscription = (_: any, data: { user: any }) => callback(data)
+    ipcRenderer.on("supabase-auth-callback-success", subscription)
+    return () => {
+      ipcRenderer.removeListener("supabase-auth-callback-success", subscription)
+    }
+  },
 })

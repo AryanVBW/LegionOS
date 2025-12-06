@@ -35,24 +35,24 @@ interface AuthContextType extends AuthState {
   signUp: (email: string, password: string, fullName?: string) => Promise<{ success: boolean; error?: string; needsVerification?: boolean }>
   signInWithOAuth: (provider: 'google' | 'github' | 'apple') => Promise<{ success: boolean; url?: string; error?: string }>
   signInWithMagicLink: (email: string) => Promise<{ success: boolean; error?: string }>
-  
+
   // Sign out
   signOut: () => Promise<{ success: boolean; error?: string }>
-  
+
   // Password management
   resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>
   updatePassword: (newPassword: string) => Promise<{ success: boolean; error?: string }>
-  
+
   // Profile management
   updateProfile: (updates: { full_name?: string; os_type?: string }) => Promise<{ success: boolean; error?: string }>
   refreshProfile: () => Promise<void>
-  
+
   // Session management
   refreshSession: () => Promise<{ success: boolean; error?: string }>
-  
+
   // Email verification
   resendVerificationEmail: (email: string) => Promise<{ success: boolean; error?: string }>
-  
+
   // Clear error
   clearError: () => void
 }
@@ -110,7 +110,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (session?.user) {
           const profile = await fetchProfile(session.user.id)
-          
+
           if (!mounted) return
 
           setState({
@@ -159,7 +159,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (event === 'SIGNED_IN' && session?.user) {
         const profile = await fetchProfile(session.user.id)
-        
+
         if (!mounted) return
 
         setState({
@@ -187,7 +187,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }))
       } else if (event === 'USER_UPDATED' && session?.user) {
         const profile = await fetchProfile(session.user.id)
-        
+
         if (!mounted) return
 
         setState(prev => ({
@@ -198,9 +198,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     })
 
+    // Listen for OAuth callback success from deep link (main process -> renderer)
+    let oauthCleanup: (() => void) | undefined
+    if (window.supabaseAuthAPI?.onOAuthCallbackSuccess) {
+      oauthCleanup = window.supabaseAuthAPI.onOAuthCallbackSuccess(async (data) => {
+        if (!mounted) return
+
+        console.log('[Auth] OAuth callback success received from main process:', data.user?.email)
+
+        // Fetch the session from main process (which has the tokens)
+        try {
+          const sessionResult = await window.supabaseAuthAPI.getSession()
+          if (sessionResult.session && sessionResult.user) {
+            const profile = await fetchProfile(sessionResult.user.id)
+
+            if (!mounted) return
+
+            setState({
+              user: sessionResult.user as any,
+              session: sessionResult.session as any,
+              profile,
+              isLoading: false,
+              isAuthenticated: true,
+              error: null
+            })
+
+            console.log('[Auth] Session synced from main process, user authenticated')
+          }
+        } catch (error) {
+          console.error('[Auth] Failed to sync session from main process:', error)
+        }
+      })
+    }
+
     return () => {
       mounted = false
       subscription.unsubscribe()
+      if (oauthCleanup) oauthCleanup()
     }
   }, [fetchProfile])
 
@@ -218,7 +252,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (data.user) {
         const profile = await fetchProfile(data.user.id)
-        
+
         setState({
           user: data.user,
           session: data.session,
@@ -259,7 +293,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (data.user && data.session) {
         const profile = await fetchProfile(data.user.id)
-        
+
         setState({
           user: data.user,
           session: data.session,
