@@ -2,6 +2,7 @@
  * Forgot Password Page Component for Nexus-V
  * 
  * Handles password reset flow with email verification.
+ * Dark theme with glassmorphism to match app styling.
  */
 
 import React, { useState, useEffect, useRef } from 'react'
@@ -15,9 +16,9 @@ import {
   CardHeader,
   CardTitle
 } from '../ui/card'
-import { 
-  Mail, 
-  Loader2, 
+import {
+  Mail,
+  Loader2,
   AlertCircle,
   ArrowLeft,
   KeyRound,
@@ -30,12 +31,12 @@ interface ForgotPasswordPageProps {
 
 const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onBackToLogin }) => {
   const { resetPassword, isLoading, error, clearError } = useAuth()
-  
+
   const [email, setEmail] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
   const [emailSent, setEmailSent] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
-  
+
   const contentRef = useRef<HTMLDivElement>(null)
 
   // Update window dimensions
@@ -73,7 +74,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onBackToLogin }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!email.trim()) {
       setValidationError('Email is required')
       return
@@ -92,7 +93,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onBackToLogin }
 
   const handleResend = async () => {
     if (resendCooldown > 0) return
-    
+
     const result = await resetPassword(email)
     if (result.success) {
       setResendCooldown(60)
@@ -104,53 +105,53 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onBackToLogin }
   // Email sent confirmation screen
   if (emailSent) {
     return (
-      <div ref={contentRef} className="w-fit h-fit flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-1">
-        <Card className="w-[380px] shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-          <CardHeader className="space-y-3 text-center pb-2">
-            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-emerald-400 to-green-500 rounded-2xl flex items-center justify-center shadow-lg">
+      <div ref={contentRef} className="w-fit h-fit flex flex-col items-center justify-center p-1">
+        <Card className="w-[380px] bg-black/85 backdrop-blur-xl border-white/15 shadow-2xl">
+          <CardHeader className="space-y-3 text-center pb-2 border-b border-white/10">
+            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/25">
               <CheckCircle2 className="w-8 h-8 text-white" />
             </div>
-            <CardTitle className="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-green-600 bg-clip-text text-transparent">
+            <CardTitle className="text-2xl font-bold text-white">
               Check Your Email
             </CardTitle>
-            <CardDescription className="text-gray-600">
+            <CardDescription className="text-white/70">
               We've sent password reset instructions to
             </CardDescription>
-            <p className="font-medium text-gray-800 bg-gray-100 px-3 py-2 rounded-lg">
+            <p className="font-medium text-white bg-white/10 px-3 py-2 rounded-lg border border-white/15">
               {email}
             </p>
           </CardHeader>
-          <CardContent className="space-y-4 pt-2">
-            <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm text-blue-700">
-              <p className="font-medium mb-1">Next steps:</p>
-              <ol className="list-decimal list-inside space-y-1 text-blue-600">
+          <CardContent className="space-y-4 pt-4">
+            <div className="bg-blue-500/15 border border-blue-500/25 rounded-lg p-4 text-sm text-blue-300">
+              <p className="font-medium mb-1 text-blue-200">Next steps:</p>
+              <ol className="list-decimal list-inside space-y-1 text-blue-300/80">
                 <li>Check your email inbox</li>
                 <li>Click the reset password link</li>
                 <li>Create a new password</li>
               </ol>
             </div>
 
-            <p className="text-xs text-gray-500 text-center">
+            <p className="text-xs text-white/50 text-center">
               Didn't receive the email? Check your spam folder or try again.
             </p>
 
             <Button
               variant="outline"
-              className="w-full"
+              className="w-full bg-white/5 border-white/15 text-white hover:bg-white/10"
               onClick={handleResend}
               disabled={resendCooldown > 0 || isLoading}
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin mr-2" />
               ) : null}
-              {resendCooldown > 0 
-                ? `Resend in ${resendCooldown}s` 
+              {resendCooldown > 0
+                ? `Resend in ${resendCooldown}s`
                 : 'Resend email'}
             </Button>
 
             <Button
               variant="ghost"
-              className="w-full text-gray-600"
+              className="w-full text-white/60 hover:text-white hover:bg-white/10"
               onClick={onBackToLogin}
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -163,30 +164,30 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onBackToLogin }
   }
 
   return (
-    <div ref={contentRef} className="w-fit h-fit flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-1">
-      <Card className="w-[380px] shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-        <CardHeader className="space-y-3 text-center pb-2">
-          <div className="mx-auto w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg">
+    <div ref={contentRef} className="w-fit h-fit flex flex-col items-center justify-center p-1">
+      <Card className="w-[380px] bg-black/85 backdrop-blur-xl border-white/15 shadow-2xl">
+        <CardHeader className="space-y-3 text-center pb-2 border-b border-white/10">
+          <div className="mx-auto w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl flex items-center justify-center shadow-lg shadow-amber-500/25">
             <KeyRound className="w-8 h-8 text-white" />
           </div>
-          <CardTitle className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+          <CardTitle className="text-2xl font-bold text-white">
             Reset Password
           </CardTitle>
-          <CardDescription className="text-gray-600">
+          <CardDescription className="text-white/70">
             Enter your email and we'll send you instructions to reset your password
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4 pt-2">
+        <CardContent className="space-y-4 pt-4">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
               <Input
                 type="email"
                 placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-10 h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-colors"
+                className="pl-10 h-11 bg-white/5 border-white/15 text-white placeholder:text-white/40 focus:bg-white/10 focus:border-amber-500/50 transition-colors"
                 disabled={isLoading}
                 autoFocus
               />
@@ -194,7 +195,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onBackToLogin }
 
             {/* Error Display */}
             {displayError && (
-              <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-100 rounded-lg text-red-600 text-sm">
+              <div className="flex items-center gap-2 p-3 bg-red-500/15 border border-red-500/25 rounded-lg text-red-300 text-sm">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{displayError}</span>
               </div>
@@ -202,7 +203,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onBackToLogin }
 
             <Button
               type="submit"
-              className="w-full h-11 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-medium shadow-lg shadow-amber-500/25 transition-all"
+              className="w-full h-11 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-medium shadow-lg shadow-amber-500/25 transition-all"
               disabled={isLoading}
             >
               {isLoading ? (
@@ -215,7 +216,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onBackToLogin }
 
           <Button
             variant="ghost"
-            className="w-full text-gray-600"
+            className="w-full text-white/60 hover:text-white hover:bg-white/10"
             onClick={onBackToLogin}
           >
             <ArrowLeft className="w-4 h-4 mr-2" />

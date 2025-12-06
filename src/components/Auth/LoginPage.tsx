@@ -3,6 +3,7 @@
  * 
  * A modern, beautiful login interface with email/password and OAuth support.
  * Features smooth animations, form validation, and responsive design.
+ * Dark theme with glassmorphism to match app styling.
  */
 
 import React, { useState, useEffect, useRef } from 'react'
@@ -17,19 +18,26 @@ import {
   CardTitle,
   CardFooter
 } from '../ui/card'
-import { 
-  Mail, 
-  Lock, 
-  Eye, 
-  EyeOff, 
-  Loader2, 
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Loader2,
   AlertCircle,
   Github,
-  Chrome,
-  Apple,
-  Sparkles,
   ArrowRight
 } from 'lucide-react'
+
+// Google Logo SVG Component
+const GoogleLogo = () => (
+  <svg className="w-5 h-5" viewBox="0 0 24 24">
+    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+  </svg>
+)
 
 interface LoginPageProps {
   onSwitchToSignup: () => void
@@ -37,20 +45,20 @@ interface LoginPageProps {
   onLoginSuccess?: () => void
 }
 
-const LoginPage: React.FC<LoginPageProps> = ({ 
-  onSwitchToSignup, 
+const LoginPage: React.FC<LoginPageProps> = ({
+  onSwitchToSignup,
   onForgotPassword,
-  onLoginSuccess 
+  onLoginSuccess
 }) => {
   const { signIn, signInWithOAuth, signInWithMagicLink, isLoading, error, clearError } = useAuth()
-  
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [magicLinkSent, setMagicLinkSent] = useState(false)
   const [showMagicLink, setShowMagicLink] = useState(false)
-  
+
   const contentRef = useRef<HTMLDivElement>(null)
 
   // Update window dimensions
@@ -129,26 +137,26 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
   if (magicLinkSent) {
     return (
-      <div ref={contentRef} className="w-fit h-fit flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-1">
-        <Card className="w-[380px] shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-          <CardHeader className="space-y-3 text-center pb-2">
-            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-green-400 to-emerald-500 rounded-2xl flex items-center justify-center shadow-lg">
+      <div ref={contentRef} className="w-fit h-fit flex flex-col items-center justify-center p-1">
+        <Card className="w-[380px] bg-black/85 backdrop-blur-xl border-white/15 shadow-2xl">
+          <CardHeader className="space-y-3 text-center pb-2 border-b border-white/10">
+            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/25">
               <Mail className="w-8 h-8 text-white" />
             </div>
-            <CardTitle className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+            <CardTitle className="text-2xl font-bold text-white">
               Check Your Email
             </CardTitle>
-            <CardDescription className="text-gray-600">
-              We've sent a magic link to <span className="font-medium text-gray-800">{email}</span>
+            <CardDescription className="text-white/70">
+              We've sent a magic link to <span className="font-medium text-white">{email}</span>
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 pt-2">
-            <p className="text-sm text-gray-500 text-center">
+          <CardContent className="space-y-4 pt-4">
+            <p className="text-sm text-white/60 text-center">
               Click the link in the email to sign in. The link will expire in 1 hour.
             </p>
             <Button
               variant="outline"
-              className="w-full"
+              className="w-full bg-white/5 border-white/15 text-white hover:bg-white/10"
               onClick={() => {
                 setMagicLinkSent(false)
                 setShowMagicLink(false)
@@ -163,88 +171,89 @@ const LoginPage: React.FC<LoginPageProps> = ({
   }
 
   return (
-    <div ref={contentRef} className="w-fit h-fit flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-1">
-      <Card className="w-[380px] shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-        <CardHeader className="space-y-3 text-center pb-2">
-          <div className="mx-auto w-16 h-16 bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg transform hover:scale-105 transition-transform">
-            <Sparkles className="w-8 h-8 text-white" />
+    <div ref={contentRef} className="w-fit h-fit flex flex-col items-center justify-center p-1">
+      <Card className="w-[380px] bg-black/85 backdrop-blur-xl border-white/15 shadow-2xl">
+        <CardHeader className="space-y-3 text-center pb-2 border-b border-white/10">
+          <div className="mx-auto w-28 h-28 rounded-2xl overflow-hidden transform hover:scale-105 transition-transform">
+            <iframe
+              src="https://my.spline.design/liquidring-PGc8zQXZyDUpVFvWNgohNZnv"
+              frameBorder="0"
+              width="100%"
+              height="100%"
+              className="pointer-events-none"
+              title="Nexus-V Logo"
+            />
           </div>
-          <CardTitle className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+          <CardTitle className="text-2xl font-bold text-white">
             Welcome Back
           </CardTitle>
-          <CardDescription className="text-gray-600">
+          <CardDescription className="text-white/70">
             Sign in to continue to Nexus-V
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4 pt-2">
+        <CardContent className="space-y-4 pt-4">
           {/* OAuth Buttons */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <Button
               variant="outline"
-              className="h-11 hover:bg-gray-50 hover:border-gray-300 transition-all"
+              className="h-11 bg-white/5 border-white/15 hover:bg-white/10 hover:border-white/25 transition-all flex items-center justify-center gap-2"
               onClick={() => handleOAuthLogin('google')}
               disabled={isLoading}
             >
-              <Chrome className="w-5 h-5 text-red-500" />
+              <GoogleLogo />
+              <span className="text-white/80 text-sm">Google</span>
             </Button>
             <Button
               variant="outline"
-              className="h-11 hover:bg-gray-50 hover:border-gray-300 transition-all"
+              className="h-11 bg-white/5 border-white/15 hover:bg-white/10 hover:border-white/25 transition-all flex items-center justify-center gap-2"
               onClick={() => handleOAuthLogin('github')}
               disabled={isLoading}
             >
-              <Github className="w-5 h-5" />
-            </Button>
-            <Button
-              variant="outline"
-              className="h-11 hover:bg-gray-50 hover:border-gray-300 transition-all"
-              onClick={() => handleOAuthLogin('apple')}
-              disabled={isLoading}
-            >
-              <Apple className="w-5 h-5" />
+              <Github className="w-5 h-5 text-white" />
+              <span className="text-white/80 text-sm">GitHub</span>
             </Button>
           </div>
 
           {/* Divider */}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-gray-200" />
+              <span className="w-full border-t border-white/15" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-2 text-gray-500">or continue with email</span>
+              <span className="bg-black/85 px-2 text-white/50">or continue with email</span>
             </div>
           </div>
 
           {/* Email/Password Form */}
           <form onSubmit={showMagicLink ? handleMagicLink : handleEmailLogin} className="space-y-3">
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
               <Input
                 type="email"
                 placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-10 h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-colors"
+                className="pl-10 h-11 bg-white/5 border-white/15 text-white placeholder:text-white/40 focus:bg-white/10 focus:border-blue-500/50 transition-colors"
                 disabled={isLoading}
               />
             </div>
 
             {!showMagicLink && (
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
                 <Input
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 pr-10 h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-colors"
+                  className="pl-10 pr-10 h-11 bg-white/5 border-white/15 text-white placeholder:text-white/40 focus:bg-white/10 focus:border-blue-500/50 transition-colors"
                   disabled={isLoading}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -253,7 +262,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
             {/* Error Display */}
             {displayError && (
-              <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-100 rounded-lg text-red-600 text-sm">
+              <div className="flex items-center gap-2 p-3 bg-red-500/15 border border-red-500/25 rounded-lg text-red-300 text-sm">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{displayError}</span>
               </div>
@@ -262,7 +271,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
             {/* Submit Button */}
             <Button
               type="submit"
-              className="w-full h-11 bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white font-medium shadow-lg shadow-violet-500/25 transition-all"
+              className="w-full h-11 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-medium shadow-lg shadow-blue-500/25 transition-all"
               disabled={isLoading}
             >
               {isLoading ? (
@@ -280,7 +289,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
           <button
             type="button"
             onClick={() => setShowMagicLink(!showMagicLink)}
-            className="w-full text-sm text-gray-500 hover:text-violet-600 transition-colors"
+            className="w-full text-sm text-white/50 hover:text-blue-400 transition-colors"
           >
             {showMagicLink ? 'Sign in with password instead' : 'Sign in with magic link'}
           </button>
@@ -290,20 +299,20 @@ const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="button"
               onClick={onForgotPassword}
-              className="w-full text-sm text-gray-500 hover:text-violet-600 transition-colors"
+              className="w-full text-sm text-white/50 hover:text-blue-400 transition-colors"
             >
               Forgot your password?
             </button>
           )}
         </CardContent>
 
-        <CardFooter className="flex flex-col items-center pt-2 pb-6">
-          <p className="text-sm text-gray-600">
+        <CardFooter className="flex flex-col items-center pt-4 pb-6 border-t border-white/10">
+          <p className="text-sm text-white/60">
             Don't have an account?{' '}
             <button
               type="button"
               onClick={onSwitchToSignup}
-              className="font-medium text-violet-600 hover:text-violet-700 transition-colors"
+              className="font-medium text-blue-400 hover:text-blue-300 transition-colors"
             >
               Sign up
             </button>
