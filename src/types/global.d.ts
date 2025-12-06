@@ -17,7 +17,7 @@ interface Window {
     onResetView: (callback: () => void) => () => void
     takeScreenshot: () => Promise<void>
     processScreenshots: () => Promise<{ success: boolean; result?: any; error?: string }>
-    
+
     // New optimized methods
     captureCurrentScreen: () => Promise<{ id: string; preview: string; timestamp: number }>
     captureAndProcessInstantly: () => Promise<{ success: boolean; message?: string; error?: string }>
@@ -37,12 +37,12 @@ interface Window {
     onDebugError: (callback: (error: string) => void) => () => void
 
     openExternal: (url: string) => Promise<void>
-    
+
     // Chat functionality
     sendChatMessage: (message: string) => Promise<{ text: string }>
     onToggleChat: (callback: () => void) => () => void
     onToggleSettings: (callback: () => void) => () => void
-    
+
     // AI Settings functionality
     getAISettings: () => Promise<{
       selectedProvider: 'openai' | 'google' | 'anthropic';
@@ -69,21 +69,21 @@ interface Window {
       }>;
     }) => Promise<{ success: boolean; error?: string }>
     fetchAIModels: (provider: 'openai' | 'google' | 'anthropic', apiKey: string) => Promise<string[]>
-    
+
     // Additional optimized methods
     getCurrentScreenshot: () => Promise<{ id: string; preview: string; timestamp: number } | null>
     isCapturingScreenshot: () => Promise<boolean>
-    
+
     // Click-through control methods
     setClickThrough: (enable: boolean) => Promise<{ success: boolean; error?: string }>
     enableClickThrough: () => Promise<{ success: boolean; error?: string }>
     disableClickThrough: () => Promise<{ success: boolean; error?: string }>
-    
+
     // Ghost mode (content protection) methods
     setGhostMode: (enable: boolean) => Promise<{ success: boolean; enabled?: boolean; error?: string }>
     toggleGhostMode: () => Promise<{ success: boolean; enabled?: boolean; error?: string }>
     getGhostMode: () => Promise<{ success: boolean; enabled: boolean; error?: string }>
-    
+
     // Chat settings methods
     getChatSettings: () => Promise<{
       width: number;
@@ -101,7 +101,7 @@ interface Window {
       maxHeight: number;
       minHeight: number;
     }) => Promise<{ success: boolean; error?: string }>
-    
+
     // Audio functionality methods
     startAudioCapture: () => Promise<{ success: boolean; error?: string }>
     stopAudioCapture: () => Promise<{ success: boolean; error?: string }>
@@ -111,7 +111,7 @@ interface Window {
     clearAudioTranscript: () => Promise<{ success: boolean; error?: string }>
     updateAudioConfig: (config: any) => Promise<{ success: boolean; error?: string }>
     playAIResponse: (text: string) => Promise<{ success: boolean; error?: string }>
-    
+
     // Audio event listeners
     onAudioQuestionDetected: (callback: (data: { question: string; suggestedAnswer: string; interactionId: string }) => void) => () => void
     onAudioTranscriptionReceived: (callback: (transcription: any) => void) => () => void
@@ -119,16 +119,16 @@ interface Window {
     onAudioCaptureStarted: (callback: () => void) => () => void
     onAudioCaptureStopped: (callback: () => void) => () => void
     onAudioLevelUpdate: (callback: (data: { speaker: string; level: number; timestamp: number }) => void) => () => void
-    
+
     // Transcription methods
     getTranscriptionProviders: () => Promise<any[]>
     setTranscriptionProvider: (provider: string, model?: string) => Promise<{ success: boolean; error?: string }>
     getTranscriptionModels: (provider: string, apiKey: string) => Promise<string[]>
-    
+
     // Audio driver setup
     setupAudioDriver: () => Promise<any>
     listAudioDevices: () => Promise<any>
-    
+
     // MCP Store methods
     mcpGetRegistry: () => Promise<any[]>
     mcpRefreshRegistry: () => Promise<any[]>
@@ -143,7 +143,7 @@ interface Window {
     mcpUpdateConfig: (serverId: string, updates: any) => Promise<boolean>
     mcpCheckHealth: (serverId: string) => Promise<any>
     mcpCheckUpdates: () => Promise<Record<string, string>>
-    
+
     // Chat History methods
     chatGetSessions: () => Promise<any[]>
     chatGetCurrentSession: () => Promise<any>
@@ -157,7 +157,7 @@ interface Window {
     chatUpdateSessionTitle: (sessionId: string, title: string) => Promise<{ success: boolean; error?: string }>
     chatReloadSession: (sessionId: string) => Promise<{ success: boolean; session?: any; messages?: any[]; error?: string }>
     chatStartNewSessionOnLaunch: () => Promise<{ success: boolean; sessionId?: string; session?: any; error?: string }>
-    
+
     // MCP Logs methods
     mcpGetLogs: () => Promise<any[]>
     mcpGetCurrentSessionLogs: () => Promise<any[]>
@@ -166,15 +166,15 @@ interface Window {
     mcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => Promise<any>
     mcpGetAllTools: () => Promise<any>
     mcpGetConnectedServersWithTools: () => Promise<any[]>
-    
+
     // MCP State change listener
     onMCPStateChanged: (callback: (servers: any[]) => void) => () => void
-    
+
     // MCP Config methods
     mcpGetConfig: () => Promise<any>
     mcpSaveConfig: (config: any) => Promise<{ success: boolean; error?: string }>
     mcpGetConfigPath: () => Promise<string>
-    
+
     // Remote MCP Server methods
     remoteMcpGetRegistry: () => Promise<any[]>
     remoteMcpRefreshRegistry: () => Promise<any[]>
@@ -192,14 +192,14 @@ interface Window {
     remoteMcpGetAllTools: () => Promise<any>
     remoteMcpCallTool: (serverId: string, toolName: string, args: Record<string, any>) => Promise<any>
     remoteMcpFindToolServer: (toolName: string) => Promise<{ serverId: string; serverName: string } | null>
-    
+
     // Combined MCP methods (Local + Remote)
     mcpGetAllConnectedServersWithTools: () => Promise<any[]>
     mcpCallAnyTool: (toolName: string, args: Record<string, any>) => Promise<any>
-    
+
     // Remote MCP State change listener
     onRemoteMCPStateChanged: (callback: (servers: any[]) => void) => () => void
-    
+
     // Terminal Executor methods - Smart OS/Terminal Integration
     terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
       success: boolean;
@@ -232,7 +232,7 @@ interface Window {
     terminalGetCommandHistory: () => Promise<any[]>
     terminalGetSystemInfo: () => Promise<Record<string, string>>
     terminalGetAvailableIntents: () => Promise<string[]>
-    
+
     // Console Window methods - Separate windows for MCP and Terminal consoles
     consoleOpen: (type: 'mcp' | 'terminal') => Promise<{ success: boolean }>
     consoleClose: (type: 'mcp' | 'terminal') => Promise<{ success: boolean }>
@@ -243,7 +243,7 @@ interface Window {
     consoleClearMCP: () => Promise<{ success: boolean }>
     consoleClearTerminal: () => Promise<{ success: boolean }>
     consoleGetState: (type: 'mcp' | 'terminal') => Promise<{ isVisible: boolean; position: { x: number; y: number }; size: { width: number; height: number } }>
-    
+
     // Console event listeners
     onConsoleMCPClosed: (callback: () => void) => () => void
     onConsoleTerminalClosed: (callback: () => void) => () => void
@@ -253,7 +253,7 @@ interface Window {
     onTerminalLog: (callback: (log: any) => void) => () => void
     onMCPClearLogs: (callback: () => void) => () => void
     onTerminalClearLogs: (callback: () => void) => () => void
-    
+
     // Auto Update methods - Mandatory update system
     updateCheck: () => Promise<{
       available: boolean;
@@ -280,7 +280,7 @@ interface Window {
     updateDismiss: () => Promise<{ success: boolean }>
     updateGetVersion: () => Promise<string>
     updateDownloadAdditional: (fileUrl: string, fileName: string) => Promise<{ success: boolean; path?: string; error?: string }>
-    
+
     // Auto Update event listeners
     onUpdateAvailable: (callback: (status: any) => void) => () => void
     onUpdateNotAvailable: (callback: () => void) => () => void
@@ -298,7 +298,7 @@ interface Window {
     logUsage: (action: string, metadata?: any) => Promise<{ success: boolean; error?: string }>
     exchangeLoginCode: (code: string) => Promise<{ success: boolean; error?: string }>
   }
-  
+
   // Model Registry API - Unified Model Loading Layer
   modelRegistryAPI: {
     getAllModels: (apiKeys: Record<string, string>) => Promise<NormalizedModel[]>
@@ -409,6 +409,7 @@ interface SupabaseAuthAPI {
   resendVerificationEmail: (email: string) => Promise<{ success: boolean; error?: string }>
   isAuthenticated: () => Promise<boolean>
   logUsage: (action: string, metadata?: Record<string, any>) => Promise<{ success: boolean; error?: string }>
+  onOAuthCallbackSuccess: (callback: (data: { user: SupabaseUser }) => void) => () => void
 }
 
 interface Window {
