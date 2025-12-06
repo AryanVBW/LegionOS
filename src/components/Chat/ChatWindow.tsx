@@ -597,8 +597,32 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
   return (
     <>
       <div className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden resize" style={{ resize: 'both' }}>
+        {/* Spline Background - Centered, Behind All Content */}
+        <div className="absolute inset-0 z-[1] rounded-lg overflow-hidden flex items-center justify-center pointer-events-none">
+          <div
+            className="w-full h-full flex items-center justify-center"
+            style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%) scale(0.4)',
+              width: '1600px',
+              height: '1600px'
+            }}
+          >
+            <iframe
+              src="https://my.spline.design/retrofuturisticcircuitloop-JngSBMetOQh9Jn4XS5OxTiIc/"
+              frameBorder="0"
+              width="100%"
+              height="100%"
+              className="opacity-30"
+              title="Background Animation"
+              style={{ pointerEvents: 'none' }}
+            />
+          </div>
+        </div>
         {/* Header - Drag region for window movement */}
-        <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move">
+        <div className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move bg-black/40 backdrop-blur-sm">
           <div className="flex items-center gap-2">
             {/* Unified Icon from 1.svg with animations from 1.css */}
             <div className="w-7 h-7 flex items-center justify-center">
@@ -708,7 +732,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             {/* New Conversation Button */}
             <button
               onClick={handleNewConversation}
-              className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 rounded-md transition-colors"
+              className="relative z-[20] p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 rounded-md transition-colors cursor-pointer"
               title="New Conversation"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -716,7 +740,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             {/* History Button */}
             <button
               onClick={() => setShowHistorySidebar(!showHistorySidebar)}
-              className={`p-1.5 rounded-md transition-colors ${showHistorySidebar
+              className={`relative z-[20] p-1.5 rounded-md transition-colors cursor-pointer ${showHistorySidebar
                 ? 'bg-slate-700/60 text-slate-200'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
                 }`}
@@ -727,7 +751,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             {/* Tools Panel Button */}
             <button
               onClick={() => setShowToolsPanel(!showToolsPanel)}
-              className={`p-1.5 rounded-md transition-colors relative ${showToolsPanel
+              className={`relative z-[20] p-1.5 rounded-md transition-colors cursor-pointer ${showToolsPanel
                 ? 'bg-slate-700/60 text-slate-200'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
                 }`}
@@ -748,7 +772,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                   setTerminalConsoleVisible(result.isVisible)
                 }
               }}
-              className={`p-1.5 rounded-md transition-colors relative ${terminalConsoleVisible
+              className={`relative z-[20] p-1.5 rounded-md transition-colors cursor-pointer ${terminalConsoleVisible
                 ? 'bg-slate-700/60 text-emerald-400'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
                 }`}
@@ -775,7 +799,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                   setMcpConsoleVisible(result.isVisible)
                 }
               }}
-              className={`p-1.5 rounded-md transition-colors relative ${mcpConsoleVisible
+              className={`relative z-[20] p-1.5 rounded-md transition-colors cursor-pointer ${mcpConsoleVisible
                 ? 'bg-slate-700/60 text-slate-200'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
                 }`}
@@ -794,19 +818,19 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             {/* PowerHub Store Button */}
             <button
               onClick={handleOpenPowerHub}
-              className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 rounded-md transition-colors"
+              className="relative z-[20] p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 rounded-md transition-colors cursor-pointer"
               title="PowerHub Store"
             >
               <Package className="w-3.5 h-3.5" />
             </button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
+            {/* Close Button */}
+            <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
+              className="relative z-[20] p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-700/50 rounded-md transition-colors cursor-pointer"
+              title="Close Chat"
             >
               <X className="w-3.5 h-3.5" />
-            </Button>
+            </button>
           </div>
         </div>
 
