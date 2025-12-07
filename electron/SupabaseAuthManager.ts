@@ -205,6 +205,10 @@ export class SupabaseAuthManager {
 
   /**
    * Handle OAuth callback from deep link
+   * Supports:
+   * - Tokens in hash (implicit flow from OAuth)
+   * - Tokens in query params (from website redirect)
+   * - Code in query params (PKCE flow)
    */
   async handleOAuthCallback(url: string): Promise<{
     success: boolean
@@ -219,19 +223,24 @@ export class SupabaseAuthManager {
       const hashParams = new URLSearchParams(urlObj.hash.substring(1))
       const queryParams = urlObj.searchParams
 
-      // Try to get access token from hash (implicit flow) or code from query (PKCE flow)
-      const accessToken = hashParams.get('access_token')
-      const refreshToken = hashParams.get('refresh_token')
+      // Try to get access token from hash (implicit flow) or query params (website redirect)
+      const accessToken = hashParams.get('access_token') || queryParams.get('access_token')
+      const refreshToken = hashParams.get('refresh_token') || queryParams.get('refresh_token')
       const code = queryParams.get('code')
 
+      console.log('[SupabaseAuth] Processing callback URL:', url)
+      console.log('[SupabaseAuth] Found tokens:', { hasAccessToken: !!accessToken, hasRefreshToken: !!refreshToken, hasCode: !!code })
+
       if (accessToken && refreshToken) {
-        // Implicit flow - set session directly
+        // Set session directly from tokens (implicit flow or website redirect)
+        console.log('[SupabaseAuth] Setting session from tokens...')
         const { data, error } = await this.supabase.auth.setSession({
           access_token: accessToken,
           refresh_token: refreshToken
         })
 
         if (error) {
+          console.error('[SupabaseAuth] Failed to set session:', error.message)
           return { success: false, error: error.message }
         }
 
@@ -239,14 +248,17 @@ export class SupabaseAuthManager {
           this.currentSession = data.session
           this.currentUser = data.user
           this.persistSession(data.session)
+          console.log('[SupabaseAuth] Session established for:', data.user?.email)
         }
 
         return { success: true, user: data.user, session: data.session }
       } else if (code) {
         // PKCE flow - exchange code for session
+        console.log('[SupabaseAuth] Exchanging code for session...')
         const { data, error } = await this.supabase.auth.exchangeCodeForSession(code)
 
         if (error) {
+          console.error('[SupabaseAuth] Code exchange failed:', error.message)
           return { success: false, error: error.message }
         }
 
@@ -254,13 +266,16 @@ export class SupabaseAuthManager {
           this.currentSession = data.session
           this.currentUser = data.user
           this.persistSession(data.session)
+          console.log('[SupabaseAuth] Session established for:', data.user?.email)
         }
 
         return { success: true, user: data.user, session: data.session }
       }
 
+      console.error('[SupabaseAuth] No valid tokens or code in callback URL')
       return { success: false, error: 'No valid tokens or code in callback URL' }
     } catch (error: any) {
+      console.error('[SupabaseAuth] Callback handling error:', error.message)
       return { success: false, error: error.message }
     }
   }

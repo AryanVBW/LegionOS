@@ -1129,6 +1129,15 @@ contextBridge.exposeInMainWorld("supabaseAuthAPI", {
   logUsage: (action: string, metadata?: Record<string, any>) =>
     ipcRenderer.invoke("supabase-auth-log-usage", action, metadata),
 
+  // Listen for OAuth callback URL from deep link (for PKCE code exchange)
+  onOAuthCallbackUrl: (callback: (data: { url: string }) => void) => {
+    const subscription = (_: any, data: { url: string }) => callback(data)
+    ipcRenderer.on("supabase-oauth-callback-url", subscription)
+    return () => {
+      ipcRenderer.removeListener("supabase-oauth-callback-url", subscription)
+    }
+  },
+
   // Listen for OAuth callback success from deep link
   onOAuthCallbackSuccess: (callback: (data: { user: any }) => void) => {
     const subscription = (_: any, data: { user: any }) => callback(data)

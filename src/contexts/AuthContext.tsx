@@ -60,15 +60,102 @@ interface AuthContextType extends AuthState {
 // Create the context
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+// Local cache keys for instant session restoration
+const CACHE_KEYS = {
+  USER: 'nexus_cached_user',
+  SESSION: 'nexus_cached_session',
+  PROFILE: 'nexus_cached_profile',
+  TIMESTAMP: 'nexus_cache_timestamp'
+}
+
+// Cache helper functions
+const authCache = {
+  save: (user: User | null, session: Session | null, profile: Profile | null) => {
+    try {
+      if (user && session) {
+        localStorage.setItem(CACHE_KEYS.USER, JSON.stringify(user))
+        localStorage.setItem(CACHE_KEYS.SESSION, JSON.stringify(session))
+        if (profile) {
+          localStorage.setItem(CACHE_KEYS.PROFILE, JSON.stringify(profile))
+        }
+        localStorage.setItem(CACHE_KEYS.TIMESTAMP, Date.now().toString())
+        console.log('[Auth] Session cached locally')
+      }
+    } catch (error) {
+      console.warn('[Auth] Failed to cache session:', error)
+    }
+  },
+
+  load: (): { user: User | null; session: Session | null; profile: Profile | null; isValid: boolean } => {
+    try {
+      const userStr = localStorage.getItem(CACHE_KEYS.USER)
+      const sessionStr = localStorage.getItem(CACHE_KEYS.SESSION)
+      const profileStr = localStorage.getItem(CACHE_KEYS.PROFILE)
+      const timestampStr = localStorage.getItem(CACHE_KEYS.TIMESTAMP)
+
+      if (!userStr || !sessionStr) {
+        return { user: null, session: null, profile: null, isValid: false }
+      }
+
+      const user = JSON.parse(userStr) as User
+      const session = JSON.parse(sessionStr) as Session
+      const profile = profileStr ? JSON.parse(profileStr) as Profile : null
+      const timestamp = timestampStr ? parseInt(timestampStr, 10) : 0
+
+      // Check if cache is less than 7 days old (session should still be refreshable)
+      const maxAge = 7 * 24 * 60 * 60 * 1000 // 7 days
+      const isValid = (Date.now() - timestamp) < maxAge
+
+      console.log('[Auth] Loaded cached session, age:', Math.round((Date.now() - timestamp) / 1000 / 60), 'minutes')
+
+      return { user, session, profile, isValid }
+    } catch (error) {
+      console.warn('[Auth] Failed to load cached session:', error)
+      return { user: null, session: null, profile: null, isValid: false }
+    }
+  },
+
+  clear: () => {
+    try {
+      localStorage.removeItem(CACHE_KEYS.USER)
+      localStorage.removeItem(CACHE_KEYS.SESSION)
+      localStorage.removeItem(CACHE_KEYS.PROFILE)
+      localStorage.removeItem(CACHE_KEYS.TIMESTAMP)
+      console.log('[Auth] Session cache cleared')
+    } catch (error) {
+      console.warn('[Auth] Failed to clear cache:', error)
+    }
+  }
+}
+
 // Provider component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<AuthState>({
-    user: null,
-    session: null,
-    profile: null,
-    isLoading: true,
-    isAuthenticated: false,
-    error: null
+  // Try to load from cache immediately for instant UI
+  const cachedData = authCache.load()
+
+  const [state, setState] = useState<AuthState>(() => {
+    // If we have valid cached data, start with it (instant auth)
+    if (cachedData.user && cachedData.session && cachedData.isValid) {
+      console.log('[Auth] Starting with cached session for instant auth')
+      return {
+        user: cachedData.user,
+        session: cachedData.session,
+        profile: cachedData.profile,
+        isLoading: false, // Not loading, we have cached data
+        isAuthenticated: true,
+        error: null
+      }
+    }
+
+    // No cache, start loading
+    return {
+      user: null,
+      session: null,
+      profile: null,
+      isLoading: true,
+      isAuthenticated: false,
+      error: null
+    }
   })
 
   // Fetch user profile
@@ -97,6 +184,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let mounted = true
 
     const initializeAuth = async () => {
+      // If we already have cached auth, just do a silent background refresh
+      if (cachedData.user && cachedData.session && cachedData.isValid) {
+        console.log('[Auth] Using cached session, doing silent background refresh')
+
+        // Silent background refresh - don't change loading state
+        try {
+          const { session, error } = await auth.getSession()
+
+          if (!mounted) return
+
+          if (error || !session) {
+            // Session invalid - clear cache and show login
+            console.log('[Auth] Cached session invalid, clearing cache')
+            authCache.clear()
+            setState({
+              user: null,
+              session: null,
+              profile: null,
+              isLoading: false,
+              isAuthenticated: false,
+              error: null
+            })
+          } else {
+            // Session still valid - update cache with fresh data
+            const profile = await fetchProfile(session.user.id)
+            authCache.save(session.user, session, profile)
+
+            if (!mounted) return
+
+            setState({
+              user: session.user,
+              session,
+              profile,
+              isLoading: false,
+              isAuthenticated: true,
+              error: null
+            })
+          }
+        } catch (error) {
+          // Network error during refresh - keep using cached data
+          console.log('[Auth] Background refresh failed, using cached data')
+        }
+        return
+      }
+
+      // No cache - need to check session from API
       try {
         const { session, error } = await auth.getSession()
 
@@ -104,7 +237,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (error) {
           console.warn('[Auth] Session error:', error.message)
-          setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+          // Don't show error, just show login
+          setState({
+            user: null,
+            session: null,
+            profile: null,
+            isLoading: false,
+            isAuthenticated: false,
+            error: null
+          })
           return
         }
 
@@ -112,6 +253,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const profile = await fetchProfile(session.user.id)
 
           if (!mounted) return
+
+          // Cache the session
+          authCache.save(session.user, session, profile)
 
           setState({
             user: session.user,
@@ -145,7 +289,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (error: any) {
         if (!mounted) return
         console.error('[Auth] Initialization error:', error)
-        setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        // Don't show error, just show login immediately
+        setState({
+          user: null,
+          session: null,
+          profile: null,
+          isLoading: false,
+          isAuthenticated: false,
+          error: null
+        })
       }
     }
 
@@ -162,6 +314,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (!mounted) return
 
+        // Save to cache for instant restoration on next app start
+        authCache.save(session.user, session, profile)
+
         setState({
           user: session.user,
           session,
@@ -171,6 +326,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           error: null
         })
       } else if (event === 'SIGNED_OUT') {
+        // Clear cache on sign out
+        authCache.clear()
+
         setState({
           user: null,
           session: null,
@@ -198,7 +356,94 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     })
 
-    // Listen for OAuth callback success from deep link (main process -> renderer)
+    // Listen for OAuth callback URL from deep link (main process -> renderer)
+    // This is needed because the renderer's Supabase client has the PKCE code verifier
+    let oauthUrlCleanup: (() => void) | undefined
+    if (window.supabaseAuthAPI?.onOAuthCallbackUrl) {
+      oauthUrlCleanup = window.supabaseAuthAPI.onOAuthCallbackUrl(async (data) => {
+        if (!mounted) return
+
+        console.log('[Auth] OAuth callback URL received from main process:', data.url)
+
+        try {
+          const urlObj = new URL(data.url)
+          const code = urlObj.searchParams.get('code')
+
+          if (code) {
+            console.log('[Auth] Exchanging OAuth code for session...')
+            // Exchange code for session using renderer's client (has PKCE code verifier)
+            const { session, error } = await auth.exchangeCodeForSession(code)
+
+            if (error) {
+              console.error('[Auth] OAuth code exchange failed:', error.message)
+              setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+              return
+            }
+
+            if (session?.user) {
+              const profile = await fetchProfile(session.user.id)
+
+              if (!mounted) return
+
+              setState({
+                user: session.user,
+                session,
+                profile,
+                isLoading: false,
+                isAuthenticated: true,
+                error: null
+              })
+
+              console.log('[Auth] OAuth sign-in successful:', session.user.email)
+            }
+          } else {
+            // Check for access_token in hash (implicit flow fallback)
+            const hashParams = new URLSearchParams(urlObj.hash.substring(1))
+            const accessToken = hashParams.get('access_token')
+            const refreshToken = hashParams.get('refresh_token')
+
+            if (accessToken && refreshToken) {
+              console.log('[Auth] Found tokens in hash, setting session...')
+              const { data: sessionData, error } = await supabase.auth.setSession({
+                access_token: accessToken,
+                refresh_token: refreshToken
+              })
+
+              if (error) {
+                console.error('[Auth] Failed to set session from tokens:', error.message)
+                setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+                return
+              }
+
+              if (sessionData.session?.user) {
+                const profile = await fetchProfile(sessionData.session.user.id)
+
+                if (!mounted) return
+
+                setState({
+                  user: sessionData.session.user,
+                  session: sessionData.session,
+                  profile,
+                  isLoading: false,
+                  isAuthenticated: true,
+                  error: null
+                })
+
+                console.log('[Auth] OAuth sign-in successful (implicit flow):', sessionData.session.user.email)
+              }
+            } else {
+              console.error('[Auth] No valid code or tokens in callback URL')
+              setState(prev => ({ ...prev, isLoading: false, error: 'OAuth callback failed: No valid code or tokens' }))
+            }
+          }
+        } catch (error: any) {
+          console.error('[Auth] OAuth callback error:', error)
+          setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        }
+      })
+    }
+
+    // Listen for OAuth callback success from deep link (main process -> renderer) - legacy/fallback
     let oauthCleanup: (() => void) | undefined
     if (window.supabaseAuthAPI?.onOAuthCallbackSuccess) {
       oauthCleanup = window.supabaseAuthAPI.onOAuthCallbackSuccess(async (data) => {
@@ -234,6 +479,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       mounted = false
       subscription.unsubscribe()
+      if (oauthUrlCleanup) oauthUrlCleanup()
       if (oauthCleanup) oauthCleanup()
     }
   }, [fetchProfile])
@@ -372,6 +618,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setState(prev => ({ ...prev, isLoading: false, error: error.message }))
         return { success: false, error: error.message }
       }
+
+      // Clear cache on sign out
+      authCache.clear()
 
       setState({
         user: null,

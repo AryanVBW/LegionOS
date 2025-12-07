@@ -11,7 +11,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import LoginPage from './LoginPage'
 import SignupPage from './SignupPage'
 import ForgotPasswordPage from './ForgotPasswordPage'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 type AuthView = 'login' | 'signup' | 'forgot-password'
 
@@ -38,12 +38,29 @@ const AuthFlow: React.FC<AuthFlowProps> = ({
   if (isLoading) {
     return (
       <div className="w-[380px] h-[400px] flex flex-col items-center justify-center bg-black/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-2xl">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/25 animate-pulse">
-            <Sparkles className="w-8 h-8 text-white" />
+        <div className="flex flex-col items-center gap-6">
+          {/* Spline Logo - same as sign-in page */}
+          <div className="w-28 h-28 rounded-2xl overflow-hidden">
+            <iframe
+              src="https://my.spline.design/liquidring-PGc8zQXZyDUpVFvWNgohNZnv"
+              frameBorder="0"
+              width="100%"
+              height="100%"
+              className="pointer-events-none"
+              title="Nexus-V Logo"
+            />
           </div>
-          <Loader2 className="w-8 h-8 text-blue-400 animate-spin" />
-          <p className="text-white/60 text-sm">Loading...</p>
+
+          {/* Loading spinner */}
+          <div className="relative">
+            <Loader2 className="w-7 h-7 text-blue-400 animate-spin" />
+          </div>
+
+          {/* Loading text */}
+          <div className="text-center space-y-1">
+            <p className="text-white/70 text-sm font-medium">Loading...</p>
+            <p className="text-white/40 text-xs">Please wait</p>
+          </div>
         </div>
       </div>
     )
