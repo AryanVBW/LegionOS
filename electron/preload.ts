@@ -1146,4 +1146,14 @@ contextBridge.exposeInMainWorld("supabaseAuthAPI", {
       ipcRenderer.removeListener("supabase-auth-callback-success", subscription)
     }
   },
+
+  // Listen for direct auth tokens from website deep link
+  // This is the primary flow when user signs in on the website and returns to the app
+  onAuthTokens: (callback: (data: { accessToken: string; refreshToken: string; userId: string; email: string }) => void) => {
+    const subscription = (_: any, data: { accessToken: string; refreshToken: string; userId: string; email: string }) => callback(data)
+    ipcRenderer.on("supabase-auth-tokens", subscription)
+    return () => {
+      ipcRenderer.removeListener("supabase-auth-tokens", subscription)
+    }
+  },
 })

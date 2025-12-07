@@ -411,6 +411,7 @@ interface SupabaseAuthAPI {
   logUsage: (action: string, metadata?: Record<string, any>) => Promise<{ success: boolean; error?: string }>
   onOAuthCallbackUrl: (callback: (data: { url: string }) => void) => () => void
   onOAuthCallbackSuccess: (callback: (data: { user: SupabaseUser }) => void) => () => void
+  onAuthTokens: (callback: (data: { accessToken: string; refreshToken: string; userId: string; email: string }) => void) => () => void
 }
 
 interface Window {

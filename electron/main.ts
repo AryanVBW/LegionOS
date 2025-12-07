@@ -557,12 +557,54 @@ function setupDeepLinking(appState: AppState) {
     try {
       const url = new URL(urlStr)
 
-      // Handle Supabase OAuth callback (check for access_token in hash/query or code in query)
+      // Handle direct token flow from website (access_token + refresh_token in query params)
+      // This is the primary flow when user signs in on the website and is redirected back to the app
+      if (url.hostname === 'auth' &&
+        url.searchParams.has('access_token') &&
+        url.searchParams.has('refresh_token')) {
+        console.log('[DeepLink] Received direct auth tokens from website')
+
+        const accessToken = url.searchParams.get('access_token')!
+        const refreshToken = url.searchParams.get('refresh_token')!
+        const userId = url.searchParams.get('user_id') || ''
+        const email = url.searchParams.get('email') || ''
+
+        const win = appState.getMainWindow()
+        if (win) {
+          // Send tokens directly to renderer for session establishment
+          win.webContents.send('supabase-auth-tokens', {
+            accessToken,
+            refreshToken,
+            userId,
+            email
+          })
+          win.show()
+          win.focus()
+          console.log('[DeepLink] Auth tokens sent to renderer')
+        } else {
+          // Create window first, then send tokens
+          appState.createWindow()
+          const newWin = appState.getMainWindow()
+          if (newWin) {
+            newWin.webContents.once('did-finish-load', () => {
+              newWin.webContents.send('supabase-auth-tokens', {
+                accessToken,
+                refreshToken,
+                userId,
+                email
+              })
+              console.log('[DeepLink] Auth tokens sent to renderer after window creation')
+            })
+          }
+        }
+        return
+      }
+
+      // Handle Supabase OAuth callback (PKCE code flow - used for in-app OAuth)
       if (url.hostname === 'auth' && (
-        url.pathname === '/callback' || 
-        url.hash.includes('access_token') || 
-        url.searchParams.has('code') ||
-        url.searchParams.has('access_token')
+        url.pathname === '/callback' ||
+        url.hash.includes('access_token') ||
+        url.searchParams.has('code')
       )) {
         const handled = await handleSupabaseOAuthCallback(urlStr)
         if (handled) return
@@ -648,39 +690,60 @@ function setupDeepLinking(appState: AppState) {
       if (deepLinkArg) {
         const url = new URL(deepLinkArg)
         if (url.hostname === 'auth') {
-          const token = url.searchParams.get('token')
-          const userId = url.searchParams.get('userId')
-          const email = url.searchParams.get('email')
-          const deviceLabel = url.searchParams.get('device') || undefined
-          const code = url.searchParams.get('code')
+          // Handle direct token flow from website (access_token + refresh_token in query params)
+          if (url.searchParams.has('access_token') && url.searchParams.has('refresh_token')) {
+            console.log('[DeepLink] (second-instance) Received direct auth tokens from website')
 
-          // Auto-pair flow
-          if (token && userId && email) {
-            const result = await auth.processAutoPairToken(token, userId, email)
-            if (!result.success) {
-              console.error('Auto-pair failed:', result.error)
-            }
-          }
-          // Legacy code exchange flow
-          else if (code) {
-            const exchangeResult = await auth.exchangeLoginCode(code)
-            if (exchangeResult.success && exchangeResult.token) {
-              auth.setAuthState({
-                token: exchangeResult.token,
-                userId: exchangeResult.userId || '',
-                deviceLabel
+            const accessToken = url.searchParams.get('access_token')!
+            const refreshToken = url.searchParams.get('refresh_token')!
+            const userId = url.searchParams.get('user_id') || ''
+            const email = url.searchParams.get('email') || ''
+
+            const win = appState.getMainWindow()
+            if (win) {
+              win.webContents.send('supabase-auth-tokens', {
+                accessToken,
+                refreshToken,
+                userId,
+                email
               })
+              console.log('[DeepLink] (second-instance) Auth tokens sent to renderer')
             }
-          }
-          // Legacy direct token flow
-          else if (token) {
-            const v = await auth.validateToken(token)
-            if (v.valid) {
-              auth.setAuthState({
-                token,
-                userId: v.userId || userId || '',
-                deviceLabel
-              })
+          } else {
+            const token = url.searchParams.get('token')
+            const userId = url.searchParams.get('userId')
+            const email = url.searchParams.get('email')
+            const deviceLabel = url.searchParams.get('device') || undefined
+            const code = url.searchParams.get('code')
+
+            // Auto-pair flow
+            if (token && userId && email) {
+              const result = await auth.processAutoPairToken(token, userId, email)
+              if (!result.success) {
+                console.error('Auto-pair failed:', result.error)
+              }
+            }
+            // Legacy code exchange flow
+            else if (code) {
+              const exchangeResult = await auth.exchangeLoginCode(code)
+              if (exchangeResult.success && exchangeResult.token) {
+                auth.setAuthState({
+                  token: exchangeResult.token,
+                  userId: exchangeResult.userId || '',
+                  deviceLabel
+                })
+              }
+            }
+            // Legacy direct token flow
+            else if (token) {
+              const v = await auth.validateToken(token)
+              if (v.valid) {
+                auth.setAuthState({
+                  token,
+                  userId: v.userId || userId || '',
+                  deviceLabel
+                })
+              }
             }
           }
         }
