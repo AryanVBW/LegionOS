@@ -17,22 +17,22 @@ import { consoleWindowManager } from "./ConsoleWindowManager"
 // Global error handler for uncaught exceptions (like spawn ENOENT)
 process.on('uncaughtException', (error: Error) => {
   console.error('[Main] Uncaught Exception:', error.message)
-  
+
   // Handle specific ENOENT errors gracefully
   if (error.message.includes('ENOENT') && error.message.includes('spawn')) {
     const command = error.message.match(/spawn\s+(\w+)/)?.[1] || 'unknown'
     console.warn(`[Main] Command not found: ${command} - continuing without it`)
-    
+
     // Don't crash the app for missing optional commands like brew
     if (['brew', 'ffmpeg', 'node', 'npm'].includes(command)) {
       console.log(`[Main] Optional dependency '${command}' not found. Some features may be unavailable.`)
       return // Don't rethrow - allow app to continue
     }
   }
-  
+
   // For other critical errors, show dialog and exit gracefully
   if (app.isReady()) {
-    dialog.showErrorBox('Application Error', 
+    dialog.showErrorBox('Application Error',
       `An unexpected error occurred:\n\n${error.message}\n\nThe application will continue, but some features may not work correctly.`)
   }
 })
@@ -97,13 +97,13 @@ export class AppState {
 
     // Initialize ShortcutsHelper
     this.shortcutsHelper = new ShortcutsHelper(this)
-    
+
     // Initialize ChatHelper
     this.chatHelper = new ChatHelper()
-    
+
     // Initialize AudioHelper
     this.audioHelper = new AudioHelper()
-    
+
     // Set up audio helper with AI service integration
     this.setupAudioIntegration()
   }
@@ -289,41 +289,41 @@ export class AppState {
   public getHasDebugged(): boolean {
     return this.hasDebugged
   }
-  
+
   // Chat methods
   public async sendChatMessage(message: string): Promise<{ text: string }> {
     return this.chatHelper.sendMessage(message)
   }
-  
+
   // Audio methods
   public async startAudioCapture(): Promise<void> {
     return this.audioHelper.startAudioCapture()
   }
-  
+
   public async stopAudioCapture(): Promise<void> {
     return this.audioHelper.stopAudioCapture()
   }
-  
+
   public isAudioCaptureActive(): boolean {
     return this.audioHelper.isAudioCaptureActive()
   }
-  
+
   public getConversationHistory() {
     return this.audioHelper.getConversationHistory()
   }
-  
+
   public getCurrentTranscript(): string {
     return this.audioHelper.getCurrentTranscript()
   }
-  
+
   public clearAudioTranscript(): void {
     this.audioHelper.clearTranscript()
   }
-  
+
   public updateAudioConfig(config: any): void {
     this.audioHelper.updateAudioConfig(config)
   }
-  
+
   public getAudioConfig() {
     return this.audioHelper.getAudioConfig()
   }
@@ -331,7 +331,7 @@ export class AppState {
   public async playAIResponse(text: string): Promise<void> {
     return this.audioHelper.playAIResponse(text)
   }
-  
+
   // Audio integration setup
   private setupAudioIntegration(): void {
     // Create a simplified AI service for the main process
@@ -341,31 +341,31 @@ export class AppState {
           // Get AI settings from store
           const store = require('./store').getStore()
           const aiSettings = store.get('aiSettings')
-          
+
           if (!aiSettings) {
             throw new Error('AI settings not configured')
           }
-          
+
           const currentProvider = aiSettings.providers[aiSettings.selectedProvider]
           if (!currentProvider.apiKey) {
             throw new Error('AI API key not configured')
           }
-          
+
           // Import and use AI service
           const { AIService } = await import('../src/lib/aiService')
           const aiService = new AIService()
-          
+
           const messages = [
             { role: 'user' as const, content: prompt }
           ]
-          
+
           const response = await aiService.sendChatMessage(
             messages,
             aiSettings.selectedProvider,
             currentProvider.apiKey,
             currentProvider.selectedChatModel
           )
-          
+
           if (response.success) {
             return response.data
           } else {
@@ -376,15 +376,15 @@ export class AppState {
           return 'AI service unavailable'
         }
       },
-      
+
       transcribeAudio: async (audioData: any, provider: string, apiKey: string) => {
         try {
           console.log(`Transcribing with ${provider}, audio data type:`, typeof audioData)
-          
+
           // Import and use AI service
           const { AIService } = await import('../src/lib/aiService')
           const aiService = new AIService()
-          
+
           const result = await aiService.transcribeAudio(audioData, provider as any, apiKey)
           console.log('Transcription result:', result)
           return result
@@ -394,9 +394,9 @@ export class AppState {
         }
       }
     }
-    
+
     this.audioHelper.setAIService(mainProcessAIService)
-    
+
     // Set up audio event listeners
     this.audioHelper.on('questionDetected', (data) => {
       // Broadcast to renderer process
@@ -405,7 +405,7 @@ export class AppState {
         mainWindow.webContents.send('audio-question-detected', data)
       }
     })
-    
+
     this.audioHelper.on('transcriptionReceived', (transcription) => {
       // Broadcast to renderer process
       const mainWindow = this.getMainWindow()
@@ -413,7 +413,7 @@ export class AppState {
         mainWindow.webContents.send('audio-transcription-received', transcription)
       }
     })
-    
+
     this.audioHelper.on('audioLevel', (audioData) => {
       // Broadcast audio level data for waveform visualization
       const mainWindow = this.getMainWindow()
@@ -421,7 +421,7 @@ export class AppState {
         mainWindow.webContents.send('audio-level-update', audioData)
       }
     })
-    
+
     this.audioHelper.on('userResponseRecorded', (data) => {
       // Broadcast to renderer process
       const mainWindow = this.getMainWindow()
@@ -429,14 +429,14 @@ export class AppState {
         mainWindow.webContents.send('audio-user-response-recorded', data)
       }
     })
-    
+
     this.audioHelper.on('audioCaptureStarted', () => {
       const mainWindow = this.getMainWindow()
       if (mainWindow) {
         mainWindow.webContents.send('audio-capture-started')
       }
     })
-    
+
     this.audioHelper.on('audioCaptureStopped', () => {
       const mainWindow = this.getMainWindow()
       if (mainWindow) {
@@ -455,12 +455,12 @@ async function initializeApp() {
     // Initialize MCP Manager to refresh registry cache
     const { initializeMCPManager } = await import('./MCPManager')
     initializeMCPManager()
-    
+
     // Initialize System Environment Manager - silent background scan
     // Detects all CLI tools, package managers, shells, and system info
     const { initializeSystemEnvironment } = await import('./SystemEnvironmentManager')
     initializeSystemEnvironment() // Runs silently in background, non-blocking
-    
+
     appState.createWindow()
     initializeIpcHandlers(appState)
     initAutoUpdater()
@@ -468,20 +468,20 @@ async function initializeApp() {
 
     // Register global shortcuts after window creation
     appState.shortcutsHelper.registerGlobalShortcuts()
-    
+
     // Initialize System Agent for full macOS integration
     // Provides command execution, app automation, file management, and background tasks
     const mainWindow = appState.getMainWindow()
     if (mainWindow) {
       const { initializeSystemAgent } = await import('./system-agent/SystemAgentManager')
       const { registerSystemAgentHandlers } = await import('./system-agent/systemAgentHandlers')
-      
+
       // Initialize the agent with main window reference
       await initializeSystemAgent(mainWindow)
-      
+
       // Register IPC handlers for renderer communication
       registerSystemAgentHandlers(mainWindow)
-      
+
       console.log('[Main] System Agent initialized')
     }
   })
@@ -522,51 +522,62 @@ function setupDeepLinking(appState: AppState) {
   // Helper function to handle Supabase OAuth callback
   const handleSupabaseOAuthCallback = async (urlStr: string) => {
     try {
-      const result = await supabaseAuth.handleOAuthCallback(urlStr)
-      if (result.success) {
-        console.log('[DeepLink] Supabase OAuth callback successful for user:', result.user?.email)
-        const win = appState.getMainWindow()
-        if (win) {
-          // Notify renderer of successful auth
-          win.webContents.send('supabase-auth-callback-success', { user: result.user })
-          win.show()
-          win.focus()
-        } else {
-          appState.createWindow()
-        }
+      const win = appState.getMainWindow()
+      if (win) {
+        // Forward the URL to renderer for code exchange
+        // The renderer's Supabase client has the PKCE code verifier needed to exchange the code
+        console.log('[DeepLink] Forwarding OAuth callback URL to renderer for code exchange')
+        win.webContents.send('supabase-oauth-callback-url', { url: urlStr })
+        win.show()
+        win.focus()
         return true
       } else {
-        console.error('[DeepLink] Supabase OAuth callback failed:', result.error)
-        return false
+        // If no window exists, create one first
+        appState.createWindow()
+        const newWin = appState.getMainWindow()
+        if (newWin) {
+          // Wait for window to be ready before sending
+          newWin.webContents.once('did-finish-load', () => {
+            newWin.webContents.send('supabase-oauth-callback-url', { url: urlStr })
+          })
+          return true
+        }
       }
+      return false
     } catch (e) {
-      console.error('[DeepLink] Supabase OAuth callback error:', e)
+      console.error('[DeepLink] Error forwarding OAuth callback:', e)
       return false
     }
   }
+
 
   // macOS: handle URLs when the app is already running
   app.on('open-url', async (event, urlStr) => {
     event.preventDefault()
     try {
       const url = new URL(urlStr)
-      
-      // Handle Supabase OAuth callback (check for access_token in hash or code in query)
-      if (url.hostname === 'auth' && (url.pathname === '/callback' || url.hash.includes('access_token') || url.searchParams.has('code'))) {
+
+      // Handle Supabase OAuth callback (check for access_token in hash/query or code in query)
+      if (url.hostname === 'auth' && (
+        url.pathname === '/callback' || 
+        url.hash.includes('access_token') || 
+        url.searchParams.has('code') ||
+        url.searchParams.has('access_token')
+      )) {
         const handled = await handleSupabaseOAuthCallback(urlStr)
         if (handled) return
       }
-      
+
       if (url.hostname === 'auth') {
         // Handle auto-pair token authentication
         const token = url.searchParams.get('token')
         const userId = url.searchParams.get('userId')
         const email = url.searchParams.get('email')
         const deviceLabel = url.searchParams.get('device') || undefined
-        
+
         // Handle login code exchange (legacy)
         const code = url.searchParams.get('code')
-        
+
         // Auto-pair flow
         if (token && userId && email) {
           const result = await auth.processAutoPairToken(token, userId, email)
@@ -586,10 +597,10 @@ function setupDeepLinking(appState: AppState) {
         else if (code) {
           const exchangeResult = await auth.exchangeLoginCode(code)
           if (exchangeResult.success && exchangeResult.token) {
-            auth.setAuthState({ 
-              token: exchangeResult.token, 
-              userId: exchangeResult.userId || '', 
-              deviceLabel 
+            auth.setAuthState({
+              token: exchangeResult.token,
+              userId: exchangeResult.userId || '',
+              deviceLabel
             })
             const win = appState.getMainWindow()
             if (win) {
@@ -604,10 +615,10 @@ function setupDeepLinking(appState: AppState) {
         else if (token) {
           const v = await auth.validateToken(token)
           if (v.valid) {
-            auth.setAuthState({ 
-              token, 
-              userId: v.userId || userId || '', 
-              deviceLabel 
+            auth.setAuthState({
+              token,
+              userId: v.userId || userId || '',
+              deviceLabel
             })
             const win = appState.getMainWindow()
             if (win) {
@@ -642,7 +653,7 @@ function setupDeepLinking(appState: AppState) {
           const email = url.searchParams.get('email')
           const deviceLabel = url.searchParams.get('device') || undefined
           const code = url.searchParams.get('code')
-          
+
           // Auto-pair flow
           if (token && userId && email) {
             const result = await auth.processAutoPairToken(token, userId, email)
@@ -654,10 +665,10 @@ function setupDeepLinking(appState: AppState) {
           else if (code) {
             const exchangeResult = await auth.exchangeLoginCode(code)
             if (exchangeResult.success && exchangeResult.token) {
-              auth.setAuthState({ 
-                token: exchangeResult.token, 
-                userId: exchangeResult.userId || '', 
-                deviceLabel 
+              auth.setAuthState({
+                token: exchangeResult.token,
+                userId: exchangeResult.userId || '',
+                deviceLabel
               })
             }
           }
@@ -665,10 +676,10 @@ function setupDeepLinking(appState: AppState) {
           else if (token) {
             const v = await auth.validateToken(token)
             if (v.valid) {
-              auth.setAuthState({ 
-                token, 
-                userId: v.userId || userId || '', 
-                deviceLabel 
+              auth.setAuthState({
+                token,
+                userId: v.userId || userId || '',
+                deviceLabel
               })
             }
           }

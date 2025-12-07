@@ -26,7 +26,8 @@ import {
   Loader2,
   AlertCircle,
   Github,
-  ArrowRight
+  ArrowRight,
+  Globe
 } from 'lucide-react'
 
 // Google Logo SVG Component
@@ -131,6 +132,15 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
   const handleOAuthLogin = async (provider: 'google' | 'github' | 'apple') => {
     await signInWithOAuth(provider)
+  }
+
+  // Open the website for authentication (for users who prefer web-based sign-in)
+  const handleSignInViaWebsite = () => {
+    const websiteUrl = process.env.NODE_ENV === 'development' 
+      ? 'http://localhost:3000' 
+      : 'https://www.nexus-v.tech'
+    const authUrl = `${websiteUrl}/auth/app-signin?return_to_app=true`
+    window.electronAPI?.openExternal(authUrl)
   }
 
   const displayError = validationError || error
@@ -304,6 +314,28 @@ const LoginPage: React.FC<LoginPageProps> = ({
               Forgot your password?
             </button>
           )}
+
+          {/* Divider */}
+          <div className="relative pt-2">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-white/15" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-black/85 px-2 text-white/50">or</span>
+            </div>
+          </div>
+
+          {/* Sign in via Website Button */}
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full h-11 bg-white/5 border-white/15 hover:bg-white/10 hover:border-white/25 transition-all flex items-center justify-center gap-2"
+            onClick={handleSignInViaWebsite}
+            disabled={isLoading}
+          >
+            <Globe className="w-4 h-4 text-blue-400" />
+            <span className="text-white/80 text-sm">Sign in via Website</span>
+          </Button>
         </CardContent>
 
         <CardFooter className="flex flex-col items-center pt-4 pb-6 border-t border-white/10">

@@ -409,6 +409,7 @@ interface SupabaseAuthAPI {
   resendVerificationEmail: (email: string) => Promise<{ success: boolean; error?: string }>
   isAuthenticated: () => Promise<boolean>
   logUsage: (action: string, metadata?: Record<string, any>) => Promise<{ success: boolean; error?: string }>
+  onOAuthCallbackUrl: (callback: (data: { url: string }) => void) => () => void
   onOAuthCallbackSuccess: (callback: (data: { user: SupabaseUser }) => void) => () => void
 }
 
