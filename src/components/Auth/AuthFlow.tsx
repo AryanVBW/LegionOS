@@ -212,15 +212,114 @@ const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthSuccess }) => {
         </CardHeader>
 
         <CardContent className="space-y-4 pt-6">
-          {/* Main Sign In Button */}
-          <Button
-            className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-semibold transition-all duration-300 flex items-center justify-center gap-3 shadow-lg shadow-blue-500/25"
+          {/* Main Sign In Button - Premium Animated Style */}
+          <button
             onClick={handleSignInViaWebsite}
+            className="premium-website-btn relative w-full h-12 inline-flex items-center justify-center overflow-hidden font-semibold text-white rounded-xl"
+            style={{
+              background: 'linear-gradient(135deg, rgb(26, 26, 26) 0%, rgb(10, 10, 10) 100%)',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.5)',
+              transition: '0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+            }}
           >
-            <Globe className="w-5 h-5" />
-            Sign In via Website
-            <ExternalLink className="w-4 h-4 opacity-70" />
-          </Button>
+            {/* Animated glow loader background */}
+            <div
+              className="absolute inset-0 z-[1]"
+              style={{
+                background: 'transparent',
+                mask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
+                WebkitMask: 'repeating-linear-gradient(90deg, transparent 0, transparent 6px, black 7px, black 8px)',
+              }}
+            >
+              <div
+                className="website-glow-effect absolute inset-0"
+                style={{
+                  backgroundImage: `
+                    radial-gradient(circle at 50% 50%, #8b5cf6 0%, transparent 50%),
+                    radial-gradient(circle at 45% 45%, #7c3aed 0%, transparent 45%),
+                    radial-gradient(circle at 55% 55%, #a78bfa 0%, transparent 45%),
+                    radial-gradient(circle at 45% 55%, #9333ea 0%, transparent 45%),
+                    radial-gradient(circle at 55% 45%, #6d28d9 0%, transparent 45%)
+                  `,
+                  mask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
+                  WebkitMask: 'radial-gradient(circle at 50% 50%, transparent 0%, transparent 10%, black 25%)',
+                  filter: 'drop-shadow(0 0 12px rgba(139, 92, 246, 0.6))',
+                }}
+              />
+            </div>
+
+            {/* Button content */}
+            <span className="relative z-[2] flex items-center gap-3" style={{ userSelect: 'none' }}>
+              <Globe className="w-5 h-5" />
+              <span className="flex gap-[1px]">
+                <span className="website-letter" style={{ animationDelay: '0.05s' }}>S</span>
+                <span className="website-letter" style={{ animationDelay: '0.1s' }}>i</span>
+                <span className="website-letter" style={{ animationDelay: '0.15s' }}>g</span>
+                <span className="website-letter" style={{ animationDelay: '0.2s' }}>n</span>
+                <span style={{ width: '4px' }}></span>
+                <span className="website-letter" style={{ animationDelay: '0.3s' }}>I</span>
+                <span className="website-letter" style={{ animationDelay: '0.35s' }}>n</span>
+                <span style={{ width: '4px' }}></span>
+                <span className="website-letter" style={{ animationDelay: '0.45s' }}>v</span>
+                <span className="website-letter" style={{ animationDelay: '0.5s' }}>i</span>
+                <span className="website-letter" style={{ animationDelay: '0.55s' }}>a</span>
+                <span style={{ width: '4px' }}></span>
+                <span className="website-letter" style={{ animationDelay: '0.65s' }}>W</span>
+                <span className="website-letter" style={{ animationDelay: '0.7s' }}>e</span>
+                <span className="website-letter" style={{ animationDelay: '0.75s' }}>b</span>
+                <span className="website-letter" style={{ animationDelay: '0.8s' }}>s</span>
+                <span className="website-letter" style={{ animationDelay: '0.85s' }}>i</span>
+                <span className="website-letter" style={{ animationDelay: '0.9s' }}>t</span>
+                <span className="website-letter" style={{ animationDelay: '0.95s' }}>e</span>
+              </span>
+              <ExternalLink className="w-4 h-4 opacity-70" />
+            </span>
+
+            {/* Premium button styles */}
+            <style>{`
+              .premium-website-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -1px 0 rgba(0,0,0,0.6), 0 0 0 2px rgba(139,92,246,0.4) !important;
+              }
+              .premium-website-btn:active {
+                transform: translateY(0);
+              }
+              
+              .website-glow-effect {
+                animation: website-transform 2s infinite alternate, website-opacity 4s infinite;
+                animation-timing-function: cubic-bezier(0.6, 0.8, 0.5, 1);
+              }
+              
+              .website-letter {
+                display: inline-block;
+                opacity: 0;
+                animation: website-letter-anim 4s infinite linear;
+              }
+              
+              @keyframes website-transform {
+                0% { transform: translateX(-55%); }
+                100% { transform: translateX(55%); }
+              }
+              
+              @keyframes website-opacity {
+                0%, 100% { opacity: 0; }
+                15% { opacity: 1; }
+                65% { opacity: 0; }
+              }
+              
+              @keyframes website-letter-anim {
+                0% { opacity: 0; }
+                5% { 
+                  opacity: 1; 
+                  text-shadow: 0 0 8px #8b5cf6, 0 0 12px #8b5cf6;
+                  transform: scale(1.1) translateY(-1px);
+                }
+                20% { opacity: 0.8; }
+                100% { opacity: 0.6; }
+              }
+            `}</style>
+          </button>
 
           {/* Info text */}
           <p className="text-white/40 text-xs text-center">

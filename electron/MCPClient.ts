@@ -6,9 +6,24 @@
 import { ChildProcess } from 'child_process';
 import { EventEmitter } from 'events';
 import { store, StoredMCPLogEntry } from './store';
+import { BrowserWindow } from 'electron';
 
 // Control logging
 const LOG_ENABLED = process.type === 'browser';
+
+// Late-bound ConsoleWindowManager (to avoid circular dependencies)
+let consoleWindowManager: any = null;
+const getConsoleWindowManager = async () => {
+  if (!consoleWindowManager) {
+    try {
+      const module = await import('./ConsoleWindowManager');
+      consoleWindowManager = module.consoleWindowManager;
+    } catch (e) {
+      // ConsoleWindowManager not available yet
+    }
+  }
+  return consoleWindowManager;
+};
 
 // JSON-RPC types
 interface JsonRpcRequest {
@@ -87,7 +102,7 @@ class MCPClient extends EventEmitter {
   }
 
   /**
-   * Add an MCP log entry to persistent storage
+   * Add an MCP log entry to persistent storage and forward to PowerHub Console
    */
   public addMCPLog(entry: Omit<StoredMCPLogEntry, 'id' | 'sessionId'>): void {
     const fullEntry: StoredMCPLogEntry = {
@@ -107,10 +122,24 @@ class MCPClient extends EventEmitter {
     }
 
     (store as any).set('mcpLogs', logs);
-    
+
     // Emit event for real-time UI updates
     this.emit('log', fullEntry);
-    
+
+    // Forward log to PowerHub Console window
+    getConsoleWindowManager().then(manager => {
+      if (manager) {
+        manager.sendMCPLog(fullEntry);
+      }
+    }).catch(() => { /* ignore if not available */ });
+
+    // Also send via IPC to all renderer windows
+    BrowserWindow.getAllWindows().forEach(win => {
+      if (!win.isDestroyed()) {
+        win.webContents.send('mcp-log', fullEntry);
+      }
+    });
+
     if (LOG_ENABLED) {
       console.log(`[MCP Log] ${entry.type}: ${entry.mcpName} - ${entry.message}`);
     }
@@ -175,7 +204,7 @@ class MCPClient extends EventEmitter {
     try {
       // Initialize the MCP connection
       await this.initializeConnection(connection);
-      
+
       // List available tools
       await this.listTools(serverId);
 
@@ -215,7 +244,7 @@ class MCPClient extends EventEmitter {
     // Handle stdout (JSON-RPC responses)
     process.stdout.on('data', (data: Buffer) => {
       this.logBuffer += data.toString();
-      
+
       // Process complete JSON-RPC messages (newline-delimited)
       const lines = this.logBuffer.split('\n');
       this.logBuffer = lines.pop() || ''; // Keep incomplete line in buffer
@@ -305,7 +334,7 @@ class MCPClient extends EventEmitter {
   private async sendRequest(connection: MCPServerConnection, method: string, params?: any): Promise<any> {
     return new Promise((resolve, reject) => {
       const id = this.requestIdCounter++;
-      
+
       const request: JsonRpcRequest = {
         jsonrpc: '2.0',
         id,
@@ -321,7 +350,7 @@ class MCPClient extends EventEmitter {
       connection.pendingRequests.set(id, { resolve, reject, timeout });
 
       const requestStr = JSON.stringify(request) + '\n';
-      
+
       if (connection.process.stdin) {
         connection.process.stdin.write(requestStr);
       } else {
@@ -355,7 +384,7 @@ class MCPClient extends EventEmitter {
       jsonrpc: '2.0',
       method: 'notifications/initialized'
     };
-    
+
     if (connection.process.stdin) {
       connection.process.stdin.write(JSON.stringify(notification) + '\n');
     }
@@ -390,7 +419,7 @@ class MCPClient extends EventEmitter {
   ): Promise<MCPToolCallResult> {
     const startTime = Date.now();
     const connection = this.connections.get(serverId);
-    
+
     if (!connection) {
       return {
         success: false,
