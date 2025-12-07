@@ -476,11 +476,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
     }
 
+    // Listen for direct auth tokens from website deep link (main process -> renderer)
+    // This is the PRIMARY flow when user signs in on the website and returns to the app
+    let authTokensCleanup: (() => void) | undefined
+    if (window.supabaseAuthAPI?.onAuthTokens) {
+      authTokensCleanup = window.supabaseAuthAPI.onAuthTokens(async (data) => {
+        if (!mounted) return
+
+        console.log('[Auth] Received auth tokens from website deep link:', data.email)
+
+        try {
+          // Set session directly from tokens received from website
+          const { data: sessionData, error } = await supabase.auth.setSession({
+            access_token: data.accessToken,
+            refresh_token: data.refreshToken
+          })
+
+          if (error) {
+            console.error('[Auth] Failed to set session from website tokens:', error.message)
+            setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+            return
+          }
+
+          if (sessionData.session?.user) {
+            const profile = await fetchProfile(sessionData.session.user.id)
+
+            if (!mounted) return
+
+            // Cache the session for instant restoration on next app start
+            authCache.save(sessionData.session.user, sessionData.session, profile)
+
+            setState({
+              user: sessionData.session.user,
+              session: sessionData.session,
+              profile,
+              isLoading: false,
+              isAuthenticated: true,
+              error: null
+            })
+
+            console.log('[Auth] Successfully signed in from website:', sessionData.session.user.email)
+          }
+        } catch (error: any) {
+          console.error('[Auth] Website token handling error:', error)
+          setState(prev => ({ ...prev, isLoading: false, error: error.message }))
+        }
+      })
+    }
+
     return () => {
       mounted = false
       subscription.unsubscribe()
       if (oauthUrlCleanup) oauthUrlCleanup()
       if (oauthCleanup) oauthCleanup()
+      if (authTokensCleanup) authTokensCleanup()
     }
   }, [fetchProfile])
 

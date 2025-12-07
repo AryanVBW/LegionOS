@@ -331,9 +331,8 @@ const App: React.FC = () => {
                       return <ChatWindow onClose={() => setView("queue")} onOpenPowerHub={handleNavigateToMCPStore} />
                     case "auth":
                       return (
-                        <AuthFlow 
+                        <AuthFlow
                           onAuthSuccess={() => setView("queue")}
-                          initialView="login"
                         />
                       )
                     default:
