@@ -79,21 +79,21 @@ function detectRelevantMCPs(message: string): { local: string[]; remote: string[
   const lowerMessage = message.toLowerCase();
   const localMCPs: string[] = [];
   const remoteMCPs: string[] = [];
-  
+
   // Check local MCP keyword mappings
   for (const [mcpName, keywords] of Object.entries(MCP_KEYWORD_MAPPINGS)) {
     if (keywords.some(keyword => lowerMessage.includes(keyword))) {
       localMCPs.push(mcpName);
     }
   }
-  
+
   // Check remote MCP keyword mappings
   for (const [mcpName, keywords] of Object.entries(REMOTE_MCP_KEYWORD_MAPPINGS)) {
     if (keywords.some(keyword => lowerMessage.includes(keyword))) {
       remoteMCPs.push(mcpName);
     }
   }
-  
+
   return { local: localMCPs, remote: remoteMCPs };
 }
 
@@ -101,64 +101,102 @@ function detectRelevantMCPs(message: string): { local: string[]; remote: string[
 function detectRelevantRemoteMCPs(message: string): string[] {
   const lowerMessage = message.toLowerCase();
   const relevantMCPs: string[] = [];
-  
+
   for (const [mcpName, keywords] of Object.entries(REMOTE_MCP_KEYWORD_MAPPINGS)) {
     if (keywords.some(keyword => lowerMessage.includes(keyword))) {
       relevantMCPs.push(mcpName);
     }
   }
-  
+
   return relevantMCPs;
 }
 
 // Get available MCP tools info for system prompt (includes both local and remote)
+// Enhanced to include tool names, descriptions, and schemas for AI to use
 async function getAvailableMCPToolsInfo(): Promise<string> {
   try {
     let toolsInfo = '';
-    
-    // Get local MCP servers
+    const mcpToolsList: { serverId: string; serverName: string; tools: any[] }[] = [];
+
+    // Get local MCP servers with their tools
     const installedServers = getInstalledServers();
     const enabledServers = installedServers.filter(s => s.enabled);
-    
-    if (enabledServers.length > 0) {
-      toolsInfo += '\n\n## Available Local MCP Tools\nYou have access to the following local MCP (Model Context Protocol) tools:\n\n';
-      
-      for (const server of enabledServers) {
-        const status = server.status === 'running' ? '🟢 Active' : '⚪ Available';
-        toolsInfo += `### ${server.name} (${status})\n`;
-        toolsInfo += `ID: ${server.registryId}\n`;
-        
-        // Add tool descriptions if available
-        if (server.transport?.type) {
-          toolsInfo += `Transport: ${server.transport.type}\n`;
+
+    // Get connected servers with their actual tools from mcpClient
+    const connectedServers = mcpClient.getConnectedServers();
+    const allLocalTools = mcpClient.getAllTools();
+
+    if (enabledServers.length > 0 || connectedServers.length > 0) {
+      toolsInfo += '\n\n## 🔧 Available MCP Tools\nYou have access to MCP (Model Context Protocol) tools. To invoke any MCP tool, use this format:\n';
+      toolsInfo += '```\n[MCP_CALL: serverId|toolName|{"param1":"value1","param2":"value2"}]\n```\n\n';
+      toolsInfo += '**Example:**\n```\n[MCP_CALL: mcp-server-filesystem|read_file|{"path":"/Users/example/file.txt"}]\n```\n\n';
+
+      // List connected servers with their actual tools
+      for (const server of connectedServers) {
+        const tools = allLocalTools.get(server.serverId) || [];
+        toolsInfo += `### ${server.serverName} (🟢 Connected)\n`;
+        toolsInfo += `Server ID: \`${server.serverId}\`\n`;
+
+        if (tools.length > 0) {
+          toolsInfo += `**Available Tools:**\n`;
+          for (const tool of tools) {
+            toolsInfo += `- \`${tool.name}\`${tool.description ? `: ${tool.description}` : ''}\n`;
+            // Include input schema if available
+            if (tool.inputSchema?.properties) {
+              const params = Object.keys(tool.inputSchema.properties);
+              const required = tool.inputSchema.required || [];
+              toolsInfo += `  Parameters: ${params.map(p => required.includes(p) ? `${p} (required)` : p).join(', ')}\n`;
+            }
+          }
+          mcpToolsList.push({ serverId: server.serverId, serverName: server.serverName, tools });
+        } else {
+          toolsInfo += `Tools: (run \`tools/list\` to discover)\n`;
         }
         toolsInfo += '\n';
       }
+
+      // List enabled but not yet connected servers
+      for (const server of enabledServers) {
+        const isConnected = connectedServers.some(c => c.serverId === server.id);
+        if (!isConnected) {
+          const status = server.status === 'running' ? '🟡 Running (connecting...)' : '⚪ Not Started';
+          toolsInfo += `### ${server.name} (${status})\n`;
+          toolsInfo += `Server ID: \`${server.id}\`\n`;
+          toolsInfo += `Note: Start this server in PowerHub Store to use its tools.\n\n`;
+        }
+      }
     }
-    
+
     // Get remote MCP servers
     try {
-      const { getConnectedRemoteServers, getAvailableRemoteMCPToolsInfo } = await import('./RemoteMCPManager');
+      const { getConnectedRemoteServers } = await import('./RemoteMCPManager');
       const remoteServers = getConnectedRemoteServers();
-      
+
       if (remoteServers.length > 0) {
-        toolsInfo += '\n\n## Available Remote MCP Tools\nYou also have access to these remote MCP servers (🌐 cloud-hosted):\n\n';
-        
+        toolsInfo += '\n## 🌐 Remote MCP Tools\n';
+        toolsInfo += 'For remote MCP tools, use:\n```\n[REMOTE_MCP_CALL: serverId|toolName|{"param":"value"}]\n```\n\n';
+
         for (const server of remoteServers) {
           toolsInfo += `### ${server.serverName} (🌐 Remote - 🟢 Connected)\n`;
-          toolsInfo += `URL: ${server.url}\n`;
-          toolsInfo += `Tools: ${server.tools.map((t: any) => t.name).join(', ')}\n\n`;
+          toolsInfo += `Server ID: \`${server.serverId}\`\n`;
+          if (server.tools && server.tools.length > 0) {
+            toolsInfo += `**Available Tools:**\n`;
+            for (const tool of server.tools) {
+              toolsInfo += `- \`${tool.name}\`${tool.description ? `: ${tool.description}` : ''}\n`;
+            }
+          }
+          toolsInfo += '\n';
         }
       }
     } catch (remoteError) {
       // Remote MCP not available, continue with local only
       if (LOG_ENABLED) console.log('Remote MCP not available:', remoteError);
     }
-    
+
     if (toolsInfo) {
-      toolsInfo += `\n**Important**: When the user mentions any of these services (Figma, GitHub, Supabase, Notion, Sentry, Cloudflare, etc.), automatically use the corresponding MCP tools to help them. You don't need to ask - just use the tools directly. Remote tools are accessed via HTTP and may require authentication.\n`;
+      toolsInfo += `\n**IMPORTANT**: When a task requires MCP tools (e.g., database queries, file operations, GitHub, Figma, etc.), use \`[MCP_CALL: ...]\` INSTEAD of \`[EXECUTE: ...]\`. MCP tools are more powerful and purpose-built for these integrations.\n`;
     }
-    
+
     return toolsInfo;
   } catch (error) {
     if (LOG_ENABLED) console.error('Error getting MCP tools info:', error);
@@ -187,12 +225,12 @@ function getAIConfig(): { provider: AIProvider; apiKey: string; model: string } 
       }
       return null
     }
-    
+
     const currentProvider = settings.providers[settings.selectedProvider]
     if (!currentProvider.apiKey || !currentProvider.selectedChatModel) {
       return null
     }
-    
+
     return {
       provider: settings.selectedProvider,
       apiKey: currentProvider.apiKey,
@@ -220,11 +258,11 @@ export class ChatHelper {
       // Load persisted messages from current session
       const persistedMessages = chatHistoryManager.getCurrentSessionMessages();
       const systemMessage = await this.getSystemMessage();
-      
+
       if (persistedMessages && persistedMessages.length > 0) {
         // Start with system message
         this.messages = [systemMessage];
-        
+
         // Add persisted messages (excluding system messages)
         for (const msg of persistedMessages) {
           if (msg.role !== 'system') {
@@ -234,13 +272,13 @@ export class ChatHelper {
             });
           }
         }
-        
+
         if (LOG_ENABLED) console.log(`ChatHelper loaded ${persistedMessages.length} messages from history`);
       } else {
         // Initialize with just system message
         this.messages = [systemMessage];
       }
-      
+
       this.isInitialized = true;
     } catch (error) {
       if (LOG_ENABLED) console.error('Error loading chat history:', error);
@@ -254,18 +292,18 @@ export class ChatHelper {
    */
   private async getSystemMessage(): Promise<ChatMessage> {
     const platform = process.platform === 'darwin' ? 'macOS' : process.platform === 'win32' ? 'Windows' : 'Linux';
-    
+
     // Get execution context for enhanced capabilities
     let executionContext = '';
     try {
       const context = await executionAgent.buildExecutionContext();
-      
+
       // Add installed apps info
       const ides = context.installedApps.filter(a => a.type === 'ide').map(a => a.name);
       const designTools = context.installedApps.filter(a => a.type === 'design').map(a => a.name);
       const browsers = context.installedApps.filter(a => a.type === 'browser').map(a => a.name);
       const dbTools = context.installedApps.filter(a => a.type === 'database').map(a => a.name);
-      
+
       executionContext = `
 
 ## System Context (Auto-detected)
@@ -282,7 +320,7 @@ ${context.availableMCPs.map(m => `- **${m.name}**: ${m.enabled ? '✅ Enabled' :
     } catch (error) {
       console.error('Error building execution context:', error);
     }
-    
+
     return {
       role: 'system',
       content: `You are an **AUTONOMOUS EXECUTION AGENT** for ${platform}. You have DIRECT ACCESS to the terminal and can execute ANY command. You operate like Claude Code, Cursor Agent, or Gemini CLI - you THINK, DECIDE, and EXECUTE.
@@ -360,9 +398,25 @@ Example:
 To open applications: \`[OPEN_APP: Application Name]\`
 Example: [OPEN_APP: Visual Studio Code]
 
-## 🔗 MCP TOOLS
+## 🔗 MCP TOOLS (External Service Integrations)
 
-You also have access to MCP (Model Context Protocol) integrations for external services like Figma, Supabase, GitHub, Notion, etc. Use these when the task involves those platforms.
+You have access to MCP (Model Context Protocol) tools for external services (Figma, Supabase, GitHub, Slack, databases, etc.).
+
+**MCP Tool Invocation Format:**
+\`\`\`
+[MCP_CALL: serverId|toolName|{"param1":"value1"}]
+\`\`\`
+
+**When to use MCP vs EXECUTE:**
+- Use \`[MCP_CALL: ...]\` for: database queries, API integrations, file system operations via MCP servers, GitHub, Figma, Notion, etc.
+- Use \`[EXECUTE: ...]\` for: direct terminal commands, system utilities, shell scripts
+
+**MCP Examples:**
+- Query Supabase: \`[MCP_CALL: mcp-server-supabase|execute_sql|{"query":"SELECT * FROM users LIMIT 5"}]\`
+- Read file via MCP: \`[MCP_CALL: mcp-server-filesystem|read_file|{"path":"/path/to/file.txt"}]\`
+- List GitHub repos: \`[MCP_CALL: mcp-server-github|search_repositories|{"query":"language:typescript"}]\`
+
+The available MCP tools will be listed below. If no MCP servers are connected, you may suggest the user install them from PowerHub Store.
 ${executionContext}
 
 ## 🎯 REMEMBER
@@ -399,11 +453,11 @@ You are an autonomous agent. Act like one.`
     const executePattern = /\[EXECUTE:\s*([^\]]+)\]/gi;
     const commands: string[] = [];
     let match;
-    
+
     while ((match = executePattern.exec(response)) !== null) {
       commands.push(match[1].trim());
     }
-    
+
     return commands;
   }
 
@@ -414,12 +468,65 @@ You are an autonomous agent. Act like one.`
     const openAppPattern = /\[OPEN_APP:\s*([^\]]+)\]/gi;
     const apps: string[] = [];
     let match;
-    
+
     while ((match = openAppPattern.exec(response)) !== null) {
       apps.push(match[1].trim());
     }
-    
+
     return apps;
+  }
+
+  /**
+   * Parse AI response for [MCP_CALL: serverId|toolName|args] patterns
+   * Format: [MCP_CALL: serverId|toolName|{"arg1":"value1","arg2":"value2"}]
+   */
+  private parseMCPCalls(response: string): Array<{ serverId: string; toolName: string; args: Record<string, any> }> {
+    const mcpCallPattern = /\[MCP_CALL:\s*([^|]+)\|([^|]+)\|([^\]]+)\]/gi;
+    const calls: Array<{ serverId: string; toolName: string; args: Record<string, any> }> = [];
+    let match;
+
+    while ((match = mcpCallPattern.exec(response)) !== null) {
+      const serverId = match[1].trim();
+      const toolName = match[2].trim();
+      const argsStr = match[3].trim();
+
+      try {
+        const args = JSON.parse(argsStr);
+        calls.push({ serverId, toolName, args });
+      } catch (parseError) {
+        // If JSON parsing fails, try to extract as empty object
+        if (LOG_ENABLED) console.warn(`Failed to parse MCP_CALL args: ${argsStr}`);
+        calls.push({ serverId, toolName, args: {} });
+      }
+    }
+
+    return calls;
+  }
+
+  /**
+   * Parse AI response for [REMOTE_MCP_CALL: serverId|toolName|args] patterns
+   * Format: [REMOTE_MCP_CALL: serverId|toolName|{"arg1":"value1"}]
+   */
+  private parseRemoteMCPCalls(response: string): Array<{ serverId: string; toolName: string; args: Record<string, any> }> {
+    const remoteMcpCallPattern = /\[REMOTE_MCP_CALL:\s*([^|]+)\|([^|]+)\|([^\]]+)\]/gi;
+    const calls: Array<{ serverId: string; toolName: string; args: Record<string, any> }> = [];
+    let match;
+
+    while ((match = remoteMcpCallPattern.exec(response)) !== null) {
+      const serverId = match[1].trim();
+      const toolName = match[2].trim();
+      const argsStr = match[3].trim();
+
+      try {
+        const args = JSON.parse(argsStr);
+        calls.push({ serverId, toolName, args });
+      } catch (parseError) {
+        if (LOG_ENABLED) console.warn(`Failed to parse REMOTE_MCP_CALL args: ${argsStr}`);
+        calls.push({ serverId, toolName, args: {} });
+      }
+    }
+
+    return calls;
   }
 
   /**
@@ -431,13 +538,13 @@ You are an autonomous agent. Act like one.`
     const mcpLogsForResponse: any[] = [];
     const terminalLogsForResponse: any[] = [];
     const mcpUsed: string[] = [];
-    
+
     // Save user message to persistent history
     chatHistoryManager.addMessage('user', userMessage);
-    
+
     // Get MCP tools info to add context
     const mcpToolsInfo = await getAvailableMCPToolsInfo();
-    
+
     // Add user message to the conversation history
     this.messages.push({
       role: 'user',
@@ -446,19 +553,19 @@ You are an autonomous agent. Act like one.`
 
     try {
       if (LOG_ENABLED) console.log('Sending message to AI service (autonomous agent mode)');
-      
+
       // Get AI configuration from store
       const aiConfig = getAIConfig();
       if (!aiConfig) {
         throw new Error('AI settings not configured');
       }
-      
+
       // Update system message with MCP tools info
       if (this.messages[0].role === 'system' && mcpToolsInfo) {
         const baseSystemMessage = this.messages[0].content.split('\n\n## Available MCP Tools')[0];
         this.messages[0].content = baseSystemMessage + mcpToolsInfo;
       }
-      
+
       // Use AI service for chat completion
       const aiService = getAIService();
       const aiServiceInstance = new aiService();
@@ -472,22 +579,22 @@ You are an autonomous agent. Act like one.`
       );
 
       let assistantMessage = 'Sorry, I couldn\'t generate a response.';
-      
+
       if (response.success && response.data) {
         assistantMessage = response.data;
       } else if (response.error) {
         throw new Error(response.error);
       }
-      
+
       // Parse AI response for commands and apps to execute
       const commandsToExecute = this.parseExecuteCommands(assistantMessage);
       const appsToOpen = this.parseOpenAppCommands(assistantMessage);
-      
+
       // Handle app opening requests
       if (appsToOpen.length > 0) {
         if (LOG_ENABLED) console.log('AI requested app opening:', appsToOpen);
         mcpUsed.push('app_launcher');
-        
+
         for (const appName of appsToOpen) {
           try {
             const result = await executionAgent.openAppByName(appName);
@@ -495,7 +602,7 @@ You are an autonomous agent. Act like one.`
               type: result.success ? 'success' : 'error',
               message: result.message
             });
-            
+
             // Clean up the [OPEN_APP: ...] tag from the response
             assistantMessage = assistantMessage.replace(
               new RegExp(`\\[OPEN_APP:\\s*${appName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\]`, 'gi'),
@@ -510,23 +617,23 @@ You are an autonomous agent. Act like one.`
           }
         }
       }
-      
+
       if (commandsToExecute.length > 0) {
         if (LOG_ENABLED) console.log('AI autonomously executing commands:', commandsToExecute);
         mcpUsed.push('system_console');
-        
+
         // Execute each command - logs stream to System Console in real-time
         const executionResults: { command: string; result: ExecutionResult }[] = [];
-        
+
         for (const command of commandsToExecute) {
           // Execute command - terminalExecutor emits logs to System Console
           // The command and its output will be visible in the console
           const result = await terminalExecutor.executeCommand(command, {
             description: `Executing: ${command}`
           });
-          
+
           executionResults.push({ command, result });
-          
+
           // Log to terminal logs for response
           terminalLogsForResponse.push({
             type: result.exitCode === 0 ? 'success' : 'error',
@@ -536,14 +643,14 @@ You are an autonomous agent. Act like one.`
             exitCode: result.exitCode
           });
         }
-        
+
         // Build context with execution results for AI to interpret
         let executionContext = '\n\n[EXECUTION RESULTS]\n';
         executionContext += 'Commands executed. Present results to user with:\n';
         executionContext += '- ✅ for success, ❌ for failure\n';
         executionContext += '- Clean, formatted output (tables, bullet points)\n';
         executionContext += '- Brief summary of what was found/done\n\n';
-        
+
         for (const { command, result } of executionResults) {
           executionContext += `Command: ${command}\n`;
           executionContext += `Exit Code: ${result.exitCode}\n`;
@@ -553,7 +660,7 @@ You are an autonomous agent. Act like one.`
           }
           executionContext += '---\n';
         }
-        
+
         // Clean up [EXECUTE: ...] tags from the original message
         for (const command of commandsToExecute) {
           assistantMessage = assistantMessage.replace(
@@ -562,18 +669,18 @@ You are an autonomous agent. Act like one.`
           );
         }
         assistantMessage = assistantMessage.trim();
-        
+
         // Add execution results to conversation for second AI call
         this.messages.push({
           role: 'assistant',
           content: assistantMessage || 'Executing commands...'
         });
-        
+
         this.messages.push({
           role: 'user',
           content: executionContext
         });
-        
+
         // Second AI call - interpret the results and provide summary
         response = await aiServiceInstance.sendChatMessage(
           this.messages,
@@ -581,16 +688,164 @@ You are an autonomous agent. Act like one.`
           aiConfig.apiKey,
           aiConfig.model
         );
-        
+
         if (response.success && response.data) {
           assistantMessage = response.data;
         }
-        
+
         // Remove the execution context message from history (it was just for processing)
         this.messages.pop();
         this.messages.pop();
       }
-      
+
+      // Execute MCP_CALL tools from AI response
+      const mcpCalls = this.parseMCPCalls(assistantMessage);
+      if (mcpCalls.length > 0) {
+        if (LOG_ENABLED) console.log('AI requested MCP tool calls:', mcpCalls);
+
+        const mcpExecutionResults: Array<{ serverId: string; toolName: string; result: MCPToolCallResult }> = [];
+
+        for (const call of mcpCalls) {
+          mcpUsed.push(`${call.serverId}:${call.toolName}`);
+
+          // Check if server is connected
+          if (!mcpClient.isServerConnected(call.serverId)) {
+            // Try to find the server by partial match (e.g., "filesystem" might match "mcp-server-filesystem")
+            const serverInfo = mcpClient.findToolServer(call.toolName);
+            if (serverInfo) {
+              call.serverId = serverInfo.serverId;
+            } else {
+              mcpLogsForResponse.push({
+                type: 'error',
+                mcpName: call.serverId,
+                message: `Server not connected: ${call.serverId}. Please start it in PowerHub Store.`,
+                toolName: call.toolName
+              });
+              continue;
+            }
+          }
+
+          // Execute the MCP tool call
+          const result = await mcpClient.callTool(call.serverId, call.toolName, call.args);
+          mcpExecutionResults.push({ serverId: call.serverId, toolName: call.toolName, result });
+
+          // Add to logs for response
+          mcpLogsForResponse.push({
+            type: result.success ? 'success' : 'error',
+            mcpName: mcpClient.getConnectedServers().find(s => s.serverId === call.serverId)?.serverName || call.serverId,
+            message: result.success
+              ? `✅ ${call.toolName} executed (${result.executionTime}ms)`
+              : `❌ ${call.toolName} failed: ${result.error}`,
+            toolName: call.toolName,
+            toolArgs: call.args,
+            toolResult: result.result
+          });
+        }
+
+        // If we have MCP results, send them back to AI for interpretation
+        if (mcpExecutionResults.length > 0) {
+          let mcpResultContext = '\n\n[MCP TOOL RESULTS]\n';
+          mcpResultContext += 'MCP tools executed. Present results to user with:\n';
+          mcpResultContext += '- ✅ for success, ❌ for failure\n';
+          mcpResultContext += '- Clean, formatted output\n';
+          mcpResultContext += '- Actionable summary\n\n';
+
+          for (const { serverId, toolName, result } of mcpExecutionResults) {
+            mcpResultContext += `Tool: ${toolName} (Server: ${serverId})\n`;
+            mcpResultContext += `Success: ${result.success}\n`;
+            if (result.success && result.result) {
+              const resultStr = typeof result.result === 'string'
+                ? result.result
+                : JSON.stringify(result.result, null, 2);
+              mcpResultContext += `Result:\n${resultStr.substring(0, 2000)}${resultStr.length > 2000 ? '...(truncated)' : ''}\n`;
+            }
+            if (!result.success && result.error) {
+              mcpResultContext += `Error: ${result.error}\n`;
+            }
+            mcpResultContext += `Execution Time: ${result.executionTime}ms\n`;
+            mcpResultContext += '---\n';
+          }
+
+          // Clean up [MCP_CALL: ...] tags from the original message
+          for (const call of mcpCalls) {
+            const escapedArgs = JSON.stringify(call.args).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            assistantMessage = assistantMessage.replace(
+              new RegExp(`\\[MCP_CALL:\\s*${call.serverId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\|${call.toolName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\|[^\\]]+\\]`, 'gi'),
+              ''
+            );
+          }
+          assistantMessage = assistantMessage.trim();
+
+          // Add to conversation for AI interpretation
+          this.messages.push({
+            role: 'assistant',
+            content: assistantMessage || 'Executing MCP tools...'
+          });
+
+          this.messages.push({
+            role: 'user',
+            content: mcpResultContext
+          });
+
+          // Second AI call - interpret MCP results
+          const aiService = getAIService();
+          const aiServiceInstance = new aiService();
+          const aiConfig = getAIConfig();
+
+          if (aiConfig) {
+            response = await aiServiceInstance.sendChatMessage(
+              this.messages,
+              aiConfig.provider,
+              aiConfig.apiKey,
+              aiConfig.model
+            );
+
+            if (response.success && response.data) {
+              assistantMessage = response.data;
+            }
+          }
+
+          // Remove temporary context messages
+          this.messages.pop();
+          this.messages.pop();
+        }
+      }
+
+      // Execute Remote MCP_CALL tools from AI response
+      const remoteMcpCalls = this.parseRemoteMCPCalls(assistantMessage);
+      if (remoteMcpCalls.length > 0) {
+        if (LOG_ENABLED) console.log('AI requested Remote MCP tool calls:', remoteMcpCalls);
+
+        try {
+          const { remoteMCPClient } = await import('./RemoteMCPClient');
+
+          for (const call of remoteMcpCalls) {
+            mcpUsed.push(`remote:${call.serverId}:${call.toolName}`);
+
+            const result = await remoteMCPClient.callTool(call.serverId, call.toolName, call.args);
+
+            mcpLogsForResponse.push({
+              type: result.success ? 'success' : 'error',
+              mcpName: `🌐 ${call.serverId}`,
+              message: result.success
+                ? `✅ ${call.toolName} executed (${result.executionTime}ms)`
+                : `❌ ${call.toolName} failed: ${result.error}`,
+              toolName: call.toolName,
+              toolArgs: call.args,
+              toolResult: result.result
+            });
+
+            // Clean up the tag from response
+            assistantMessage = assistantMessage.replace(
+              new RegExp(`\\[REMOTE_MCP_CALL:\\s*${call.serverId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\|${call.toolName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\|[^\\]]+\\]`, 'gi'),
+              result.success ? `✅ ${call.toolName} completed` : `❌ ${call.toolName} failed`
+            );
+          }
+        } catch (remoteError) {
+          if (LOG_ENABLED) console.error('Remote MCP not available:', remoteError);
+        }
+      }
+
       // Execute Browser MCP tools if relevant
       if (relevantMCPs.local.includes('browser')) {
         const toolResults = await this.executeBrowserMCPTools(userMessage, assistantMessage);
@@ -600,17 +855,17 @@ You are an autonomous agent. Act like one.`
             mcpLogsForResponse.push({
               type: result.success ? 'success' : 'error',
               mcpName: 'Browser MCP',
-              message: result.success 
-                ? `✅ ${result.toolName} executed successfully` 
+              message: result.success
+                ? `✅ ${result.toolName} executed successfully`
                 : `❌ ${result.toolName} failed: ${result.error}`,
               toolName: result.toolName
             });
-            
+
             if (result.success) {
               assistantMessage += `\n\n🔧 **Tool Executed:** ${result.toolName}\n✅ Action completed successfully.`;
               if (result.result) {
-                const resultStr = typeof result.result === 'string' 
-                  ? result.result 
+                const resultStr = typeof result.result === 'string'
+                  ? result.result
                   : JSON.stringify(result.result, null, 2);
                 if (resultStr.length < 500) {
                   assistantMessage += `\n\`\`\`\n${resultStr}\n\`\`\``;
@@ -622,13 +877,13 @@ You are an autonomous agent. Act like one.`
           }
         }
       }
-      
+
       // Add assistant's response to conversation history
       this.messages.push({
         role: 'assistant',
         content: assistantMessage
       });
-      
+
       // Save assistant message to persistent history
       chatHistoryManager.addMessage('assistant', assistantMessage, mcpUsed.length > 0 ? mcpUsed : undefined);
 
@@ -640,18 +895,18 @@ You are an autonomous agent. Act like one.`
         ];
       }
 
-      return { 
-        text: assistantMessage, 
+      return {
+        text: assistantMessage,
         mcpUsed: mcpUsed.length > 0 ? mcpUsed : undefined,
         mcpLogs: mcpLogsForResponse.length > 0 ? mcpLogsForResponse : undefined,
         terminalLogs: terminalLogsForResponse.length > 0 ? terminalLogsForResponse : undefined
       };
     } catch (error: any) {
       if (LOG_ENABLED) console.error('Error calling AI service:', error);
-      
+
       const errorMsg = error.message || '';
       let errorResponse = '';
-      
+
       if (errorMsg.includes('credits') || errorMsg.includes('429') || errorMsg.includes('quota')) {
         errorResponse = '⚠️ API quota exceeded. Please wait a moment and try again, or check your API credits/quota.';
       } else if (errorMsg.includes('401') || errorMsg.includes('403') || errorMsg.includes('Invalid API Key')) {
@@ -665,27 +920,27 @@ You are an autonomous agent. Act like one.`
       } else {
         errorResponse = `❌ Error: ${errorMsg || 'Failed to communicate with the AI service. Please try again.'}`;
       }
-      
+
       // Save error response to history
       chatHistoryManager.addMessage('assistant', errorResponse);
-      
+
       return { text: errorResponse };
     }
   }
-  
+
   /**
    * Execute Browser MCP tools based on user intent
    */
   private async executeBrowserMCPTools(userMessage: string, aiResponse: string): Promise<MCPToolCallResult[]> {
     const results: MCPToolCallResult[] = [];
     const lowerMessage = userMessage.toLowerCase();
-    
+
     // Find Browser MCP server
     const installedServers = getInstalledServers();
-    const browserServer = installedServers.find(s => 
+    const browserServer = installedServers.find(s =>
       s.registryId.includes('browser') && s.enabled
     );
-    
+
     if (!browserServer) {
       mcpClient.addMCPLog({
         timestamp: Date.now(),
@@ -695,7 +950,7 @@ You are an autonomous agent. Act like one.`
       });
       return results;
     }
-    
+
     // Ensure server is running
     if (browserServer.status !== 'running') {
       mcpClient.addMCPLog({
@@ -704,7 +959,7 @@ You are an autonomous agent. Act like one.`
         mcpName: 'Browser MCP',
         message: 'Starting Browser MCP server...'
       });
-      
+
       const started = await startServer(browserServer.id);
       if (!started) {
         mcpClient.addMCPLog({
@@ -716,19 +971,19 @@ You are an autonomous agent. Act like one.`
         return results;
       }
     }
-    
+
     // Parse user intent and execute appropriate tools
     // Check for navigation/open tab intent
-    const navigateMatch = lowerMessage.match(BROWSER_TOOL_PATTERNS.navigate) || 
-                          lowerMessage.match(BROWSER_TOOL_PATTERNS.openTab);
-    
+    const navigateMatch = lowerMessage.match(BROWSER_TOOL_PATTERNS.navigate) ||
+      lowerMessage.match(BROWSER_TOOL_PATTERNS.openTab);
+
     if (navigateMatch) {
       let url = navigateMatch[1];
       // Add https:// if no protocol specified
       if (!url.startsWith('http://') && !url.startsWith('https://')) {
         url = 'https://' + url;
       }
-      
+
       mcpClient.addMCPLog({
         timestamp: Date.now(),
         type: 'action',
@@ -737,19 +992,19 @@ You are an autonomous agent. Act like one.`
         toolName: 'navigate',
         toolArgs: { url }
       });
-      
+
       // Execute via shell.openExternal as fallback since Browser MCP requires extension
       try {
         const { shell } = require('electron');
         await shell.openExternal(url);
-        
+
         results.push({
           success: true,
           result: `Opened ${url} in default browser`,
           toolName: 'navigate',
           executionTime: 100
         });
-        
+
         mcpClient.addMCPLog({
           timestamp: Date.now(),
           type: 'success',
@@ -765,7 +1020,7 @@ You are an autonomous agent. Act like one.`
           toolName: 'navigate',
           executionTime: 0
         });
-        
+
         mcpClient.addMCPLog({
           timestamp: Date.now(),
           type: 'error',
@@ -775,7 +1030,7 @@ You are an autonomous agent. Act like one.`
         });
       }
     }
-    
+
     // Check for screenshot intent
     if (BROWSER_TOOL_PATTERNS.screenshot.test(lowerMessage)) {
       mcpClient.addMCPLog({
@@ -785,7 +1040,7 @@ You are an autonomous agent. Act like one.`
         message: 'Taking screenshot...',
         toolName: 'screenshot'
       });
-      
+
       // Note: Full screenshot functionality requires Browser MCP extension
       results.push({
         success: false,
@@ -794,7 +1049,7 @@ You are an autonomous agent. Act like one.`
         executionTime: 0
       });
     }
-    
+
     return results;
   }
 
