@@ -72,12 +72,38 @@ const LEGACY_CACHE_KEYS = {
 // Secure cache helper functions using encrypted storage
 const authCache = {
   save: (user: User | null, session: Session | null, profile: Profile | null) => {
+    console.log('[AuthCache] save() called with:', {
+      hasUser: !!user,
+      userId: user?.id,
+      userEmail: user?.email,
+      hasSession: !!session,
+      hasAccessToken: !!session?.access_token,
+      accessTokenLength: session?.access_token?.length,
+      hasRefreshToken: !!session?.refresh_token,
+      refreshTokenLength: session?.refresh_token?.length,
+      sessionExpiresAt: session?.expires_at,
+      hasProfile: !!profile
+    })
+
     try {
       if (user && session) {
+        // Validate required fields
+        if (!session.access_token) {
+          console.error('[AuthCache] Cannot save: missing access_token')
+          return
+        }
+        if (!session.refresh_token) {
+          console.error('[AuthCache] Cannot save: missing refresh_token')
+          return
+        }
+
         // Calculate expiration timestamp
         const expiresAt = session.expires_at
           ? new Date(session.expires_at * 1000).getTime()
           : Date.now() + (60 * 60 * 1000) // Default 1 hour if not provided
+
+        console.log('[AuthCache] Calculated expiresAt:', expiresAt, 'from session.expires_at:', session.expires_at)
+        console.log('[AuthCache] Calling secureStorage.saveSession...')
 
         // Save to secure storage with encryption
         secureStorage.saveSession({
@@ -90,24 +116,49 @@ const authCache = {
           cachedAt: Date.now()
         })
 
+        console.log('[AuthCache] secureStorage.saveSession completed')
+
         // Clear legacy cache
         authCache.clearLegacyCache()
 
+        // Verify the save worked by checking metadata
+        const metadata = secureStorage.getSessionMetadata()
+        console.log('[AuthCache] Verification - stored metadata:', metadata)
+
         console.log('[Auth] Session cached securely with encryption')
+      } else {
+        console.warn('[AuthCache] save() called with null user or session, skipping')
       }
     } catch (error) {
-      console.warn('[Auth] Failed to cache session:', error)
+      console.error('[Auth] Failed to cache session:', error)
+      console.error('[Auth] Cache error details:', {
+        name: (error as Error)?.name,
+        message: (error as Error)?.message
+      })
     }
   },
 
   load: (): { user: User | null; session: Session | null; profile: Profile | null; isValid: boolean } => {
+    console.log('[AuthCache] load() called - checking for cached session')
+
     try {
       // Try to load from secure storage first
+      console.log('[AuthCache] Attempting to load from secure storage...')
       const secureData = secureStorage.loadSession()
 
       if (secureData) {
+        console.log('[AuthCache] Secure data found:', {
+          userId: secureData.user?.id,
+          userEmail: secureData.user?.email,
+          hasSession: !!secureData.session,
+          hasAccessToken: !!secureData.accessToken,
+          expiresAt: secureData.expiresAt,
+          cachedAt: secureData.cachedAt
+        })
+
         // Validate session is not expired
         const isValid = secureStorage.hasValidSession()
+        console.log('[AuthCache] Session validity check:', isValid)
 
         if (isValid) {
           const age = Math.round((Date.now() - secureData.cachedAt) / 1000 / 60)
@@ -120,16 +171,26 @@ const authCache = {
             isValid: true
           }
         } else {
-          console.log('[Auth] Secure session expired or invalid')
+          console.log('[Auth] Secure session expired or invalid, clearing...')
           secureStorage.clearSession()
         }
+      } else {
+        console.log('[AuthCache] No secure data found in storage')
       }
 
       // Fallback: Try legacy cache for migration
+      console.log('[AuthCache] Checking legacy cache...')
       const userStr = localStorage.getItem(LEGACY_CACHE_KEYS.USER)
       const sessionStr = localStorage.getItem(LEGACY_CACHE_KEYS.SESSION)
       const profileStr = localStorage.getItem(LEGACY_CACHE_KEYS.PROFILE)
       const timestampStr = localStorage.getItem(LEGACY_CACHE_KEYS.TIMESTAMP)
+
+      console.log('[AuthCache] Legacy cache check:', {
+        hasUser: !!userStr,
+        hasSession: !!sessionStr,
+        hasProfile: !!profileStr,
+        hasTimestamp: !!timestampStr
+      })
 
       if (userStr && sessionStr) {
         console.log('[Auth] Migrating from legacy cache to secure storage')
@@ -147,12 +208,15 @@ const authCache = {
           authCache.save(user, session, profile)
 
           return { user, session, profile, isValid: true }
+        } else {
+          console.log('[AuthCache] Legacy cache too old, ignoring')
         }
       }
 
+      console.log('[AuthCache] No valid cached session found')
       return { user: null, session: null, profile: null, isValid: false }
     } catch (error) {
-      console.warn('[Auth] Failed to load cached session:', error)
+      console.error('[Auth] Failed to load cached session:', error)
       return { user: null, session: null, profile: null, isValid: false }
     }
   },
@@ -181,13 +245,21 @@ const authCache = {
 
 // Provider component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  console.log('[Auth] AuthProvider rendering...')
+
   // Try to load from cache immediately for instant UI
   const cachedData = authCache.load()
+  console.log('[Auth] authCache.load() returned:', {
+    hasUser: !!cachedData.user,
+    hasSession: !!cachedData.session,
+    isValid: cachedData.isValid,
+    userEmail: cachedData.user?.email
+  })
 
   const [state, setState] = useState<AuthState>(() => {
     // If we have valid cached data, start with it (instant auth)
     if (cachedData.user && cachedData.session && cachedData.isValid) {
-      console.log('[Auth] Starting with cached session for instant auth')
+      console.log('[Auth] Starting with cached session for INSTANT auth - user:', cachedData.user.email)
       return {
         user: cachedData.user,
         session: cachedData.session,
@@ -199,6 +271,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // No cache, start loading
+    console.log('[Auth] No valid cache, starting in loading state')
     return {
       user: null,
       session: null,
@@ -233,14 +306,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Initialize auth state
   useEffect(() => {
     let mounted = true
+    console.log('[Auth] useEffect initializing, cachedData:', {
+      hasUser: !!cachedData.user,
+      hasSession: !!cachedData.session,
+      isValid: cachedData.isValid,
+      userEmail: cachedData.user?.email
+    })
 
     const initializeAuth = async () => {
+      console.log('[Auth] initializeAuth() starting...')
+
       // If we already have cached auth, just do a silent background refresh
       if (cachedData.user && cachedData.session && cachedData.isValid) {
-        console.log('[Auth] Using cached session, doing silent background refresh')
+        console.log('[Auth] Using cached session for instant auth, doing silent background refresh')
+        console.log('[Auth] Cached user:', cachedData.user.email)
 
         // Silent background refresh - don't change loading state
         try {
+          console.log('[Auth] Calling auth.getSession() for background refresh...')
           // Add timeout to prevent hanging
           const sessionPromise = auth.getSession()
           const timeoutPromise = new Promise<{ session: null; error: { message: string } }>((resolve) => {
@@ -248,12 +331,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           })
 
           const { session, error } = await Promise.race([sessionPromise, timeoutPromise])
+          console.log('[Auth] Background refresh result:', { hasSession: !!session, error: error?.message })
 
           if (!mounted) return
 
           if (error || !session) {
             // Session invalid - clear cache and show login
-            console.log('[Auth] Cached session invalid, clearing cache')
+            console.log('[Auth] Cached session invalid after background check, clearing cache')
             authCache.clear()
             setState({
               user: null,
@@ -265,11 +349,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             })
           } else {
             // Session still valid - update cache with fresh data
+            console.log('[Auth] Session validated, updating cache with fresh data')
             const profile = await fetchProfile(session.user.id)
             authCache.save(session.user, session, profile)
 
             if (!mounted) return
 
+            console.log('[Auth] Setting authenticated state after background refresh')
             setState({
               user: session.user,
               session,
@@ -287,6 +373,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // No cache - need to check session from API
+      console.log('[Auth] No cached session found, checking API for existing session...')
       try {
         // Add timeout to prevent infinite loading
         const sessionPromise = auth.getSession()
@@ -295,12 +382,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
 
         const { session, error } = await Promise.race([sessionPromise, timeoutPromise])
+        console.log('[Auth] API session check result:', { hasSession: !!session, error: error?.message })
 
         if (!mounted) return
 
         if (error) {
           console.warn('[Auth] Session error:', error.message)
           // Don't show error, just show login
+          console.log('[Auth] Setting state to unauthenticated (session error)')
           setState({
             user: null,
             session: null,
@@ -313,13 +402,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         if (session?.user) {
+          console.log('[Auth] Found existing session from API for:', session.user.email)
           const profile = await fetchProfile(session.user.id)
 
           if (!mounted) return
 
           // Cache the session
+          console.log('[Auth] Caching session from API')
           authCache.save(session.user, session, profile)
 
+          console.log('[Auth] Setting state to authenticated from API session')
           setState({
             user: session.user,
             session,
@@ -340,6 +432,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // Ignore logging errors
           }
         } else {
+          console.log('[Auth] No session found, showing login screen')
           setState({
             user: null,
             session: null,
@@ -543,17 +636,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // This is the PRIMARY flow when user signs in on the website and returns to the app
     let authTokensCleanup: (() => void) | undefined
     if (window.supabaseAuthAPI?.onAuthTokens) {
+      console.log('[Auth] Registering onAuthTokens listener')
       authTokensCleanup = window.supabaseAuthAPI.onAuthTokens(async (data) => {
-        if (!mounted) return
+        console.log('[Auth] onAuthTokens callback invoked, mounted:', mounted, 'email:', data?.email)
+
+        if (!mounted) {
+          console.log('[Auth] Component not mounted, ignoring auth tokens')
+          return
+        }
+
+        if (!data || !data.accessToken || !data.refreshToken) {
+          console.error('[Auth] Invalid auth token data received:', data)
+          return
+        }
 
         console.log('[Auth] Received auth tokens from website deep link:', data.email)
 
         try {
+          console.log('[Auth] Calling supabase.auth.setSession...')
           // Set session directly from tokens received from website
           const { data: sessionData, error } = await supabase.auth.setSession({
             access_token: data.accessToken,
             refresh_token: data.refreshToken
           })
+
+          console.log('[Auth] setSession result:', { hasSession: !!sessionData?.session, error: error?.message })
 
           if (error) {
             console.error('[Auth] Failed to set session from website tokens:', error.message)
@@ -562,13 +669,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
 
           if (sessionData.session?.user) {
+            console.log('[Auth] Session established, fetching profile for:', sessionData.session.user.id)
             const profile = await fetchProfile(sessionData.session.user.id)
 
-            if (!mounted) return
+            if (!mounted) {
+              console.log('[Auth] Component unmounted during profile fetch, aborting')
+              return
+            }
 
             // Cache the session for instant restoration on next app start
+            console.log('[Auth] Caching session for instant restoration')
             authCache.save(sessionData.session.user, sessionData.session, profile)
 
+            console.log('[Auth] Updating state to authenticated')
             setState({
               user: sessionData.session.user,
               session: sessionData.session,
@@ -579,12 +692,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             })
 
             console.log('[Auth] Successfully signed in from website:', sessionData.session.user.email)
+          } else {
+            console.error('[Auth] setSession succeeded but no session/user in result')
           }
         } catch (error: any) {
           console.error('[Auth] Website token handling error:', error)
           setState(prev => ({ ...prev, isLoading: false, error: error.message }))
         }
       })
+    } else {
+      console.warn('[Auth] supabaseAuthAPI.onAuthTokens not available')
     }
 
     return () => {
