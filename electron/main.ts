@@ -569,6 +569,19 @@ function setupDeepLinking(appState: AppState) {
         const userId = url.searchParams.get('user_id') || ''
         const email = url.searchParams.get('email') || ''
 
+        // IMPORTANT: Persist session in main process first
+        // This ensures the session is available on app restart
+        try {
+          const result = await supabaseAuth.handleOAuthCallback(urlStr)
+          if (result.success) {
+            console.log('[DeepLink] Session persisted in main process for:', email)
+          } else {
+            console.error('[DeepLink] Failed to persist session in main process:', result.error)
+          }
+        } catch (error) {
+          console.error('[DeepLink] Error persisting session:', error)
+        }
+
         const win = appState.getMainWindow()
         if (win) {
           // Send tokens directly to renderer for session establishment
@@ -698,6 +711,19 @@ function setupDeepLinking(appState: AppState) {
             const refreshToken = url.searchParams.get('refresh_token')!
             const userId = url.searchParams.get('user_id') || ''
             const email = url.searchParams.get('email') || ''
+
+            // IMPORTANT: Persist session in main process first
+            // This ensures the session is available on app restart
+            try {
+              const result = await supabaseAuth.handleOAuthCallback(deepLinkArg)
+              if (result.success) {
+                console.log('[DeepLink] (second-instance) Session persisted in main process for:', email)
+              } else {
+                console.error('[DeepLink] (second-instance) Failed to persist session in main process:', result.error)
+              }
+            } catch (error) {
+              console.error('[DeepLink] (second-instance) Error persisting session:', error)
+            }
 
             const win = appState.getMainWindow()
             if (win) {

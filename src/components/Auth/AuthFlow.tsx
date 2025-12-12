@@ -67,7 +67,7 @@ const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthSuccess }) => {
     const websiteUrl = process.env.NODE_ENV === 'development'
       ? 'http://localhost:3000'
       : 'https://www.nexus-v.tech'
-    const authUrl = `${websiteUrl}/auth/app-signin?return_to_app=true`
+    const authUrl = `${websiteUrl}/login?return_to_app=true`
 
     setWaitingForAuth(true)
     window.electronAPI?.openExternal(authUrl)

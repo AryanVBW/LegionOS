@@ -1,12 +1,13 @@
 /**
  * Authentication Context for Nexus-V
- * 
+ *
  * Provides authentication state and methods throughout the React app.
- * Handles session persistence, auth state changes, and user profile management.
+ * Handles session persistence with encryption, auth state changes, and user profile management.
  */
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react'
 import { supabase, auth, profiles, Session, User, AuthChangeEvent } from '../lib/supabase'
+import { secureStorage } from '../lib/secureStorage'
 
 // Profile type based on the database schema
 interface Profile {
@@ -60,26 +61,39 @@ interface AuthContextType extends AuthState {
 // Create the context
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-// Local cache keys for instant session restoration
-const CACHE_KEYS = {
+// Legacy cache keys (kept for migration)
+const LEGACY_CACHE_KEYS = {
   USER: 'nexus_cached_user',
   SESSION: 'nexus_cached_session',
   PROFILE: 'nexus_cached_profile',
   TIMESTAMP: 'nexus_cache_timestamp'
 }
 
-// Cache helper functions
+// Secure cache helper functions using encrypted storage
 const authCache = {
   save: (user: User | null, session: Session | null, profile: Profile | null) => {
     try {
       if (user && session) {
-        localStorage.setItem(CACHE_KEYS.USER, JSON.stringify(user))
-        localStorage.setItem(CACHE_KEYS.SESSION, JSON.stringify(session))
-        if (profile) {
-          localStorage.setItem(CACHE_KEYS.PROFILE, JSON.stringify(profile))
-        }
-        localStorage.setItem(CACHE_KEYS.TIMESTAMP, Date.now().toString())
-        console.log('[Auth] Session cached locally')
+        // Calculate expiration timestamp
+        const expiresAt = session.expires_at
+          ? new Date(session.expires_at * 1000).getTime()
+          : Date.now() + (60 * 60 * 1000) // Default 1 hour if not provided
+
+        // Save to secure storage with encryption
+        secureStorage.saveSession({
+          accessToken: session.access_token,
+          refreshToken: session.refresh_token,
+          session,
+          user,
+          profile,
+          expiresAt,
+          cachedAt: Date.now()
+        })
+
+        // Clear legacy cache
+        authCache.clearLegacyCache()
+
+        console.log('[Auth] Session cached securely with encryption')
       }
     } catch (error) {
       console.warn('[Auth] Failed to cache session:', error)
@@ -88,27 +102,55 @@ const authCache = {
 
   load: (): { user: User | null; session: Session | null; profile: Profile | null; isValid: boolean } => {
     try {
-      const userStr = localStorage.getItem(CACHE_KEYS.USER)
-      const sessionStr = localStorage.getItem(CACHE_KEYS.SESSION)
-      const profileStr = localStorage.getItem(CACHE_KEYS.PROFILE)
-      const timestampStr = localStorage.getItem(CACHE_KEYS.TIMESTAMP)
+      // Try to load from secure storage first
+      const secureData = secureStorage.loadSession()
 
-      if (!userStr || !sessionStr) {
-        return { user: null, session: null, profile: null, isValid: false }
+      if (secureData) {
+        // Validate session is not expired
+        const isValid = secureStorage.hasValidSession()
+
+        if (isValid) {
+          const age = Math.round((Date.now() - secureData.cachedAt) / 1000 / 60)
+          console.log('[Auth] Loaded encrypted session from secure storage, age:', age, 'minutes')
+
+          return {
+            user: secureData.user,
+            session: secureData.session,
+            profile: secureData.profile,
+            isValid: true
+          }
+        } else {
+          console.log('[Auth] Secure session expired or invalid')
+          secureStorage.clearSession()
+        }
       }
 
-      const user = JSON.parse(userStr) as User
-      const session = JSON.parse(sessionStr) as Session
-      const profile = profileStr ? JSON.parse(profileStr) as Profile : null
-      const timestamp = timestampStr ? parseInt(timestampStr, 10) : 0
+      // Fallback: Try legacy cache for migration
+      const userStr = localStorage.getItem(LEGACY_CACHE_KEYS.USER)
+      const sessionStr = localStorage.getItem(LEGACY_CACHE_KEYS.SESSION)
+      const profileStr = localStorage.getItem(LEGACY_CACHE_KEYS.PROFILE)
+      const timestampStr = localStorage.getItem(LEGACY_CACHE_KEYS.TIMESTAMP)
 
-      // Check if cache is less than 7 days old (session should still be refreshable)
-      const maxAge = 7 * 24 * 60 * 60 * 1000 // 7 days
-      const isValid = (Date.now() - timestamp) < maxAge
+      if (userStr && sessionStr) {
+        console.log('[Auth] Migrating from legacy cache to secure storage')
+        const user = JSON.parse(userStr) as User
+        const session = JSON.parse(sessionStr) as Session
+        const profile = profileStr ? JSON.parse(profileStr) as Profile : null
+        const timestamp = timestampStr ? parseInt(timestampStr, 10) : 0
 
-      console.log('[Auth] Loaded cached session, age:', Math.round((Date.now() - timestamp) / 1000 / 60), 'minutes')
+        // Check if cache is less than 7 days old
+        const maxAge = 7 * 24 * 60 * 60 * 1000 // 7 days
+        const isValid = (Date.now() - timestamp) < maxAge
 
-      return { user, session, profile, isValid }
+        if (isValid) {
+          // Migrate to secure storage
+          authCache.save(user, session, profile)
+
+          return { user, session, profile, isValid: true }
+        }
+      }
+
+      return { user: null, session: null, profile: null, isValid: false }
     } catch (error) {
       console.warn('[Auth] Failed to load cached session:', error)
       return { user: null, session: null, profile: null, isValid: false }
@@ -117,13 +159,22 @@ const authCache = {
 
   clear: () => {
     try {
-      localStorage.removeItem(CACHE_KEYS.USER)
-      localStorage.removeItem(CACHE_KEYS.SESSION)
-      localStorage.removeItem(CACHE_KEYS.PROFILE)
-      localStorage.removeItem(CACHE_KEYS.TIMESTAMP)
-      console.log('[Auth] Session cache cleared')
+      secureStorage.clearSession()
+      authCache.clearLegacyCache()
+      console.log('[Auth] Session cache cleared (secure + legacy)')
     } catch (error) {
       console.warn('[Auth] Failed to clear cache:', error)
+    }
+  },
+
+  clearLegacyCache: () => {
+    try {
+      localStorage.removeItem(LEGACY_CACHE_KEYS.USER)
+      localStorage.removeItem(LEGACY_CACHE_KEYS.SESSION)
+      localStorage.removeItem(LEGACY_CACHE_KEYS.PROFILE)
+      localStorage.removeItem(LEGACY_CACHE_KEYS.TIMESTAMP)
+    } catch (error) {
+      // Ignore errors
     }
   }
 }
@@ -190,7 +241,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         // Silent background refresh - don't change loading state
         try {
-          const { session, error } = await auth.getSession()
+          // Add timeout to prevent hanging
+          const sessionPromise = auth.getSession()
+          const timeoutPromise = new Promise<{ session: null; error: { message: string } }>((resolve) => {
+            setTimeout(() => resolve({ session: null, error: { message: 'Session refresh timeout' } }), 5000)
+          })
+
+          const { session, error } = await Promise.race([sessionPromise, timeoutPromise])
 
           if (!mounted) return
 
@@ -231,7 +288,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // No cache - need to check session from API
       try {
-        const { session, error } = await auth.getSession()
+        // Add timeout to prevent infinite loading
+        const sessionPromise = auth.getSession()
+        const timeoutPromise = new Promise<{ session: null; error: { message: string } }>((resolve) => {
+          setTimeout(() => resolve({ session: null, error: { message: 'Session check timeout' } }), 5000)
+        })
+
+        const { session, error } = await Promise.race([sessionPromise, timeoutPromise])
 
         if (!mounted) return
 
