@@ -72,7 +72,7 @@ const AuthStatus: React.FC<AuthStatusProps> = ({ onSignInClick }) => {
 
   if (isAuthenticated) {
     return (
-      <div className="relative no-drag" ref={menuRef}>
+      <div className="relative no-drag overflow-visible" ref={menuRef}>
         {/* Enhanced trigger button */}
         <button
           onClick={() => setShowMenu(!showMenu)}
@@ -104,7 +104,7 @@ const AuthStatus: React.FC<AuthStatusProps> = ({ onSignInClick }) => {
 
         {/* Enhanced dropdown menu */}
         {showMenu && (
-          <div className="auth-dropdown absolute top-full right-0 mt-2 bg-black/95 backdrop-blur-xl border border-white/15 rounded-xl shadow-2xl shadow-black/50 py-2 min-w-[200px] z-50 animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
+          <div className="auth-dropdown absolute top-full right-0 mt-2 bg-black/95 backdrop-blur-xl border border-white/15 rounded-xl shadow-2xl shadow-black/50 py-2 min-w-[200px] z-50 animate-in fade-in slide-in-from-top-2 duration-200">
             {/* Gradient accent */}
             <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
 
@@ -530,8 +530,8 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
       )}
 
       {/* Main pill navbar - drag region for window movement */}
-      <div className="inline-flex">
-        <div className="text-[11px] text-white/90 backdrop-blur-xl bg-black/75 py-1.5 px-2.5 flex items-center gap-2 rounded-full border border-white/15 shadow-2xl pointer-events-auto drag-region cursor-move">
+      <div className="inline-flex overflow-visible">
+        <div className="text-[11px] text-white/90 backdrop-blur-xl bg-black/75 py-1.5 px-2.5 flex items-center gap-2 rounded-full border border-white/15 shadow-2xl pointer-events-auto drag-region cursor-move overflow-visible">
             {/* Auth status */}
           <AuthStatus onSignInClick={onNavigateToAuth} />
           
@@ -560,7 +560,7 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
           {/* Divider */}
           <div className="h-3.5 w-px bg-white/20" />
 
-            <div className="no-drag">
+            <div className="no-drag overflow-visible">
               <QueueCommands
                 onTooltipVisibilityChange={handleTooltipVisibilityChange}
                 onToggleChat={onToggleChat}

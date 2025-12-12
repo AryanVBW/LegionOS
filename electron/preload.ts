@@ -1080,6 +1080,52 @@ contextBridge.exposeInMainWorld("modelRegistryAPI", {
 // ============================================================================
 // Supabase Auth API - New Authentication System
 // ============================================================================
+
+// Queue for auth tokens that arrive before the listener is registered
+// This fixes the race condition where deep link tokens arrive before React mounts
+let pendingAuthTokens: { accessToken: string; refreshToken: string; userId: string; email: string } | null = null
+let authTokensCallback: ((data: { accessToken: string; refreshToken: string; userId: string; email: string }) => void) | null = null
+
+// Queue for OAuth callback URLs that arrive before the listener is registered
+let pendingOAuthCallbackUrl: { url: string } | null = null
+let oauthCallbackUrlCallback: ((data: { url: string }) => void) | null = null
+
+// Pre-register the IPC listener to capture auth tokens immediately
+ipcRenderer.on("supabase-auth-tokens", (_: any, data: { accessToken: string; refreshToken: string; userId: string; email: string }) => {
+  console.log('[Preload] Received auth tokens from main process for:', data.email)
+  if (authTokensCallback) {
+    // Listener is ready, deliver immediately
+    console.log('[Preload] Delivering auth tokens to registered callback')
+    try {
+      authTokensCallback(data)
+    } catch (error) {
+      console.error('[Preload] Error invoking auth tokens callback:', error)
+    }
+  } else {
+    // Queue the tokens for when the listener is registered
+    console.log('[Preload] Queuing auth tokens until listener is registered')
+    pendingAuthTokens = data
+  }
+})
+
+// Pre-register the IPC listener to capture OAuth callback URLs immediately
+ipcRenderer.on("supabase-oauth-callback-url", (_: any, data: { url: string }) => {
+  console.log('[Preload] Received OAuth callback URL from main process')
+  if (oauthCallbackUrlCallback) {
+    // Listener is ready, deliver immediately
+    console.log('[Preload] Delivering OAuth callback URL to registered callback')
+    try {
+      oauthCallbackUrlCallback(data)
+    } catch (error) {
+      console.error('[Preload] Error invoking OAuth callback URL callback:', error)
+    }
+  } else {
+    // Queue the URL for when the listener is registered
+    console.log('[Preload] Queuing OAuth callback URL until listener is registered')
+    pendingOAuthCallbackUrl = data
+  }
+})
+
 contextBridge.exposeInMainWorld("supabaseAuthAPI", {
   // Sign in with email and password
   signIn: (email: string, password: string) =>
@@ -1130,11 +1176,29 @@ contextBridge.exposeInMainWorld("supabaseAuthAPI", {
     ipcRenderer.invoke("supabase-auth-log-usage", action, metadata),
 
   // Listen for OAuth callback URL from deep link (for PKCE code exchange)
+  // Uses a queuing mechanism to handle URLs that arrive before the listener is registered
   onOAuthCallbackUrl: (callback: (data: { url: string }) => void) => {
-    const subscription = (_: any, data: { url: string }) => callback(data)
-    ipcRenderer.on("supabase-oauth-callback-url", subscription)
+    console.log('[Preload] onOAuthCallbackUrl callback registered, hasPending:', !!pendingOAuthCallbackUrl)
+
+    // Register the callback
+    oauthCallbackUrlCallback = callback
+
+    // If there's a pending URL, deliver it immediately
+    if (pendingOAuthCallbackUrl) {
+      console.log('[Preload] Delivering queued OAuth callback URL to newly registered callback')
+      try {
+        const url = pendingOAuthCallbackUrl
+        pendingOAuthCallbackUrl = null // Clear before calling to prevent duplicate delivery
+        callback(url)
+      } catch (error) {
+        console.error('[Preload] Error delivering queued OAuth callback URL:', error)
+      }
+    }
+
+    // Return cleanup function
     return () => {
-      ipcRenderer.removeListener("supabase-oauth-callback-url", subscription)
+      console.log('[Preload] onOAuthCallbackUrl callback unregistered')
+      oauthCallbackUrlCallback = null
     }
   },
 
@@ -1149,11 +1213,29 @@ contextBridge.exposeInMainWorld("supabaseAuthAPI", {
 
   // Listen for direct auth tokens from website deep link
   // This is the primary flow when user signs in on the website and returns to the app
+  // Uses a queuing mechanism to handle tokens that arrive before the listener is registered
   onAuthTokens: (callback: (data: { accessToken: string; refreshToken: string; userId: string; email: string }) => void) => {
-    const subscription = (_: any, data: { accessToken: string; refreshToken: string; userId: string; email: string }) => callback(data)
-    ipcRenderer.on("supabase-auth-tokens", subscription)
+    console.log('[Preload] onAuthTokens callback registered, hasPending:', !!pendingAuthTokens)
+
+    // Register the callback
+    authTokensCallback = callback
+
+    // If there are pending tokens, deliver them immediately
+    if (pendingAuthTokens) {
+      console.log('[Preload] Delivering queued auth tokens to newly registered callback for:', pendingAuthTokens.email)
+      try {
+        const tokens = pendingAuthTokens
+        pendingAuthTokens = null // Clear before calling to prevent duplicate delivery
+        callback(tokens)
+      } catch (error) {
+        console.error('[Preload] Error delivering queued auth tokens:', error)
+      }
+    }
+
+    // Return cleanup function
     return () => {
-      ipcRenderer.removeListener("supabase-auth-tokens", subscription)
+      console.log('[Preload] onAuthTokens callback unregistered')
+      authTokensCallback = null
     }
   },
 })

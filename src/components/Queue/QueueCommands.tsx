@@ -68,11 +68,11 @@ const QueueCommands: React.FC<QueueCommandsProps> = ({
 
   return (
     <div
-      className="relative inline-flex"
+      className="relative inline-flex overflow-visible"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 overflow-visible">
         {/* Chat Button - Premium Style */}
         <button
           onClick={onToggleChat}
