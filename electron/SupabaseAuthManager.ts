@@ -1,19 +1,21 @@
 /**
  * Supabase Auth Manager for Electron Main Process
- * 
+ *
  * Handles authentication operations from the main process,
  * including deep link handling for OAuth callbacks.
+ * Uses SecureSessionStorage for encrypted token storage.
  */
 
 import { createClient, SupabaseClient, Session, User } from '@supabase/supabase-js'
 import { store } from './store'
 import { BrowserWindow, shell } from 'electron'
+import { secureSessionStorage } from './SecureSessionStorage'
 
 // Supabase configuration
 const SUPABASE_URL = 'https://gphosaydqszbtwibxpkx.supabase.co'
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwaG9zYXlkcXN6YnR3aWJ4cGt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ5OTA4NjksImV4cCI6MjA3MDU2Njg2OX0.GugjT_Oc6kO3MI-ThcuHyJVMkBqjKwQPiF0ucUkauTk'
 
-// Storage keys
+// Legacy storage keys (kept for backward compatibility during migration)
 const STORAGE_KEYS = {
   SESSION: 'supabase_session',
   USER: 'supabase_user',
@@ -41,14 +43,33 @@ export class SupabaseAuthManager {
   }
 
   /**
-   * Load session from electron-store
+   * Load session from secure storage
    */
   private async loadPersistedSession(): Promise<void> {
     try {
+      // Try to load from new secure storage first
+      const secureData = secureSessionStorage.loadSession()
+
+      if (secureData) {
+        const { data, error } = await this.supabase.auth.setSession({
+          access_token: secureData.accessToken,
+          refresh_token: secureData.refreshToken
+        })
+
+        if (!error && data.session) {
+          this.currentSession = data.session
+          this.currentUser = data.user
+          console.log('[SupabaseAuth] Session restored from secure storage for user:', data.user?.email)
+          return
+        }
+      }
+
+      // Fallback: Try legacy storage for backward compatibility
       const accessToken = (store as any).get(STORAGE_KEYS.ACCESS_TOKEN) as string | null
       const refreshToken = (store as any).get(STORAGE_KEYS.REFRESH_TOKEN) as string | null
 
       if (accessToken && refreshToken) {
+        console.log('[SupabaseAuth] Migrating from legacy storage to secure storage')
         const { data, error } = await this.supabase.auth.setSession({
           access_token: accessToken,
           refresh_token: refreshToken
@@ -57,7 +78,14 @@ export class SupabaseAuthManager {
         if (!error && data.session) {
           this.currentSession = data.session
           this.currentUser = data.user
-          console.log('[SupabaseAuth] Session restored for user:', data.user?.email)
+
+          // Migrate to secure storage
+          this.persistSession(data.session)
+
+          // Clear legacy storage
+          this.clearLegacyStorage()
+
+          console.log('[SupabaseAuth] Session migrated to secure storage for user:', data.user?.email)
         } else {
           // Clear invalid session
           this.clearPersistedSession()
@@ -70,30 +98,56 @@ export class SupabaseAuthManager {
   }
 
   /**
-   * Persist session to electron-store
+   * Persist session to secure storage
    */
-  private persistSession(session: Session): void {
+  private persistSession(session: Session, profile?: any): void {
     try {
-      ;(store as any).set(STORAGE_KEYS.ACCESS_TOKEN, session.access_token)
-      ;(store as any).set(STORAGE_KEYS.REFRESH_TOKEN, session.refresh_token)
-      ;(store as any).set(STORAGE_KEYS.SESSION, JSON.stringify(session))
-      ;(store as any).set(STORAGE_KEYS.USER, JSON.stringify(session.user))
+      // Calculate expiration timestamp
+      const expiresAt = session.expires_at
+        ? new Date(session.expires_at * 1000).getTime()
+        : Date.now() + (60 * 60 * 1000) // Default 1 hour if not provided
+
+      // Save to secure storage with encryption
+      secureSessionStorage.saveSession({
+        accessToken: session.access_token,
+        refreshToken: session.refresh_token,
+        session,
+        user: session.user,
+        profile,
+        expiresAt,
+        cachedAt: Date.now()
+      })
+
+      console.log('[SupabaseAuth] Session persisted securely')
     } catch (error) {
       console.error('[SupabaseAuth] Failed to persist session:', error)
     }
   }
 
   /**
-   * Clear persisted session
+   * Clear persisted session from secure storage
    */
   private clearPersistedSession(): void {
+    try {
+      secureSessionStorage.clearSession()
+      this.clearLegacyStorage()
+      console.log('[SupabaseAuth] Session cleared from secure storage')
+    } catch (error) {
+      console.error('[SupabaseAuth] Failed to clear persisted session:', error)
+    }
+  }
+
+  /**
+   * Clear legacy storage (for migration)
+   */
+  private clearLegacyStorage(): void {
     try {
       ;(store as any).delete(STORAGE_KEYS.ACCESS_TOKEN)
       ;(store as any).delete(STORAGE_KEYS.REFRESH_TOKEN)
       ;(store as any).delete(STORAGE_KEYS.SESSION)
       ;(store as any).delete(STORAGE_KEYS.USER)
     } catch (error) {
-      console.error('[SupabaseAuth] Failed to clear persisted session:', error)
+      console.error('[SupabaseAuth] Failed to clear legacy storage:', error)
     }
   }
 
