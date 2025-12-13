@@ -256,24 +256,46 @@ const MCPConsole: React.FC<MCPConsolePropsExtended> = ({
       }}
       onMouseDown={handleMouseDown}
     >
-      <div className="bg-black/95 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden h-full flex flex-col relative">
+      <div
+        className="rounded-2xl border border-white/20 overflow-hidden h-full flex flex-col relative"
+        style={{
+          background: 'rgba(10, 10, 15, 0.75)',
+          backdropFilter: 'blur(40px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(40px) saturate(180%)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 60px -15px rgba(139, 92, 246, 0.2)'
+        }}
+      >
+        {/* Glass inner glow */}
+        <div
+          className="absolute inset-0 pointer-events-none rounded-2xl"
+          style={{
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, transparent 50%)',
+          }}
+        />
         {/* Resize handles */}
         {!isMinimized && (
           <>
             {/* Edge handles */}
-            <div className="resize-handle absolute top-0 left-2 right-2 h-1 cursor-n-resize hover:bg-purple-500/30 transition-colors" data-direction="n" />
-            <div className="resize-handle absolute bottom-0 left-2 right-2 h-1 cursor-s-resize hover:bg-purple-500/30 transition-colors" data-direction="s" />
-            <div className="resize-handle absolute left-0 top-2 bottom-2 w-1 cursor-w-resize hover:bg-purple-500/30 transition-colors" data-direction="w" />
-            <div className="resize-handle absolute right-0 top-2 bottom-2 w-1 cursor-e-resize hover:bg-purple-500/30 transition-colors" data-direction="e" />
+            <div className="resize-handle absolute top-0 left-2 right-2 h-1 cursor-n-resize hover:bg-purple-500/30 transition-colors z-10" data-direction="n" />
+            <div className="resize-handle absolute bottom-0 left-2 right-2 h-1 cursor-s-resize hover:bg-purple-500/30 transition-colors z-10" data-direction="s" />
+            <div className="resize-handle absolute left-0 top-2 bottom-2 w-1 cursor-w-resize hover:bg-purple-500/30 transition-colors z-10" data-direction="w" />
+            <div className="resize-handle absolute right-0 top-2 bottom-2 w-1 cursor-e-resize hover:bg-purple-500/30 transition-colors z-10" data-direction="e" />
             {/* Corner handles */}
-            <div className="resize-handle absolute top-0 left-0 w-3 h-3 cursor-nw-resize hover:bg-purple-500/30 transition-colors rounded-tl-lg" data-direction="nw" />
-            <div className="resize-handle absolute top-0 right-0 w-3 h-3 cursor-ne-resize hover:bg-purple-500/30 transition-colors rounded-tr-lg" data-direction="ne" />
-            <div className="resize-handle absolute bottom-0 left-0 w-3 h-3 cursor-sw-resize hover:bg-purple-500/30 transition-colors rounded-bl-lg" data-direction="sw" />
-            <div className="resize-handle absolute bottom-0 right-0 w-3 h-3 cursor-se-resize hover:bg-purple-500/30 transition-colors rounded-br-lg" data-direction="se" />
+            <div className="resize-handle absolute top-0 left-0 w-3 h-3 cursor-nw-resize hover:bg-purple-500/30 transition-colors rounded-tl-2xl z-10" data-direction="nw" />
+            <div className="resize-handle absolute top-0 right-0 w-3 h-3 cursor-ne-resize hover:bg-purple-500/30 transition-colors rounded-tr-2xl z-10" data-direction="ne" />
+            <div className="resize-handle absolute bottom-0 left-0 w-3 h-3 cursor-sw-resize hover:bg-purple-500/30 transition-colors rounded-bl-2xl z-10" data-direction="sw" />
+            <div className="resize-handle absolute bottom-0 right-0 w-3 h-3 cursor-se-resize hover:bg-purple-500/30 transition-colors rounded-br-2xl z-10" data-direction="se" />
           </>
         )}
-        {/* Header */}
-        <div className="console-header flex items-center justify-between px-3 py-2 border-b border-white/10 bg-gradient-to-r from-purple-500/20 to-blue-500/20 cursor-grab active:cursor-grabbing">
+        {/* Header - Glass effect */}
+        <div
+          className="console-header relative z-10 flex items-center justify-between px-3 py-2.5 border-b border-white/15 cursor-grab active:cursor-grabbing"
+          style={{
+            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+          }}
+        >
           <div className="flex items-center gap-2">
             <Terminal className="w-4 h-4 text-purple-400" />
             <span className="text-xs font-semibold text-white">PowerHub Console</span>

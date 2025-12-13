@@ -1,6 +1,6 @@
 {
   "name": "nexus-v",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "main": "./dist-electron/main.js",
   "scripts": {
     "test": "vitest",

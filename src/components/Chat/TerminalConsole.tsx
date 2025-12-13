@@ -248,28 +248,51 @@ const TerminalConsole: React.FC<TerminalConsoleProps> = ({
       }}
       onMouseDown={handleMouseDown}
     >
-      <div className="bg-black/95 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl overflow-hidden h-full flex flex-col relative">
+      <div
+        className="rounded-2xl border border-white/20 overflow-hidden h-full flex flex-col relative"
+        style={{
+          background: 'rgba(10, 10, 15, 0.75)',
+          backdropFilter: 'blur(40px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(40px) saturate(180%)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 60px -15px rgba(16, 185, 129, 0.2)'
+        }}
+      >
+        {/* Glass inner glow */}
+        <div
+          className="absolute inset-0 pointer-events-none rounded-2xl"
+          style={{
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, transparent 50%)',
+          }}
+        />
         {/* Resize handles */}
         {!isMinimized && (
           <>
             {/* Edge handles */}
-            <div className="resize-handle absolute top-0 left-2 right-2 h-1 cursor-n-resize hover:bg-emerald-500/30 transition-colors" data-direction="n" />
-            <div className="resize-handle absolute bottom-0 left-2 right-2 h-1 cursor-s-resize hover:bg-emerald-500/30 transition-colors" data-direction="s" />
-            <div className="resize-handle absolute left-0 top-2 bottom-2 w-1 cursor-w-resize hover:bg-emerald-500/30 transition-colors" data-direction="w" />
-            <div className="resize-handle absolute right-0 top-2 bottom-2 w-1 cursor-e-resize hover:bg-emerald-500/30 transition-colors" data-direction="e" />
+            <div className="resize-handle absolute top-0 left-2 right-2 h-1 cursor-n-resize hover:bg-emerald-500/30 transition-colors z-10" data-direction="n" />
+            <div className="resize-handle absolute bottom-0 left-2 right-2 h-1 cursor-s-resize hover:bg-emerald-500/30 transition-colors z-10" data-direction="s" />
+            <div className="resize-handle absolute left-0 top-2 bottom-2 w-1 cursor-w-resize hover:bg-emerald-500/30 transition-colors z-10" data-direction="w" />
+            <div className="resize-handle absolute right-0 top-2 bottom-2 w-1 cursor-e-resize hover:bg-emerald-500/30 transition-colors z-10" data-direction="e" />
             {/* Corner handles */}
-            <div className="resize-handle absolute top-0 left-0 w-3 h-3 cursor-nw-resize hover:bg-emerald-500/30 transition-colors rounded-tl-lg" data-direction="nw" />
-            <div className="resize-handle absolute top-0 right-0 w-3 h-3 cursor-ne-resize hover:bg-emerald-500/30 transition-colors rounded-tr-lg" data-direction="ne" />
-            <div className="resize-handle absolute bottom-0 left-0 w-3 h-3 cursor-sw-resize hover:bg-emerald-500/30 transition-colors rounded-bl-lg" data-direction="sw" />
-            <div className="resize-handle absolute bottom-0 right-0 w-3 h-3 cursor-se-resize hover:bg-emerald-500/30 transition-colors rounded-br-lg" data-direction="se" />
+            <div className="resize-handle absolute top-0 left-0 w-3 h-3 cursor-nw-resize hover:bg-emerald-500/30 transition-colors rounded-tl-2xl z-10" data-direction="nw" />
+            <div className="resize-handle absolute top-0 right-0 w-3 h-3 cursor-ne-resize hover:bg-emerald-500/30 transition-colors rounded-tr-2xl z-10" data-direction="ne" />
+            <div className="resize-handle absolute bottom-0 left-0 w-3 h-3 cursor-sw-resize hover:bg-emerald-500/30 transition-colors rounded-bl-2xl z-10" data-direction="sw" />
+            <div className="resize-handle absolute bottom-0 right-0 w-3 h-3 cursor-se-resize hover:bg-emerald-500/30 transition-colors rounded-br-2xl z-10" data-direction="se" />
           </>
         )}
-        {/* Header */}
+        {/* Header - Glass effect */}
         <div
-          className="terminal-header flex items-center justify-between px-3 py-2 border-b border-white/10 bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 cursor-grab active:cursor-grabbing select-none"
+          className="terminal-header relative z-10 flex items-center justify-between px-3 py-2.5 border-b border-white/15 cursor-grab active:cursor-grabbing select-none"
+          style={{
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(6, 182, 212, 0.08) 100%)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+          }}
         >
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-emerald-500/20 flex items-center justify-center">
+            <div
+              className="w-6 h-6 rounded-xl flex items-center justify-center border border-emerald-400/25"
+              style={{ background: 'rgba(16, 185, 129, 0.2)' }}
+            >
               <Terminal className="w-3.5 h-3.5 text-emerald-300" />
             </div>
             <div>
@@ -289,7 +312,7 @@ const TerminalConsole: React.FC<TerminalConsoleProps> = ({
             {isExecuting && onCancelExecution && (
               <button
                 onClick={onCancelExecution}
-                className="p-1 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded transition-colors"
+                className="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded-lg transition-colors"
                 title="Cancel Execution"
               >
                 <Square className="w-3 h-3" />
@@ -297,21 +320,21 @@ const TerminalConsole: React.FC<TerminalConsoleProps> = ({
             )}
             <button
               onClick={onClear}
-              className="p-1 text-white/40 hover:text-white/60 hover:bg-white/10 rounded transition-colors"
+              className="p-1.5 text-white/50 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
               title="Clear Logs"
             >
               <Trash2 className="w-3 h-3" />
             </button>
             <button
               onClick={() => setIsMinimized(!isMinimized)}
-              className="p-1 text-white/40 hover:text-white/60 hover:bg-white/10 rounded transition-colors"
+              className="p-1.5 text-white/50 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
               title={isMinimized ? "Expand" : "Minimize"}
             >
               {isMinimized ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
             </button>
             <button
               onClick={onClose}
-              className="p-1 text-white/40 hover:text-white/60 hover:bg-white/10 rounded transition-colors"
+              className="p-1.5 text-white/50 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
               title="Close"
             >
               <X className="w-3 h-3" />
