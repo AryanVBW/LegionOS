@@ -562,38 +562,29 @@ function setupDeepLinking(appState: AppState) {
       if (url.hostname === 'auth' &&
         url.searchParams.has('access_token') &&
         url.searchParams.has('refresh_token')) {
-        console.log('[DeepLink] Received direct auth tokens from website')
+        const startTime = Date.now()
+        console.log('[DeepLink] Received direct auth tokens from website at:', startTime)
 
         const accessToken = url.searchParams.get('access_token')!
         const refreshToken = url.searchParams.get('refresh_token')!
         const userId = url.searchParams.get('user_id') || ''
         const email = url.searchParams.get('email') || ''
 
-        // IMPORTANT: Persist session in main process first
-        // This ensures the session is available on app restart
-        try {
-          const result = await supabaseAuth.handleOAuthCallback(urlStr)
-          if (result.success) {
-            console.log('[DeepLink] Session persisted in main process for:', email)
-          } else {
-            console.error('[DeepLink] Failed to persist session in main process:', result.error)
-          }
-        } catch (error) {
-          console.error('[DeepLink] Error persisting session:', error)
-        }
-
+        // OPTIMIZATION: Send tokens to renderer FIRST for fast UI response
+        // Then persist in main process in the background (non-blocking)
         const win = appState.getMainWindow()
         if (win) {
-          // Send tokens directly to renderer for session establishment
+          // Send tokens directly to renderer IMMEDIATELY - don't wait for persistence
+          const ipcStartTime = Date.now()
           win.webContents.send('supabase-auth-tokens', {
             accessToken,
             refreshToken,
             userId,
             email
           })
+          console.log(`[DeepLink] Auth tokens sent to renderer in ${Date.now() - ipcStartTime}ms`)
           win.show()
           win.focus()
-          console.log('[DeepLink] Auth tokens sent to renderer')
         } else {
           // Create window first, then send tokens
           appState.createWindow()
@@ -610,6 +601,23 @@ function setupDeepLinking(appState: AppState) {
             })
           }
         }
+
+        // Persist session in main process in the BACKGROUND (non-blocking)
+        // This ensures the session is available on app restart but doesn't block the UI
+        const persistStartTime = Date.now()
+        supabaseAuth.handleOAuthCallback(urlStr)
+          .then(result => {
+            if (result.success) {
+              console.log(`[DeepLink] Session persisted in main process for: ${email} (took ${Date.now() - persistStartTime}ms)`)
+            } else {
+              console.error('[DeepLink] Failed to persist session in main process:', result.error)
+            }
+          })
+          .catch(error => {
+            console.error('[DeepLink] Error persisting session:', error)
+          })
+
+        console.log(`[DeepLink] Total deep link handling time: ${Date.now() - startTime}ms (persistence running in background)`)
         return
       }
 
@@ -705,36 +713,42 @@ function setupDeepLinking(appState: AppState) {
         if (url.hostname === 'auth') {
           // Handle direct token flow from website (access_token + refresh_token in query params)
           if (url.searchParams.has('access_token') && url.searchParams.has('refresh_token')) {
-            console.log('[DeepLink] (second-instance) Received direct auth tokens from website')
+            const startTime = Date.now()
+            console.log('[DeepLink] (second-instance) Received direct auth tokens from website at:', startTime)
 
             const accessToken = url.searchParams.get('access_token')!
             const refreshToken = url.searchParams.get('refresh_token')!
             const userId = url.searchParams.get('user_id') || ''
             const email = url.searchParams.get('email') || ''
 
-            // IMPORTANT: Persist session in main process first
-            // This ensures the session is available on app restart
-            try {
-              const result = await supabaseAuth.handleOAuthCallback(deepLinkArg)
-              if (result.success) {
-                console.log('[DeepLink] (second-instance) Session persisted in main process for:', email)
-              } else {
-                console.error('[DeepLink] (second-instance) Failed to persist session in main process:', result.error)
-              }
-            } catch (error) {
-              console.error('[DeepLink] (second-instance) Error persisting session:', error)
-            }
-
+            // OPTIMIZATION: Send tokens to renderer FIRST for fast UI response
             const win = appState.getMainWindow()
             if (win) {
+              const ipcStartTime = Date.now()
               win.webContents.send('supabase-auth-tokens', {
                 accessToken,
                 refreshToken,
                 userId,
                 email
               })
-              console.log('[DeepLink] (second-instance) Auth tokens sent to renderer')
+              console.log(`[DeepLink] (second-instance) Auth tokens sent to renderer in ${Date.now() - ipcStartTime}ms`)
             }
+
+            // Persist session in main process in the BACKGROUND (non-blocking)
+            const persistStartTime = Date.now()
+            supabaseAuth.handleOAuthCallback(deepLinkArg)
+              .then(result => {
+                if (result.success) {
+                  console.log(`[DeepLink] (second-instance) Session persisted for: ${email} (took ${Date.now() - persistStartTime}ms)`)
+                } else {
+                  console.error('[DeepLink] (second-instance) Failed to persist session:', result.error)
+                }
+              })
+              .catch(error => {
+                console.error('[DeepLink] (second-instance) Error persisting session:', error)
+              })
+
+            console.log(`[DeepLink] (second-instance) Total handling time: ${Date.now() - startTime}ms`)
           } else {
             const token = url.searchParams.get('token')
             const userId = url.searchParams.get('userId')

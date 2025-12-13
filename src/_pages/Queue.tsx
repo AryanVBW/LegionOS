@@ -8,13 +8,14 @@ import { ContentSection, ComplexitySection } from "../_pages/Solutions"
 import { ProblemStatementData } from "../types/solutions"
 import { useToast } from "../App"
 import { useAuth } from "../contexts/AuthContext"
-import { CheckCircle, Users, Mic, Lightbulb, HelpCircle, Command, CornerDownLeft, LogOut, Shield, Crown, Settings, ExternalLink, ChevronDown, Zap } from "lucide-react"
+import { CheckCircle, Users, Mic, Lightbulb, HelpCircle, Command, CornerDownLeft, LogOut, Shield, Crown, ChevronDown, Zap, User } from "lucide-react"
 
 interface AuthStatusProps {
   onSignInClick?: () => void
+  onAccountClick?: () => void
 }
 
-const AuthStatus: React.FC<AuthStatusProps> = ({ onSignInClick }) => {
+const AuthStatus: React.FC<AuthStatusProps> = ({ onSignInClick, onAccountClick }) => {
   const { showToast } = useToast()
   const { isAuthenticated, isLoading, user, profile, signOut } = useAuth()
   const [showMenu, setShowMenu] = useState(false)
@@ -142,16 +143,16 @@ const AuthStatus: React.FC<AuthStatusProps> = ({ onSignInClick }) => {
             <div className="py-1">
               <button
                 onClick={() => {
-                  window.electronAPI?.openExternal('https://www.nexus-v.tech/account')
+                  onAccountClick?.()
                   setShowMenu(false)
                 }}
                 className="w-full px-3 py-2 text-[11px] text-white/70 hover:text-white hover:bg-white/5 flex items-center gap-2.5 transition-all duration-200 group/item"
               >
                 <div className="p-1.5 bg-white/5 rounded-lg group-hover/item:bg-white/10 transition-colors">
-                  <Settings className="w-3.5 h-3.5" />
+                  <User className="w-3.5 h-3.5" />
                 </div>
-                <span>Manage Account</span>
-                <ExternalLink className="w-3 h-3 ml-auto opacity-50 group-hover/item:opacity-100 group-hover/item:translate-x-0.5 group-hover/item:-translate-y-0.5 transition-all" />
+                <span>My Account</span>
+                <ChevronDown className="w-3 h-3 ml-auto opacity-50 -rotate-90" />
               </button>
             </div>
 
@@ -282,11 +283,12 @@ interface QueueProps {
   onNavigateToAudio: () => void
   onNavigateToMCPStore?: () => void
   onNavigateToAuth?: () => void
+  onNavigateToAccount?: () => void
   showChat: boolean
-  view: "queue" | "settings" | "chat" | "audio" | "mcp-store" | "history" | "auth"
+  view: "queue" | "settings" | "chat" | "audio" | "mcp-store" | "history" | "auth" | "account"
 }
 
-const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNavigateToAudio, onNavigateToMCPStore, onNavigateToAuth, showChat, view }) => {
+const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNavigateToAudio, onNavigateToMCPStore, onNavigateToAuth, onNavigateToAccount, showChat, view }) => {
   const { showToast } = useToast()
   const queryClient = useQueryClient()
 
@@ -533,7 +535,7 @@ const Queue: React.FC<QueueProps> = ({ onToggleChat, onNavigateToSettings, onNav
       <div className="inline-flex overflow-visible">
         <div className="text-[11px] text-white/90 backdrop-blur-xl bg-black/75 py-1.5 px-2.5 flex items-center gap-2 rounded-full border border-white/15 shadow-2xl pointer-events-auto drag-region cursor-move overflow-visible">
             {/* Auth status */}
-          <AuthStatus onSignInClick={onNavigateToAuth} />
+          <AuthStatus onSignInClick={onNavigateToAuth} onAccountClick={onNavigateToAccount} />
           
           {/* Divider */}
           <div className="h-3.5 w-px bg-white/20" />
