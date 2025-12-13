@@ -596,7 +596,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
 
   return (
     <>
-      <div className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden resize" style={{ resize: 'both' }}>
+      <div className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col bg-[#0a0a0f] rounded-lg border border-white/15 shadow-2xl pointer-events-auto overflow-hidden resize" style={{ resize: 'both' }}>
         {/* Spline Background - Centered, Behind All Content */}
         <div className="absolute inset-0 z-[1] rounded-lg overflow-hidden flex items-center justify-center pointer-events-none">
           <div
@@ -615,14 +615,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               frameBorder="0"
               width="100%"
               height="100%"
-              className="opacity-30"
+              className="opacity-15"
               title="Background Animation"
               style={{ pointerEvents: 'none' }}
             />
           </div>
         </div>
         {/* Header - Drag region for window movement */}
-        <div className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move bg-black/40 backdrop-blur-sm">
+        <div className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-white/10 drag-region cursor-move bg-[#0d0d12]/80 backdrop-blur-sm">
           <div className="flex items-center gap-2">
             {/* Unified Icon from 1.svg with animations from 1.css */}
             <div className="w-7 h-7 flex items-center justify-center">
@@ -951,16 +951,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
         )}
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-2 scrollbar-thin min-h-[200px] max-h-[420px]">
+        <div className="relative z-[10] flex-1 overflow-y-auto p-2 space-y-2 scrollbar-thin min-h-[200px] max-h-[420px]">
           {messages.map((message, index) => (
             <div
               key={index}
               className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-[90%] rounded-lg ${message.role === "user"
+                className={`max-w-[90%] rounded-lg shadow-sm ${message.role === "user"
                   ? "bg-blue-500 text-white px-3 py-2"
-                  : "bg-white/10 text-white/90 px-3 py-2"
+                  : "bg-[#1a1a24]/90 text-white/95 px-3 py-2 border border-white/5"
                   }`}
               >
                 {message.role === "user" ? (
@@ -982,16 +982,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           ))}
           {isLoading && (
             <div className="flex justify-start">
-              <div className="bg-white/10 text-white/90 rounded-lg px-3 py-2 flex items-center gap-2">
+              <div className="bg-[#1a1a24]/90 text-white/95 rounded-lg px-3 py-2 flex items-center gap-2 border border-white/5 shadow-sm">
                 {isTerminalExecuting ? (
                   <>
                     <Monitor className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                    <span className="text-[10px] text-white/60">Processing via System Console...</span>
+                    <span className="text-[10px] text-white/70">Processing via System Console...</span>
                   </>
                 ) : (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400" />
-                    <span className="text-[10px] text-white/60">Thinking...</span>
+                    <span className="text-[10px] text-white/70">Thinking...</span>
                   </>
                 )}
               </div>

@@ -97,24 +97,37 @@ const REMOTE_MCP_REGISTRY: MCPRemoteRegistryServer[] = [
   {
     id: 'remote-figma-mcp',
     name: 'Figma (Remote)',
-    description: 'Official Figma remote MCP server - access designs, components, and design tokens directly from Figma\'s servers',
-    longDescription: `Connect directly to Figma's remote MCP endpoint to access your design files, components, and design system.
+    description: 'Official Figma remote MCP server - link-based design to code workflow via OAuth',
+    longDescription: `Connect directly to Figma's hosted remote MCP endpoint for link-based design-to-code workflows.
 
 ## Features
-- Get design context from selected frames
+- **Link-based workflow**: Copy Figma frame links and paste in prompts
+- Get design context from frame links
 - Extract design variables and tokens
 - Access Code Connect mappings
 - Get screenshots of designs
-- Real-time design data access
+- Get current user info (whoami)
 
 ## Authentication
-Requires a Figma Personal Access Token:
-1. Go to Figma Settings > Account > Personal Access Tokens
-2. Generate a new token with read access
-3. Add it when configuring this server
+Uses OAuth for secure authentication:
+1. Click "Connect with Figma" to sign in
+2. Authorize access to your Figma files
+3. Start using Figma links in your prompts
 
 ## Remote Endpoint
-This connects to Figma's official MCP endpoint at https://mcp.figma.com/mcp`,
+This connects to Figma's official MCP endpoint at https://mcp.figma.com/mcp
+
+## Note
+For selection-based workflows (select in Figma, then prompt), use the Figma Desktop (Local MCP) server instead.
+
+## Tools Available
+- get_design_context: Get design information from Figma links
+- get_variable_defs: Get variable definitions and tokens
+- get_code_connect_map: Get Code Connect mappings
+- get_screenshot: Get screenshots of designs
+- create_design_system_rules: Create design system rules
+- get_metadata: Get sparse XML representation
+- whoami: Get current authenticated user info`,
     url: 'https://mcp.figma.com/mcp',
     author: {
       name: 'Figma',
@@ -122,22 +135,31 @@ This connects to Figma's official MCP endpoint at https://mcp.figma.com/mcp`,
       verified: true,
     },
     category: 'development',
-    tags: ['figma', 'design', 'ui', 'components', 'remote', 'official'],
+    tags: ['figma', 'design', 'ui', 'components', 'remote', 'official', 'oauth', 'featured'],
     homepageUrl: 'https://figma.com',
-    documentationUrl: 'https://developers.figma.com/docs/figma-mcp-server/',
-    authType: 'api_key',
-    authInstructions: 'Get your Personal Access Token from Figma Settings > Account > Personal Access Tokens',
-    authUrl: 'https://www.figma.com/developers/api#access-tokens',
+    documentationUrl: 'https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/',
+    authType: 'oauth',
+    authInstructions: 'Connect with your Figma account using OAuth. Click the button below to sign in securely.',
+    authUrl: 'https://www.figma.com/oauth',
+    oauthConfig: {
+      authorizationUrl: 'https://www.figma.com/oauth',
+      tokenUrl: 'https://api.figma.com/v1/oauth/token',
+      refreshUrl: 'https://api.figma.com/v1/oauth/refresh',
+      scopes: ['file_content:read', 'file_variables:read', 'file_dev_resources:read'],
+      redirectUri: 'nexus-v://oauth/figma/callback',
+    },
     capabilities: {
       tools: { listChanged: true },
       resources: { listChanged: true },
     },
     tools: [
-      { name: 'get_design_context', description: 'Get design information from Figma', isReadOnly: true },
-      { name: 'get_variable_defs', description: 'Get variable definitions', isReadOnly: true },
+      { name: 'get_design_context', description: 'Get design information from Figma links', isReadOnly: true },
+      { name: 'get_variable_defs', description: 'Get variable definitions and tokens', isReadOnly: true },
       { name: 'get_code_connect_map', description: 'Get Code Connect mappings', isReadOnly: true },
       { name: 'get_screenshot', description: 'Get screenshots of designs', isReadOnly: true },
-      { name: 'whoami', description: 'Get current user info', isReadOnly: true },
+      { name: 'create_design_system_rules', description: 'Create design system rules file' },
+      { name: 'get_metadata', description: 'Get sparse XML representation', isReadOnly: true },
+      { name: 'whoami', description: 'Get current authenticated user info', isReadOnly: true },
     ],
     resources: [
       { name: 'file', description: 'Figma file data', uriPattern: 'figma://file/*' },
@@ -145,12 +167,12 @@ This connects to Figma's official MCP endpoint at https://mcp.figma.com/mcp`,
     prompts: [],
     isVerified: true,
     isFeatured: true,
-    downloads: 50000,
+    downloads: 75000,
     rating: 4.8,
-    ratingCount: 250,
+    ratingCount: 320,
     lastUpdated: '2024-12-01T00:00:00Z',
     createdAt: '2024-10-01T00:00:00Z',
-    keywords: ['figma', 'design', 'ui design', 'mockup', 'prototype', 'wireframe', 'design file', 'component library', 'design system', 'design tokens'],
+    keywords: ['figma', 'design', 'ui design', 'mockup', 'prototype', 'wireframe', 'design file', 'component library', 'design system', 'design tokens', 'oauth'],
   },
   {
     id: 'remote-sentry-mcp',
@@ -915,11 +937,98 @@ export function findRemoteToolServer(toolName: string): { serverId: string; serv
  */
 export async function startAutoConnectServers(): Promise<void> {
   const installedServers = getInstalledRemoteServers();
-  
+
   for (const server of installedServers) {
     if (server.enabled && server.settings.autoConnect) {
       await connectRemoteServer(server.id);
     }
+  }
+}
+
+/**
+ * Connect to Figma Remote MCP server using stored OAuth tokens
+ * This is called after successful Figma OAuth authentication
+ */
+export async function connectToFigmaRemoteMCP(): Promise<{ success: boolean; error?: string }> {
+  try {
+    // Get Figma OAuth tokens
+    const { getFigmaOAuthState, getFigmaAccessToken, getFigmaOAuthCredentials } = await import('./FigmaOAuthManager');
+    const oauthState = getFigmaOAuthState();
+
+    if (!oauthState.isAuthenticated) {
+      return { success: false, error: 'Figma OAuth not authenticated' };
+    }
+
+    // Get current access token (refreshes if needed)
+    const tokenResult = await getFigmaAccessToken();
+    if (!tokenResult.token) {
+      return { success: false, error: tokenResult.error || 'Failed to get Figma access token' };
+    }
+
+    // Get OAuth credentials for token refresh
+    const credentials = getFigmaOAuthCredentials();
+
+    const figmaRegistryId = 'remote-figma-mcp';
+    const installedServers = getInstalledRemoteServers();
+    // Find by registryId since installRemoteServer generates a unique ID
+    let figmaServer = installedServers.find(s => s.registryId === figmaRegistryId);
+
+    // Get registry server for OAuth config
+    const registryServer = REMOTE_MCP_REGISTRY.find(s => s.id === figmaRegistryId);
+    if (!registryServer) {
+      return { success: false, error: 'Figma remote MCP not found in registry' };
+    }
+
+    // Build auth config with all required OAuth fields for token refresh
+    const authConfig: MCPRemoteAuthConfig = {
+      type: 'oauth',
+      accessToken: tokenResult.token,
+      refreshToken: oauthState.tokens?.refreshToken,
+      tokenExpiresAt: oauthState.tokens?.tokenExpiresAt,
+      oauthClientId: credentials?.clientId,
+      oauthClientSecret: credentials?.clientSecret,
+      oauthTokenUrl: registryServer.oauthConfig?.refreshUrl || registryServer.oauthConfig?.tokenUrl,
+      oauthScopes: registryServer.oauthConfig?.scopes,
+    };
+
+    // If not installed, install it
+    if (!figmaServer) {
+      const installResult = await installRemoteServer(registryServer, authConfig);
+
+      if (!installResult.success) {
+        return { success: false, error: installResult.error };
+      }
+
+      // Refresh server list and find by the new ID
+      const updatedServers = getInstalledRemoteServers();
+      figmaServer = updatedServers.find(s => s.registryId === figmaRegistryId);
+    } else {
+      // Update the OAuth tokens
+      updateRemoteServerConfig(figmaServer.id, {
+        auth: authConfig,
+        enabled: true,
+      });
+
+      // Refresh server list
+      figmaServer = getInstalledRemoteServers().find(s => s.registryId === figmaRegistryId);
+    }
+
+    if (!figmaServer) {
+      return { success: false, error: 'Failed to configure Figma remote MCP server' };
+    }
+
+    // Connect to the server
+    const connected = await connectRemoteServer(figmaServer.id);
+
+    if (connected) {
+      console.log('[RemoteMCPManager] Successfully connected to Figma Remote MCP');
+      return { success: true };
+    } else {
+      return { success: false, error: 'Failed to connect to Figma Remote MCP server' };
+    }
+  } catch (error: any) {
+    console.error('[RemoteMCPManager] Error connecting to Figma Remote MCP:', error);
+    return { success: false, error: error.message };
   }
 }
 

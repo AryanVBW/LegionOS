@@ -9,8 +9,11 @@
 // Core MCP Protocol Types
 // ============================================================================
 
-/** MCP Protocol version */
-export type MCPProtocolVersion = '2024-11-05' | '2025-03-26' | '2025-11-25';
+/** MCP Protocol version - 2025-06-18 is the latest with enhanced Streamable HTTP */
+export type MCPProtocolVersion = '2024-11-05' | '2025-03-26' | '2025-06-18' | '2025-11-25';
+
+/** Latest protocol version constant */
+export const MCP_LATEST_PROTOCOL_VERSION: MCPProtocolVersion = '2025-06-18';
 
 /** JSON-RPC message types */
 export interface JSONRPCRequest {
@@ -242,11 +245,89 @@ export interface MCPImplementation {
 }
 
 // ============================================================================
+// Desktop Application Types
+// ============================================================================
+
+/** Platform type for desktop apps */
+export type DesktopAppPlatform = 'darwin' | 'win32' | 'linux';
+
+/** Desktop app status */
+export type DesktopAppStatus = 'not_installed' | 'installed' | 'running' | 'update_available' | 'unknown';
+
+/** Desktop application registry entry */
+export interface DesktopAppRegistryEntry {
+  /** Unique identifier */
+  id: string;
+  /** Display name */
+  name: string;
+  /** Short description */
+  description: string;
+  /** Long description */
+  longDescription?: string;
+  /** Icon path or URL */
+  icon?: string;
+  /** Author/Publisher */
+  author: MCPAuthor;
+  /** Homepage URL */
+  homepageUrl: string;
+  /** Download URL (platform-specific) */
+  downloadUrls: Partial<Record<DesktopAppPlatform, string>>;
+  /** Documentation URL */
+  documentationUrl?: string;
+  /** Category */
+  category: 'design' | 'development' | 'productivity' | 'communication' | 'other';
+  /** Tags for search */
+  tags: string[];
+  /** Is verified/official */
+  isVerified: boolean;
+  /** Is featured */
+  isFeatured: boolean;
+  /** Related MCP servers (IDs) */
+  relatedMCPServers?: string[];
+  /** MCP server configuration when app is running */
+  mcpServerConfig?: {
+    /** Local MCP endpoint URL when app is running */
+    localEndpoint: string;
+    /** Transport type */
+    transportType: MCPTransportType;
+    /** Required features in the app */
+    requiredFeatures?: string[];
+    /** Instructions for enabling MCP in the app */
+    enableInstructions?: string;
+  };
+  /** App detection configuration */
+  detection?: {
+    /** Process name to detect if running */
+    processName?: string;
+    /** Bundle identifier (macOS) */
+    bundleId?: string;
+    /** Executable path patterns */
+    executablePaths?: Partial<Record<DesktopAppPlatform, string[]>>;
+  };
+}
+
+/** Desktop app installed state */
+export interface DesktopAppInstalledState {
+  /** App ID */
+  appId: string;
+  /** Current status */
+  status: DesktopAppStatus;
+  /** Installed version (if detectable) */
+  version?: string;
+  /** Installation path */
+  installPath?: string;
+  /** Last checked timestamp */
+  lastChecked: string;
+  /** MCP server enabled in app */
+  mcpEnabled?: boolean;
+}
+
+// ============================================================================
 // MCP Store / Marketplace Types
 // ============================================================================
 
 /** Categories for MCP servers */
-export type MCPCategory = 
+export type MCPCategory =
   | 'file-system'
   | 'database'
   | 'api-integration'
@@ -359,6 +440,22 @@ export interface MCPRegistryServer {
   dependencies?: MCPDependency[];
   /** Screenshots */
   screenshots?: string[];
+  /** OAuth configuration for servers that support OAuth */
+  oauthConfig?: MCPOAuthConfig;
+}
+
+/** OAuth configuration for MCP servers */
+export interface MCPOAuthConfig {
+  /** OAuth authorization URL */
+  authorizationUrl: string;
+  /** OAuth token exchange URL */
+  tokenUrl: string;
+  /** OAuth token refresh URL */
+  refreshUrl?: string;
+  /** Required OAuth scopes */
+  scopes: string[];
+  /** Redirect URI for OAuth callback */
+  redirectUri: string;
 }
 
 /** Author information */
@@ -418,6 +515,9 @@ export interface MCPPromptSummary {
   description?: string;
 }
 
+/** Setting tier - determines visibility in UI */
+export type MCPSettingTier = 'essential' | 'advanced';
+
 /** Environment variable definition */
 export interface MCPEnvVarDefinition {
   /** Variable name */
@@ -436,6 +536,8 @@ export interface MCPEnvVarDefinition {
   tokenUrl?: string;
   /** Label for the token URL link */
   tokenUrlLabel?: string;
+  /** Setting tier - essential (shown by default) or advanced (hidden by default) */
+  settingTier?: MCPSettingTier;
 }
 
 /** Review */
@@ -599,6 +701,8 @@ export interface MCPRemoteRegistryServer {
   createdAt: string;
   /** Keywords for AI tool selection */
   keywords: string[];
+  /** OAuth configuration for servers that support OAuth */
+  oauthConfig?: MCPOAuthConfig;
 }
 
 /** Installed remote MCP server configuration */
@@ -664,7 +768,7 @@ export const DEFAULT_MCP_REMOTE_SERVER_SETTINGS: MCPRemoteServerSettings = {
   connectionTimeout: 30000,
   requestTimeout: 60000,
   verboseLogging: false,
-  protocolVersion: '2025-03-26',
+  protocolVersion: '2025-06-18',
 };
 
 /** Server runtime settings */
@@ -686,6 +790,52 @@ export interface MCPServerSettings {
   /** Enable detailed logging */
   verboseLogging: boolean;
 }
+
+/** Setting tier metadata for UI display */
+export interface MCPSettingTierMetadata {
+  /** Setting key */
+  key: string;
+  /** Display label */
+  label: string;
+  /** Description */
+  description: string;
+  /** Setting tier */
+  tier: MCPSettingTier;
+}
+
+/** Essential settings for local MCP servers */
+export const LOCAL_SERVER_ESSENTIAL_SETTINGS: string[] = [
+  'autoStart',
+];
+
+/** Essential settings for remote MCP servers */
+export const REMOTE_SERVER_ESSENTIAL_SETTINGS: string[] = [
+  'autoConnect',
+];
+
+/** All local server settings with tier metadata */
+export const LOCAL_SERVER_SETTINGS_METADATA: MCPSettingTierMetadata[] = [
+  { key: 'autoStart', label: 'Auto-start', description: 'Start server when app launches', tier: 'essential' },
+  { key: 'restartOnCrash', label: 'Restart on crash', description: 'Automatically restart if server crashes', tier: 'advanced' },
+  { key: 'maxRestartAttempts', label: 'Max restart attempts', description: 'Maximum number of restart attempts', tier: 'advanced' },
+  { key: 'restartDelay', label: 'Restart delay (ms)', description: 'Delay between restart attempts', tier: 'advanced' },
+  { key: 'connectionTimeout', label: 'Connection timeout (ms)', description: 'Timeout for initial connection', tier: 'advanced' },
+  { key: 'requestTimeout', label: 'Request timeout (ms)', description: 'Timeout for tool requests', tier: 'advanced' },
+  { key: 'logLevel', label: 'Log level', description: 'Logging verbosity level', tier: 'advanced' },
+  { key: 'verboseLogging', label: 'Verbose logging', description: 'Enable detailed debug logging', tier: 'advanced' },
+];
+
+/** All remote server settings with tier metadata */
+export const REMOTE_SERVER_SETTINGS_METADATA: MCPSettingTierMetadata[] = [
+  { key: 'autoConnect', label: 'Auto-connect', description: 'Connect to server when app launches', tier: 'essential' },
+  { key: 'reconnectOnDisconnect', label: 'Reconnect on disconnect', description: 'Automatically reconnect if connection drops', tier: 'advanced' },
+  { key: 'maxReconnectAttempts', label: 'Max reconnect attempts', description: 'Maximum number of reconnect attempts', tier: 'advanced' },
+  { key: 'reconnectDelay', label: 'Reconnect delay (ms)', description: 'Delay between reconnect attempts', tier: 'advanced' },
+  { key: 'connectionTimeout', label: 'Connection timeout (ms)', description: 'Timeout for initial connection', tier: 'advanced' },
+  { key: 'requestTimeout', label: 'Request timeout (ms)', description: 'Timeout for tool requests', tier: 'advanced' },
+  { key: 'verboseLogging', label: 'Verbose logging', description: 'Enable detailed debug logging', tier: 'advanced' },
+  { key: 'protocolVersion', label: 'Protocol version', description: 'MCP protocol version to use', tier: 'advanced' },
+];
 
 // ============================================================================
 // MCP Store State Types
@@ -778,6 +928,197 @@ export interface MCPServerHealthCheck {
 }
 
 // ============================================================================
+// Health Monitoring Types
+// ============================================================================
+
+/** MCP Log levels as defined in the specification */
+export type MCPLogLevel = 'debug' | 'info' | 'notice' | 'warning' | 'error' | 'critical' | 'alert' | 'emergency';
+
+/** MCP logging message from server */
+export interface MCPLoggingMessage {
+  /** Log level */
+  level: MCPLogLevel;
+  /** Logger name (e.g., 'mcp.server.filesystem') */
+  logger?: string;
+  /** Log message */
+  data: unknown;
+}
+
+/** Progress notification for long-running operations */
+export interface MCPProgressNotification {
+  /** Progress token from original request */
+  progressToken: string | number;
+  /** Progress value (0-100 or custom scale) */
+  progress: number;
+  /** Total expected value */
+  total?: number;
+  /** Human-readable description of current state */
+  message?: string;
+}
+
+/** Server health metrics */
+export interface MCPServerHealthMetrics {
+  /** Server ID */
+  serverId: string;
+  /** Server name */
+  serverName: string;
+  /** Is server currently healthy */
+  isHealthy: boolean;
+  /** Last health check timestamp */
+  lastHealthCheck: number;
+  /** Last successful health check timestamp */
+  lastSuccessfulCheck?: number;
+  /** Consecutive failed health checks */
+  consecutiveFailures: number;
+  /** Connection uptime in milliseconds */
+  uptime: number;
+  /** Connection downtime in milliseconds */
+  downtime: number;
+  /** Total tool calls */
+  totalToolCalls: number;
+  /** Successful tool calls */
+  successfulToolCalls: number;
+  /** Failed tool calls */
+  failedToolCalls: number;
+  /** Tool call success rate (0-1) */
+  successRate: number;
+  /** Average response time in milliseconds */
+  avgResponseTime: number;
+  /** Min response time in milliseconds */
+  minResponseTime: number;
+  /** Max response time in milliseconds */
+  maxResponseTime: number;
+  /** Error count */
+  errorCount: number;
+  /** Last error message */
+  lastError?: string;
+  /** Last error timestamp */
+  lastErrorTimestamp?: number;
+  /** Reconnection attempts */
+  reconnectAttempts: number;
+}
+
+/** Exponential backoff configuration */
+export interface MCPExponentialBackoffConfig {
+  /** Initial delay in milliseconds */
+  initialDelay: number;
+  /** Maximum delay in milliseconds */
+  maxDelay: number;
+  /** Backoff multiplier */
+  multiplier: number;
+  /** Maximum number of retries (-1 for infinite) */
+  maxRetries: number;
+  /** Jitter factor (0-1) for randomization */
+  jitterFactor: number;
+}
+
+/** Default exponential backoff configuration */
+export const DEFAULT_EXPONENTIAL_BACKOFF_CONFIG: MCPExponentialBackoffConfig = {
+  initialDelay: 1000,
+  maxDelay: 30000,
+  multiplier: 2,
+  maxRetries: 10,
+  jitterFactor: 0.1,
+};
+
+// ============================================================================
+// MCP Sampling Types (AI-to-AI communication)
+// ============================================================================
+
+/** Role for sampling messages */
+export type MCPSamplingRole = 'user' | 'assistant';
+
+/** Content type for sampling */
+export interface MCPSamplingTextContent {
+  type: 'text';
+  text: string;
+}
+
+export interface MCPSamplingImageContent {
+  type: 'image';
+  data: string;
+  mimeType: string;
+}
+
+export type MCPSamplingContent = MCPSamplingTextContent | MCPSamplingImageContent;
+
+/** Message for sampling request */
+export interface MCPSamplingMessage {
+  role: MCPSamplingRole;
+  content: MCPSamplingContent;
+}
+
+/** Model preferences for sampling */
+export interface MCPSamplingModelPreferences {
+  /** Hints for model selection */
+  hints?: Array<{ name?: string }>;
+  /** Cost priority (0-1) */
+  costPriority?: number;
+  /** Speed priority (0-1) */
+  speedPriority?: number;
+  /** Intelligence priority (0-1) */
+  intelligencePriority?: number;
+}
+
+/** Sampling request from MCP server */
+export interface MCPSamplingRequest {
+  /** Messages to include in sampling */
+  messages: MCPSamplingMessage[];
+  /** Maximum tokens to generate */
+  maxTokens: number;
+  /** System prompt */
+  systemPrompt?: string;
+  /** Include context (none, thisServer, allServers) */
+  includeContext?: 'none' | 'thisServer' | 'allServers';
+  /** Temperature for sampling */
+  temperature?: number;
+  /** Stop sequences */
+  stopSequences?: string[];
+  /** Model preferences */
+  modelPreferences?: MCPSamplingModelPreferences;
+  /** Optional metadata */
+  metadata?: Record<string, unknown>;
+}
+
+/** Sampling response */
+export interface MCPSamplingResponse {
+  /** Model used */
+  model: string;
+  /** Stop reason */
+  stopReason?: 'endTurn' | 'stopSequence' | 'maxTokens' | string;
+  /** Generated content */
+  content: MCPSamplingContent;
+  /** Role of the response */
+  role: MCPSamplingRole;
+}
+
+// ============================================================================
+// MCP Resource Types (Extended)
+// ============================================================================
+
+/** Resource contents returned from read */
+export interface MCPResourceContents {
+  /** Resource URI */
+  uri: string;
+  /** MIME type */
+  mimeType?: string;
+  /** Text content (for text resources) */
+  text?: string;
+  /** Base64-encoded blob content (for binary resources) */
+  blob?: string;
+}
+
+/** Resource subscription */
+export interface MCPResourceSubscription {
+  /** Resource URI */
+  uri: string;
+  /** Subscription active */
+  active: boolean;
+  /** Last update timestamp */
+  lastUpdate?: number;
+}
+
+// ============================================================================
 // Default Values
 // ============================================================================
 
@@ -822,3 +1163,134 @@ export const MCP_CATEGORIES: { value: MCPCategory; label: string; icon: string }
   { value: 'testing', label: 'Testing', icon: '🧪' },
   { value: 'other', label: 'Other', icon: '📦' },
 ];
+
+// ============================================================================
+// Desktop App Registry
+// ============================================================================
+
+/** Registry of desktop applications that integrate with MCP */
+export const DESKTOP_APP_REGISTRY: DesktopAppRegistryEntry[] = [
+  {
+    id: 'figma-desktop',
+    name: 'Figma',
+    description: 'Design and prototyping tool with built-in MCP server for AI-powered code generation',
+    longDescription: `Figma is a collaborative design tool that includes a built-in MCP server for AI-powered workflows.
+
+## MCP Server Features
+When Dev Mode is enabled, Figma runs a local MCP server at http://127.0.0.1:3845/mcp that provides:
+
+- **get_design_context**: Get design information from selected frames or links
+- **get_variable_defs**: Extract design variables and tokens
+- **get_code_connect_map**: Retrieve Code Connect mappings
+- **add_code_connect_map**: Add new Code Connect mappings (local only)
+- **get_screenshot**: Capture screenshots of designs
+- **create_design_system_rules**: Create design system rule files
+- **get_metadata**: Get sparse XML representation of selections
+- **get_figjam**: Convert FigJam diagrams to XML
+
+## Setup Instructions
+1. Download and install Figma desktop app
+2. Open Figma and enable Dev Mode (Shift+D)
+3. The MCP server will be available at http://127.0.0.1:3845/mcp
+
+## Workflow Modes
+- **Selection-based**: Select frames in Figma, then prompt your AI client
+- **Link-based**: Copy Figma frame links and paste them in prompts`,
+    icon: '/mcp-icons/figma.svg',
+    author: {
+      name: 'Figma',
+      url: 'https://figma.com',
+      verified: true,
+    },
+    homepageUrl: 'https://www.figma.com',
+    downloadUrls: {
+      darwin: 'https://www.figma.com/downloads/',
+      win32: 'https://www.figma.com/downloads/',
+      linux: 'https://www.figma.com/downloads/',
+    },
+    documentationUrl: 'https://developers.figma.com/docs/figma-mcp-server/local-server-installation/',
+    category: 'design',
+    tags: ['figma', 'design', 'ui', 'prototyping', 'collaboration', 'mcp', 'dev-mode'],
+    isVerified: true,
+    isFeatured: true,
+    relatedMCPServers: ['mcp-server-figma', 'remote-figma-mcp'],
+    mcpServerConfig: {
+      localEndpoint: 'http://127.0.0.1:3845/mcp',
+      transportType: 'http',
+      requiredFeatures: ['Dev Mode'],
+      enableInstructions: 'Enable Dev Mode in Figma by pressing Shift+D or clicking the Dev Mode toggle in the toolbar.',
+    },
+    detection: {
+      processName: 'Figma',
+      bundleId: 'com.figma.Desktop',
+      executablePaths: {
+        darwin: ['/Applications/Figma.app'],
+        win32: ['C:\\Users\\*\\AppData\\Local\\Figma\\Figma.exe'],
+        linux: ['/opt/figma-linux/figma-linux', '/usr/bin/figma-linux'],
+      },
+    },
+  },
+];
+
+// ============================================================================
+// Remote Figma MCP Server Configuration
+// ============================================================================
+
+/**
+ * Configuration for Figma's remote MCP server
+ * Based on official documentation: https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/
+ */
+export const REMOTE_FIGMA_MCP_CONFIG = {
+  id: 'remote-figma-mcp',
+  name: 'Figma (Remote)',
+  description: 'Connect to Figma designs via remote MCP server - no desktop app required',
+  url: 'https://mcp.figma.com/mcp',
+  transportType: 'http' as MCPTransportType,
+  authType: 'oauth' as MCPRemoteAuthType,
+  oauthConfig: {
+    authorizationUrl: 'https://www.figma.com/oauth',
+    tokenUrl: 'https://api.figma.com/v1/oauth/token',
+    refreshUrl: 'https://api.figma.com/v1/oauth/refresh',
+    scopes: ['file_content:read', 'file_variables:read', 'file_dev_resources:read'],
+    redirectUri: 'nexus-v://oauth/figma/callback',
+  },
+  tools: [
+    { name: 'get_file', description: 'Get design data from a Figma file' },
+    { name: 'get_file_nodes', description: 'Get specific nodes from a Figma file' },
+    { name: 'get_images', description: 'Export images from a Figma file' },
+    { name: 'get_image_fills', description: 'Get image fill URLs' },
+    { name: 'get_comments', description: 'Get comments on a file' },
+    { name: 'get_team_projects', description: 'Get projects in a team' },
+    { name: 'get_project_files', description: 'Get files in a project' },
+  ],
+  documentationUrl: 'https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/',
+};
+
+/**
+ * Configuration for Figma's desktop/local MCP server
+ * Based on official documentation: https://developers.figma.com/docs/figma-mcp-server/local-server-installation/
+ */
+export const LOCAL_FIGMA_MCP_CONFIG = {
+  id: 'local-figma-mcp',
+  name: 'Figma (Desktop)',
+  description: 'Connect to Figma via the desktop app MCP server with Dev Mode features',
+  url: 'http://127.0.0.1:3845/mcp',
+  transportType: 'http' as MCPTransportType,
+  requiresApp: true,
+  appId: 'figma-desktop',
+  tools: [
+    { name: 'get_design_context', description: 'Get design information from selected frames or links' },
+    { name: 'get_variable_defs', description: 'Extract design variables and tokens' },
+    { name: 'get_code_connect_map', description: 'Retrieve Code Connect mappings' },
+    { name: 'add_code_connect_map', description: 'Add new Code Connect mappings (desktop only)' },
+    { name: 'get_screenshot', description: 'Capture screenshots of designs' },
+    { name: 'create_design_system_rules', description: 'Create design system rule files' },
+    { name: 'get_metadata', description: 'Get sparse XML representation of selections' },
+    { name: 'get_figjam', description: 'Convert FigJam diagrams to XML' },
+  ],
+  settings: {
+    imageMode: 'local_server' as 'local_server' | 'download_assets' | 'placeholders',
+    codeConnectEnabled: false,
+  },
+  documentationUrl: 'https://developers.figma.com/docs/figma-mcp-server/local-server-installation/',
+};

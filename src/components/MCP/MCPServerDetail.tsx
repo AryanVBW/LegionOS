@@ -2,9 +2,10 @@ import React, { useState } from "react";
 import {
   ArrowLeft, Download, Star, Shield, Zap, ExternalLink, Clock, Tag,
   Play, Square, Settings, Trash2, AlertTriangle, CheckCircle, Info,
-  Code, FileText, Terminal, GitBranch, Users, RefreshCw, Key
+  Code, FileText, Terminal, GitBranch, Users, RefreshCw, Key, Monitor
 } from "lucide-react";
 import { MCPRegistryServer, MCPInstalledServer, MCPToolSummary } from "../../types/mcp";
+import FigmaDevModeStatus from "./FigmaDevModeStatus";
 
 // Icon mapping for popular MCP servers
 const SERVER_ICONS: Record<string, string> = {
@@ -12,6 +13,7 @@ const SERVER_ICONS: Record<string, string> = {
   'mcp-server-supabase': '/mcp-icons/supabase.svg',
   'mcp-server-notion': '/mcp-icons/notion.svg',
   'mcp-server-figma': '/mcp-icons/figma.svg',
+  'mcp-server-figma-desktop': '/mcp-icons/figma.svg',
   'mcp-server-linear': '/mcp-icons/linear.svg',
   'mcp-server-gitlab': '/mcp-icons/gitlab.svg',
   'mcp-server-stripe': '/mcp-icons/stripe.svg',
@@ -248,12 +250,79 @@ const MCPServerDetail: React.FC<MCPServerDetailProps> = ({
               </div>
             </div>
 
+            {/* Figma Desktop MCP - Dev Mode Instructions */}
+            {server.id === 'mcp-server-figma-desktop' && (
+              <div>
+                <h3 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
+                  <Monitor className="w-4 h-4 text-purple-400" />
+                  Figma Dev Mode Setup
+                </h3>
+                <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-lg space-y-3">
+                  <p className="text-xs text-white/70">
+                    This MCP server runs locally through the Figma desktop app. Follow these steps to enable it:
+                  </p>
+                  <div className="space-y-2">
+                    <div className="flex items-start gap-2">
+                      <span className="text-purple-400 font-medium text-sm min-w-[1.2rem]">1.</span>
+                      <span className="text-white/70 text-sm">Download and install the <button onClick={() => window.electronAPI?.openExternal?.('https://www.figma.com/downloads/')} className="text-purple-400 hover:underline">Figma desktop app</button></span>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <span className="text-purple-400 font-medium text-sm min-w-[1.2rem]">2.</span>
+                      <span className="text-white/70 text-sm">Open Figma and enable <strong className="text-white">Dev Mode</strong> by pressing <code className="px-1.5 py-0.5 bg-purple-500/20 rounded text-purple-300 text-xs font-mono">Shift+D</code></span>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <span className="text-purple-400 font-medium text-sm min-w-[1.2rem]">3.</span>
+                      <span className="text-white/70 text-sm">The MCP server will be available at <code className="px-1.5 py-0.5 bg-purple-500/20 rounded text-purple-300 text-xs font-mono">http://127.0.0.1:3845/mcp</code></span>
+                    </div>
+                  </div>
+                  <div className="mt-3 p-2 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                    <p className="text-xs text-blue-300 flex items-center gap-2">
+                      <Zap className="w-3.5 h-3.5" />
+                      <strong>Tip:</strong> Use selection-based workflow - select frames in Figma, then prompt your AI!
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => window.electronAPI?.openExternal?.('https://developers.figma.com/docs/figma-mcp-server/local-server-installation/')}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs rounded-lg transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    View Full Documentation
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Figma OAuth Section - Only show for Figma servers with OAuth */}
+            {(server.id === 'mcp-server-figma' || server.id === 'remote-figma-mcp') && server.oauthConfig && (
+              <div>
+                <h3 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-green-400" />
+                  OAuth Authentication (Recommended)
+                </h3>
+                <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg">
+                  <p className="text-xs text-white/70 mb-3">
+                    Connect with your Figma account using OAuth for secure, token-free authentication.
+                    This is the recommended method for better security.
+                  </p>
+                  <button
+                    onClick={() => window.electronAPI?.figmaOAuthStartFlow?.()}
+                    className="flex items-center gap-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white text-sm rounded-lg transition-colors"
+                  >
+                    <Zap className="w-4 h-4" />
+                    Connect with Figma
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Required Env Vars */}
             {server.requiredEnvVars.length > 0 && (
               <div>
                 <h3 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-yellow-400" />
-                  Required Configuration
+                  {(server.id === 'mcp-server-figma' || server.id === 'remote-figma-mcp') && server.oauthConfig
+                    ? 'Alternative: API Key Authentication'
+                    : 'Required Configuration'}
                 </h3>
                 <div className="space-y-2">
                   {server.requiredEnvVars.map(env => (

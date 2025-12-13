@@ -1800,6 +1800,130 @@ export function initializeIpcHandlers(appState: AppState): void {
   })
 
   // ============================================================================
+  // Intelligent MCP Server Selection IPC Handlers
+  // ============================================================================
+
+  ipcMain.handle("mcp-analyze-intent", async (_event, prompt: string) => {
+    try {
+      const { mcpServerSelector } = await import('./MCPServerSelector')
+      const { getRegistryServers, getInstalledServers } = await import('./MCPManager')
+
+      // Update selector with current servers
+      mcpServerSelector.updateServers(getRegistryServers(), getInstalledServers())
+
+      return mcpServerSelector.analyzeIntent(prompt)
+    } catch (error: any) {
+      console.error("Error analyzing intent:", error)
+      return { primaryIntent: 'unknown', confidence: 0, secondaryIntents: [], entities: {}, matchedKeywords: [] }
+    }
+  })
+
+  ipcMain.handle("mcp-select-servers", async (_event, prompt: string) => {
+    try {
+      const { mcpServerSelector } = await import('./MCPServerSelector')
+      const { getRegistryServers, getInstalledServers } = await import('./MCPManager')
+
+      // Update selector with current servers
+      mcpServerSelector.updateServers(getRegistryServers(), getInstalledServers())
+
+      return mcpServerSelector.selectServers(prompt)
+    } catch (error: any) {
+      console.error("Error selecting servers:", error)
+      return { recommendedServers: [], intent: { primaryIntent: 'unknown', confidence: 0 }, suggestedTools: [], requiresUserAction: false }
+    }
+  })
+
+  ipcMain.handle("mcp-find-tool-for-action", async (_event, action: string, context?: string) => {
+    try {
+      const { mcpServerSelector } = await import('./MCPServerSelector')
+      const { getRegistryServers, getInstalledServers } = await import('./MCPManager')
+
+      mcpServerSelector.updateServers(getRegistryServers(), getInstalledServers())
+
+      return mcpServerSelector.findToolForAction(action, context)
+    } catch (error: any) {
+      console.error("Error finding tool for action:", error)
+      return null
+    }
+  })
+
+  ipcMain.handle("mcp-get-servers-for-tool", async (_event, toolName: string) => {
+    try {
+      const { mcpServerSelector } = await import('./MCPServerSelector')
+      const { getRegistryServers, getInstalledServers } = await import('./MCPManager')
+
+      mcpServerSelector.updateServers(getRegistryServers(), getInstalledServers())
+
+      return mcpServerSelector.getServersForTool(toolName)
+    } catch (error: any) {
+      console.error("Error getting servers for tool:", error)
+      return []
+    }
+  })
+
+  // ============================================================================
+  // MCP Tool Orchestration IPC Handlers
+  // ============================================================================
+
+  ipcMain.handle("mcp-create-execution-plan", async (_event, userRequest: string) => {
+    try {
+      const { mcpToolOrchestrator } = await import('./MCPToolOrchestrator')
+      const { mcpServerSelector } = await import('./MCPServerSelector')
+      const { getRegistryServers, getInstalledServers } = await import('./MCPManager')
+
+      // Update selector with current servers
+      mcpServerSelector.updateServers(getRegistryServers(), getInstalledServers())
+
+      return mcpToolOrchestrator.createPlan(userRequest)
+    } catch (error: any) {
+      console.error("Error creating execution plan:", error)
+      return { planId: '', userRequest, steps: [], estimatedTime: 0, confidence: 0, requiredServers: [], missingServers: [], canExecute: false, blockingReason: error.message }
+    }
+  })
+
+  ipcMain.handle("mcp-execute-plan", async (_event, plan: any, context?: any) => {
+    try {
+      const { mcpToolOrchestrator } = await import('./MCPToolOrchestrator')
+      const { mcpClient } = await import('./MCPClient')
+
+      // Set up tool executor if not already set
+      mcpToolOrchestrator.setToolExecutor(async (serverId, toolName, args) => {
+        return await mcpClient.callTool(serverId, toolName, args)
+      })
+
+      return await mcpToolOrchestrator.executePlan(plan, context)
+    } catch (error: any) {
+      console.error("Error executing plan:", error)
+      return { planId: plan.planId, success: false, stepResults: [], totalExecutionTime: 0, failedSteps: [], summary: `Execution failed: ${error.message}` }
+    }
+  })
+
+  ipcMain.handle("mcp-analyze-request", async (_event, userRequest: string) => {
+    try {
+      const { mcpToolOrchestrator } = await import('./MCPToolOrchestrator')
+      const { mcpServerSelector } = await import('./MCPServerSelector')
+      const { getRegistryServers, getInstalledServers } = await import('./MCPManager')
+
+      mcpServerSelector.updateServers(getRegistryServers(), getInstalledServers())
+
+      return mcpToolOrchestrator.analyzeRequest(userRequest)
+    } catch (error: any) {
+      console.error("Error analyzing request:", error)
+      return { plan: { steps: [], canExecute: false }, recommendations: [], alternatives: [] }
+    }
+  })
+
+  ipcMain.handle("mcp-get-execution-history", async (_event, planId: string) => {
+    try {
+      const { mcpToolOrchestrator } = await import('./MCPToolOrchestrator')
+      return mcpToolOrchestrator.getExecutionHistory(planId)
+    } catch (error: any) {
+      console.error("Error getting execution history:", error)
+      return undefined
+    }
+  })
+
+  // ============================================================================
   // Connect MCP and Terminal log events to ConsoleWindowManager
   // This ensures logs are forwarded to console windows in real-time
   // ============================================================================
@@ -1905,6 +2029,93 @@ export function initializeIpcHandlers(appState: AppState): void {
     } catch (error: any) {
       console.error("Error getting vision models:", error)
       return []
+    }
+  })
+
+  // ============================================================================
+  // Figma OAuth IPC Handlers
+  // ============================================================================
+
+  ipcMain.handle("figma-oauth-get-state", async () => {
+    try {
+      const { getFigmaOAuthState } = await import('./FigmaOAuthManager')
+      return getFigmaOAuthState()
+    } catch (error: any) {
+      console.error("Error getting Figma OAuth state:", error)
+      return { isConfigured: false, isAuthenticated: false }
+    }
+  })
+
+  ipcMain.handle("figma-oauth-save-credentials", async (_event, clientId: string, clientSecret: string) => {
+    try {
+      const { saveFigmaOAuthCredentials } = await import('./FigmaOAuthManager')
+      saveFigmaOAuthCredentials({ clientId, clientSecret })
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error saving Figma OAuth credentials:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("figma-oauth-start-flow", async () => {
+    try {
+      const { startFigmaOAuthFlow } = await import('./FigmaOAuthManager')
+      return await startFigmaOAuthFlow()
+    } catch (error: any) {
+      console.error("Error starting Figma OAuth flow:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("figma-oauth-handle-callback", async (_event, code: string, state: string) => {
+    try {
+      const { handleFigmaOAuthCallback } = await import('./FigmaOAuthManager')
+      return await handleFigmaOAuthCallback(code, state)
+    } catch (error: any) {
+      console.error("Error handling Figma OAuth callback:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("figma-oauth-refresh-token", async () => {
+    try {
+      const { refreshFigmaOAuthToken } = await import('./FigmaOAuthManager')
+      return await refreshFigmaOAuthToken()
+    } catch (error: any) {
+      console.error("Error refreshing Figma OAuth token:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("figma-oauth-get-access-token", async () => {
+    try {
+      const { getFigmaAccessToken } = await import('./FigmaOAuthManager')
+      return await getFigmaAccessToken()
+    } catch (error: any) {
+      console.error("Error getting Figma access token:", error)
+      return { error: error.message }
+    }
+  })
+
+  ipcMain.handle("figma-oauth-logout", async () => {
+    try {
+      const { clearFigmaOAuthTokens } = await import('./FigmaOAuthManager')
+      clearFigmaOAuthTokens()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error logging out of Figma:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("figma-oauth-clear-all", async () => {
+    try {
+      const { clearFigmaOAuth } = await import('./FigmaOAuthManager')
+      clearFigmaOAuth()
+      return { success: true }
+    } catch (error: any) {
+      console.error("Error clearing Figma OAuth:", error)
+      return { success: false, error: error.message }
     }
   })
 }

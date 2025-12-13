@@ -176,6 +176,17 @@ interface ElectronAPI {
   // Remote MCP State change listener
   onRemoteMCPStateChanged: (callback: (servers: any[]) => void) => () => void
 
+  // Figma OAuth methods
+  figmaOAuthGetState: () => Promise<{ isConfigured: boolean; isAuthenticated: boolean; credentials?: any; tokens?: any }>
+  figmaOAuthSaveCredentials: (clientId: string, clientSecret: string) => Promise<{ success: boolean; error?: string }>
+  figmaOAuthStartFlow: () => Promise<{ success: boolean; error?: string }>
+  figmaOAuthHandleCallback: (code: string, state: string) => Promise<{ success: boolean; error?: string }>
+  figmaOAuthRefreshToken: () => Promise<{ success: boolean; error?: string }>
+  figmaOAuthGetAccessToken: () => Promise<{ token?: string; error?: string }>
+  figmaOAuthLogout: () => Promise<{ success: boolean; error?: string }>
+  figmaOAuthClearAll: () => Promise<{ success: boolean; error?: string }>
+  onFigmaOAuthResult: (callback: (result: { success: boolean; error?: string }) => void) => () => void
+
   // Terminal Executor methods - Smart OS/Terminal Integration
   terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
     success: boolean;
@@ -667,6 +678,31 @@ contextBridge.exposeInMainWorld("electronAPI", {
     return () => {
       ipcRenderer.removeListener("remote-mcp-state-changed", subscription)
     }
+  },
+
+  // Figma OAuth methods
+  figmaOAuthGetState: () =>
+    ipcRenderer.invoke("figma-oauth-get-state"),
+  figmaOAuthSaveCredentials: (clientId: string, clientSecret: string) =>
+    ipcRenderer.invoke("figma-oauth-save-credentials", clientId, clientSecret),
+  figmaOAuthStartFlow: () =>
+    ipcRenderer.invoke("figma-oauth-start-flow"),
+  figmaOAuthHandleCallback: (code: string, state: string) =>
+    ipcRenderer.invoke("figma-oauth-handle-callback", code, state),
+  figmaOAuthRefreshToken: () =>
+    ipcRenderer.invoke("figma-oauth-refresh-token"),
+  figmaOAuthGetAccessToken: () =>
+    ipcRenderer.invoke("figma-oauth-get-access-token"),
+  figmaOAuthLogout: () =>
+    ipcRenderer.invoke("figma-oauth-logout"),
+  figmaOAuthClearAll: () =>
+    ipcRenderer.invoke("figma-oauth-clear-all"),
+  onFigmaOAuthResult: (callback: (result: { success: boolean; error?: string }) => void) => {
+    const subscription = (_event: any, result: { success: boolean; error?: string }) => callback(result);
+    ipcRenderer.on("figma-oauth-result", subscription);
+    return () => {
+      ipcRenderer.removeListener("figma-oauth-result", subscription);
+    };
   },
 
   // Terminal Executor methods - Smart OS/Terminal Integration
