@@ -219,29 +219,62 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
 
     return (
         <>
-            {/* Backdrop */}
+            {/* Backdrop - Enhanced blur */}
             <div
-                className="absolute inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity duration-300"
+                className="absolute inset-0 z-40 transition-opacity duration-300"
                 onClick={handleBackdropClick}
-                style={{ opacity: isOpen ? 1 : 0 }}
+                style={{
+                    opacity: isOpen ? 1 : 0,
+                    background: 'rgba(0, 0, 0, 0.3)',
+                    backdropFilter: 'blur(8px)',
+                    WebkitBackdropFilter: 'blur(8px)',
+                }}
             />
 
-            {/* Sidebar */}
+            {/* Sidebar - Enhanced Glass Effect */}
             <div
-                className={`absolute top-0 right-0 h-full w-[320px] bg-gradient-to-bl from-[#0d0d12] via-[#0a0a0f] to-[#080810] border-l border-white/10 z-50 flex flex-col overflow-hidden shadow-2xl transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+                className={`absolute top-0 right-0 h-full w-[320px] border-l border-white/15 z-50 flex flex-col overflow-hidden transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+                style={{
+                    background: 'rgba(10, 10, 15, 0.65)',
+                    backdropFilter: 'blur(40px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(40px) saturate(180%)',
+                    boxShadow: '-10px 0 40px rgba(0, 0, 0, 0.4), inset 1px 0 0 rgba(255, 255, 255, 0.08)'
+                }}
             >
                 {/* Premium glow effects */}
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                    <div className="absolute -top-20 -right-20 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl" />
-                    <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-500/8 rounded-full blur-3xl" />
+                    <div className="absolute -top-20 -right-20 w-40 h-40 bg-blue-500/15 rounded-full blur-3xl" />
+                    <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl" />
                 </div>
 
-                {/* Header */}
-                <div className="relative z-10 flex items-center justify-between px-4 py-3 border-b border-white/8">
+                {/* Glass inner glow */}
+                <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                        background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 50%)',
+                    }}
+                />
+
+                {/* Header - Glass effect */}
+                <div
+                    className="relative z-10 flex items-center justify-between px-4 py-3 border-b border-white/10"
+                    style={{
+                        background: 'rgba(13, 13, 18, 0.4)',
+                        backdropFilter: 'blur(16px)',
+                        WebkitBackdropFilter: 'blur(16px)',
+                    }}
+                >
                     <div className="flex items-center gap-2.5">
                         <div className="relative">
-                            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/30 to-purple-500/30 rounded-lg blur-md" />
-                            <div className="relative p-1.5 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-lg border border-white/10">
+                            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/40 to-purple-500/40 rounded-xl blur-md" />
+                            <div
+                                className="relative p-1.5 rounded-xl border border-white/15"
+                                style={{
+                                    background: 'rgba(59, 130, 246, 0.15)',
+                                    backdropFilter: 'blur(8px)',
+                                    WebkitBackdropFilter: 'blur(8px)',
+                                }}
+                            >
                                 <HistoryIcon className="w-3.5 h-3.5 text-blue-400" />
                             </div>
                         </div>
@@ -249,7 +282,7 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                             <h2 className="text-xs font-semibold text-white">History</h2>
                             <div className="flex items-center gap-1">
                                 <Sparkles className="w-2 h-2 text-purple-400" />
-                                <span className="text-[9px] text-gray-500">{sessions.length} conversations</span>
+                                <span className="text-[9px] text-white/50">{sessions.length} conversations</span>
                             </div>
                         </div>
                     </div>
@@ -257,38 +290,44 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                     <div className="flex items-center gap-1">
                         <button
                             onClick={loadSessions}
-                            className="p-1.5 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition-all"
+                            className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-all"
                             title="Refresh"
                         >
                             <RefreshCw className="w-3 h-3" />
                         </button>
                         <button
                             onClick={handleExportHistory}
-                            className="p-1.5 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition-all"
+                            className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-all"
                             title="Export"
                         >
                             <Download className="w-3 h-3" />
                         </button>
                         <button
                             onClick={onClose}
-                            className="p-1.5 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition-all"
+                            className="p-1.5 rounded-lg text-white/50 hover:text-red-400 hover:bg-red-500/10 transition-all"
                         >
                             <X className="w-3.5 h-3.5" />
                         </button>
                     </div>
                 </div>
 
-                {/* Search */}
-                <div className="relative z-10 px-3 py-2 border-b border-white/5">
+                {/* Search - Glass effect */}
+                <div className="relative z-10 px-3 py-2.5 border-b border-white/8">
                     <div className="relative group">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-gray-500 group-focus-within:text-blue-400 transition-colors" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-white/40 group-focus-within:text-blue-400 transition-colors" />
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                             placeholder="Search..."
-                            className="w-full pl-7 pr-7 py-1.5 bg-white/5 border border-white/8 rounded-lg text-[10px] text-white placeholder-gray-500 focus:outline-none focus:border-blue-500/30 focus:bg-white/[0.07] transition-all"
+                            className="w-full pl-8 pr-8 py-2 rounded-xl text-[10px] text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-blue-400/30 transition-all"
+                            style={{
+                                background: 'rgba(255, 255, 255, 0.06)',
+                                border: '1px solid rgba(255, 255, 255, 0.1)',
+                                backdropFilter: 'blur(8px)',
+                                WebkitBackdropFilter: 'blur(8px)',
+                            }}
                         />
                         {searchQuery && (
                             <button
@@ -296,20 +335,27 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                                     setSearchQuery('')
                                     loadSessions()
                                 }}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-white/10"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-lg hover:bg-white/10"
                             >
-                                <X className="w-2.5 h-2.5 text-gray-400" />
+                                <X className="w-2.5 h-2.5 text-white/40" />
                             </button>
                         )}
                     </div>
                 </div>
 
-                {/* Notification */}
+                {/* Notification - Glass effect */}
                 {notification && (
-                    <div className={`relative z-10 mx-3 mt-2 px-2.5 py-1.5 rounded-lg flex items-center gap-2 text-[10px] ${notification.type === 'success'
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                            : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                        }`}>
+                    <div
+                        className={`relative z-10 mx-3 mt-2 px-3 py-2 rounded-xl flex items-center gap-2 text-[10px] ${notification.type === 'success'
+                            ? 'text-emerald-400 border border-emerald-400/25'
+                            : 'text-red-400 border border-red-400/25'
+                        }`}
+                        style={{
+                            background: notification.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                            backdropFilter: 'blur(12px)',
+                            WebkitBackdropFilter: 'blur(12px)',
+                        }}
+                    >
                         {notification.type === 'success' ? (
                             <CheckCircle className="w-3 h-3" />
                         ) : (
@@ -321,41 +367,53 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
 
                 {/* Content */}
                 <div className="relative z-10 flex-1 flex overflow-hidden">
-                    {/* Sessions List */}
-                    <div className={`${selectedSession ? 'w-1/2' : 'w-full'} overflow-y-auto custom-scrollbar transition-all duration-200`}>
+                    {/* Sessions List - Glass scrollbar */}
+                    <div className={`${selectedSession ? 'w-1/2' : 'w-full'} overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent transition-all duration-200`}>
                         {isLoading ? (
                             <div className="flex flex-col items-center justify-center h-full gap-2 py-8">
                                 <RefreshCw className="w-5 h-5 text-blue-400 animate-spin" />
-                                <p className="text-[10px] text-gray-500">Loading...</p>
+                                <p className="text-[10px] text-white/50">Loading...</p>
                             </div>
                         ) : sessions.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center h-full text-gray-400 p-6">
-                                <div className="p-3 bg-white/5 rounded-xl border border-white/10 mb-3">
-                                    <MessageSquare className="w-6 h-6 text-gray-500" />
+                            <div className="flex flex-col items-center justify-center h-full text-white/40 p-6">
+                                <div
+                                    className="p-3 rounded-2xl border border-white/15 mb-3"
+                                    style={{
+                                        background: 'rgba(255, 255, 255, 0.05)',
+                                        backdropFilter: 'blur(12px)',
+                                        WebkitBackdropFilter: 'blur(12px)',
+                                    }}
+                                >
+                                    <MessageSquare className="w-6 h-6 text-white/40" />
                                 </div>
-                                <p className="text-[10px] text-gray-400">No history yet</p>
-                                <p className="text-[9px] text-gray-600 mt-0.5">Start chatting to see it here</p>
+                                <p className="text-[10px] text-white/50">No history yet</p>
+                                <p className="text-[9px] text-white/30 mt-0.5">Start chatting to see it here</p>
                             </div>
                         ) : (
-                            <div className="divide-y divide-white/5">
+                            <div className="divide-y divide-white/8">
                                 {sessions.map((session) => (
                                     <div
                                         key={session.id}
                                         onClick={() => handleSelectSession(session)}
                                         className={`group p-3 cursor-pointer transition-all duration-200 ${selectedSession?.id === session.id
-                                                ? 'bg-gradient-to-r from-blue-500/10 to-purple-500/5 border-l-2 border-blue-500'
-                                                : 'hover:bg-white/[0.03] border-l-2 border-transparent'
+                                                ? 'border-l-2 border-blue-400'
+                                                : 'border-l-2 border-transparent hover:border-white/20'
                                             }`}
+                                        style={selectedSession?.id === session.id ? {
+                                            background: 'linear-gradient(to right, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.06))',
+                                            backdropFilter: 'blur(8px)',
+                                            WebkitBackdropFilter: 'blur(8px)',
+                                        } : {}}
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="flex-1 min-w-0">
-                                                <h3 className="font-medium text-[11px] truncate text-gray-200 group-hover:text-white transition-colors">
+                                                <h3 className="font-medium text-[11px] truncate text-white/80 group-hover:text-white transition-colors">
                                                     {session.title || 'Untitled'}
                                                 </h3>
-                                                <div className="flex items-center gap-1.5 mt-1 text-[9px] text-gray-500">
+                                                <div className="flex items-center gap-1.5 mt-1 text-[9px] text-white/40">
                                                     <Calendar className="w-2.5 h-2.5" />
                                                     <span>{formatDate(session.startedAt)}</span>
-                                                    <span className="text-gray-600">•</span>
+                                                    <span className="text-white/20">•</span>
                                                     <span>{session.messageCount} msgs</span>
                                                 </div>
                                             </div>
@@ -366,7 +424,11 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                                                         e.stopPropagation()
                                                         handleResumeSession(session)
                                                     }}
-                                                    className="p-1 bg-blue-500/10 hover:bg-blue-500/20 rounded transition-all"
+                                                    className="p-1.5 rounded-lg transition-all"
+                                                    style={{
+                                                        background: 'rgba(59, 130, 246, 0.15)',
+                                                        border: '1px solid rgba(59, 130, 246, 0.2)',
+                                                    }}
                                                     title="Resume"
                                                 >
                                                     <ChevronRight className="w-3 h-3 text-blue-400" />
@@ -376,7 +438,11 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                                                         e.stopPropagation()
                                                         setConfirmDelete(session.id)
                                                     }}
-                                                    className="p-1 bg-red-500/10 hover:bg-red-500/20 rounded transition-all"
+                                                    className="p-1.5 rounded-lg transition-all"
+                                                    style={{
+                                                        background: 'rgba(239, 68, 68, 0.15)',
+                                                        border: '1px solid rgba(239, 68, 68, 0.2)',
+                                                    }}
                                                     title="Delete"
                                                 >
                                                     <Trash2 className="w-3 h-3 text-red-400" />
@@ -384,9 +450,16 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                                             </div>
                                         </div>
 
-                                        {/* Delete Confirmation */}
+                                        {/* Delete Confirmation - Glass effect */}
                                         {confirmDelete === session.id && (
-                                            <div className="mt-2 p-2 bg-red-500/5 border border-red-500/20 rounded-lg">
+                                            <div
+                                                className="mt-2 p-2.5 border border-red-400/25 rounded-xl"
+                                                style={{
+                                                    background: 'rgba(239, 68, 68, 0.08)',
+                                                    backdropFilter: 'blur(12px)',
+                                                    WebkitBackdropFilter: 'blur(12px)',
+                                                }}
+                                            >
                                                 <p className="text-[9px] text-red-400 mb-1.5">Delete?</p>
                                                 <div className="flex gap-1.5">
                                                     <button
@@ -394,7 +467,10 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                                                             e.stopPropagation()
                                                             handleDeleteSession(session.id)
                                                         }}
-                                                        className="px-2 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 text-[9px] rounded font-medium transition-colors"
+                                                        className="px-2.5 py-1.5 text-red-400 text-[9px] rounded-lg font-medium transition-all border border-red-400/30"
+                                                        style={{
+                                                            background: 'rgba(239, 68, 68, 0.15)',
+                                                        }}
                                                     >
                                                         Delete
                                                     </button>
@@ -403,7 +479,10 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                                                             e.stopPropagation()
                                                             setConfirmDelete(null)
                                                         }}
-                                                        className="px-2 py-1 bg-white/5 hover:bg-white/10 text-gray-400 text-[9px] rounded font-medium transition-colors"
+                                                        className="px-2.5 py-1.5 text-white/60 text-[9px] rounded-lg font-medium transition-all border border-white/15"
+                                                        style={{
+                                                            background: 'rgba(255, 255, 255, 0.06)',
+                                                        }}
                                                     >
                                                         Cancel
                                                     </button>
@@ -416,22 +495,34 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                         )}
                     </div>
 
-                    {/* Message Preview */}
+                    {/* Message Preview - Enhanced glass */}
                     {selectedSession && (
-                        <div className="w-1/2 overflow-y-auto custom-scrollbar border-l border-white/5 bg-black/20">
+                        <div
+                            className="w-1/2 overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 border-l border-white/10"
+                            style={{
+                                background: 'rgba(0, 0, 0, 0.15)',
+                                backdropFilter: 'blur(16px)',
+                                WebkitBackdropFilter: 'blur(16px)',
+                            }}
+                        >
                             <div className="p-3">
                                 <div className="flex items-center justify-between mb-3">
                                     <div>
-                                        <h3 className="font-medium text-[10px] text-gray-200 truncate max-w-[100px]">
+                                        <h3 className="font-medium text-[10px] text-white/85 truncate max-w-[100px]">
                                             {selectedSession.title || 'Untitled'}
                                         </h3>
-                                        <p className="text-[8px] text-gray-500 mt-0.5">
+                                        <p className="text-[8px] text-white/40 mt-0.5">
                                             {sessionMessages.filter(m => m.role !== 'system').length} messages
                                         </p>
                                     </div>
                                     <button
                                         onClick={() => handleResumeSession(selectedSession)}
-                                        className="px-2 py-1 bg-gradient-to-r from-blue-500/20 to-purple-500/20 hover:from-blue-500/30 hover:to-purple-500/30 text-blue-400 text-[9px] rounded-lg flex items-center gap-1 transition-all border border-blue-500/20"
+                                        className="px-2.5 py-1.5 text-blue-400 text-[9px] rounded-xl flex items-center gap-1 transition-all border border-blue-400/25"
+                                        style={{
+                                            background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%)',
+                                            backdropFilter: 'blur(8px)',
+                                            WebkitBackdropFilter: 'blur(8px)',
+                                        }}
                                     >
                                         <ChevronRight className="w-2.5 h-2.5" />
                                         Resume
@@ -441,42 +532,55 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                                 {isLoadingMessages ? (
                                     <div className="flex flex-col items-center justify-center py-8 gap-2">
                                         <RefreshCw className="w-4 h-4 text-blue-400 animate-spin" />
-                                        <p className="text-[9px] text-gray-500">Loading...</p>
+                                        <p className="text-[9px] text-white/40">Loading...</p>
                                     </div>
                                 ) : sessionMessages.length === 0 ? (
                                     <div className="flex flex-col items-center justify-center py-8">
-                                        <MessageSquare className="w-5 h-5 text-gray-500 mb-2" />
-                                        <p className="text-[9px] text-gray-500">No messages</p>
+                                        <MessageSquare className="w-5 h-5 text-white/30 mb-2" />
+                                        <p className="text-[9px] text-white/40">No messages</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
                                         {sessionMessages.filter(m => m.role !== 'system').slice(0, 10).map((message) => (
                                             <div
                                                 key={message.id}
-                                                className={`p-2 rounded-lg ${message.role === 'user'
-                                                        ? 'bg-blue-500/10 border border-blue-500/10'
-                                                        : 'bg-white/[0.03] border border-white/5'
+                                                className={`p-2.5 rounded-xl border ${message.role === 'user'
+                                                        ? 'border-blue-400/20'
+                                                        : 'border-white/10'
                                                     }`}
+                                                style={{
+                                                    background: message.role === 'user'
+                                                        ? 'rgba(59, 130, 246, 0.1)'
+                                                        : 'rgba(255, 255, 255, 0.04)',
+                                                    backdropFilter: 'blur(8px)',
+                                                    WebkitBackdropFilter: 'blur(8px)',
+                                                }}
                                             >
                                                 <div className="flex items-center gap-1.5 mb-1">
-                                                    <div className={`w-4 h-4 rounded flex items-center justify-center text-[8px] font-medium ${message.role === 'user'
-                                                            ? 'bg-blue-500/20 text-blue-400'
-                                                            : 'bg-purple-500/20 text-purple-400'
-                                                        }`}>
+                                                    <div
+                                                        className={`w-4 h-4 rounded-lg flex items-center justify-center text-[8px] font-medium ${message.role === 'user'
+                                                            ? 'text-blue-400'
+                                                            : 'text-purple-400'
+                                                        }`}
+                                                        style={{
+                                                            background: message.role === 'user'
+                                                                ? 'rgba(59, 130, 246, 0.2)'
+                                                                : 'rgba(139, 92, 246, 0.2)',
+                                                        }}
+                                                    >
                                                         {message.role === 'user' ? 'Y' : 'A'}
                                                     </div>
-                                                    <span className={`text-[8px] font-medium ${message.role === 'user' ? 'text-blue-400' : 'text-purple-400'
-                                                        }`}>
+                                                    <span className={`text-[8px] font-medium ${message.role === 'user' ? 'text-blue-400' : 'text-purple-400'}`}>
                                                         {message.role === 'user' ? 'You' : 'AI'}
                                                     </span>
                                                 </div>
-                                                <p className="text-[9px] text-gray-300 whitespace-pre-wrap leading-relaxed">
+                                                <p className="text-[9px] text-white/70 whitespace-pre-wrap leading-relaxed">
                                                     {truncateContent(message.content, 100)}
                                                 </p>
                                             </div>
                                         ))}
                                         {sessionMessages.filter(m => m.role !== 'system').length > 10 && (
-                                            <p className="text-center text-[8px] text-gray-500 py-1">
+                                            <p className="text-center text-[8px] text-white/40 py-1">
                                                 +{sessionMessages.filter(m => m.role !== 'system').length - 10} more messages
                                             </p>
                                         )}
@@ -487,12 +591,23 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                     )}
                 </div>
 
-                {/* Footer */}
+                {/* Footer - Glass effect */}
                 {sessions.length > 0 && (
-                    <div className="relative z-10 px-3 py-2 border-t border-white/5 bg-black/20">
+                    <div
+                        className="relative z-10 px-3.5 py-2.5 border-t border-white/10"
+                        style={{
+                            background: 'rgba(0, 0, 0, 0.2)',
+                            backdropFilter: 'blur(12px)',
+                            WebkitBackdropFilter: 'blur(12px)',
+                        }}
+                    >
                         <button
                             onClick={handleClearAllHistory}
-                            className="group flex items-center gap-1.5 text-[9px] text-red-400/70 hover:text-red-400 transition-all"
+                            className="group flex items-center gap-2 px-3 py-1.5 text-[9px] text-red-400/80 hover:text-red-400 rounded-lg transition-all"
+                            style={{
+                                background: 'rgba(239, 68, 68, 0.08)',
+                                border: '1px solid rgba(239, 68, 68, 0.15)',
+                            }}
                         >
                             <Trash2 className="w-3 h-3 group-hover:scale-110 transition-transform" />
                             <span>Clear All</span>
@@ -501,20 +616,24 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                 )}
             </div>
 
-            {/* Custom scrollbar styles */}
+            {/* Custom scrollbar styles - Glass themed */}
             <style>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 4px;
+        .custom-scrollbar::-webkit-scrollbar,
+        .scrollbar-thin::-webkit-scrollbar {
+          width: 5px;
         }
-        .custom-scrollbar::-webkit-scrollbar-track {
+        .custom-scrollbar::-webkit-scrollbar-track,
+        .scrollbar-thin::-webkit-scrollbar-track {
           background: transparent;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: rgba(255, 255, 255, 0.1);
-          border-radius: 2px;
+        .custom-scrollbar::-webkit-scrollbar-thumb,
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+          background: rgba(255, 255, 255, 0.12);
+          border-radius: 4px;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: rgba(255, 255, 255, 0.2);
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+          background: rgba(255, 255, 255, 0.25);
         }
       `}</style>
         </>
