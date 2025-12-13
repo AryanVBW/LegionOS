@@ -14,6 +14,7 @@ import { Audio } from "./_pages/Audio"
 import MCPStore from "./_pages/MCPStore"
 import ConsolePage from "./_pages/ConsolePage"
 import History from "./_pages/History"
+import AccountPage from "./_pages/Account"
 import { QueryClient, QueryClientProvider } from "react-query"
 import ChatWindow from "./components/Chat/ChatWindow"
 import { useClickThrough } from "./hooks/useClickThrough"
@@ -69,7 +70,7 @@ const App: React.FC = () => {
     )
   }
 
-  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store" | "history" | "auth">("queue")
+  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store" | "history" | "auth" | "account">("queue")
   const containerRef = useRef<HTMLDivElement>(null)
   const [toastOpen, setToastOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<ToastMessage>({
@@ -156,6 +157,10 @@ const App: React.FC = () => {
 
   const handleNavigateToHistory = () => {
     setView("history")
+  }
+
+  const handleNavigateToAccount = () => {
+    setView("account")
   }
 
   const showToast = (
@@ -305,7 +310,7 @@ const App: React.FC = () => {
 
               {/* Main Content - pointer-events-none only in Ghost Mode for click-through */}
               <div className={`${ghostMode ? 'pointer-events-none' : 'pointer-events-auto'} relative z-10`}>
-                {useMemo(() => {
+                {(() => {
                   switch (view) {
                     case "queue":
                       return (
@@ -315,6 +320,7 @@ const App: React.FC = () => {
                           onNavigateToAudio={handleNavigateToAudio}
                           onNavigateToMCPStore={handleNavigateToMCPStore}
                           onNavigateToAuth={() => setView("auth")}
+                          onNavigateToAccount={handleNavigateToAccount}
                           showChat={false}
                           view={view}
                         />
@@ -335,10 +341,17 @@ const App: React.FC = () => {
                           onAuthSuccess={() => setView("queue")}
                         />
                       )
+                    case "account":
+                      return (
+                        <AccountPage
+                          onNavigateBack={handleNavigateToQueue}
+                          onNavigateToSettings={handleNavigateToSettings}
+                        />
+                      )
                     default:
                       return null
                   }
-                }, [view])}
+                })()}
               </div>
             </ToastContext.Provider>
             <Toast

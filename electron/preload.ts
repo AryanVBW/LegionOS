@@ -1092,18 +1092,21 @@ let oauthCallbackUrlCallback: ((data: { url: string }) => void) | null = null
 
 // Pre-register the IPC listener to capture auth tokens immediately
 ipcRenderer.on("supabase-auth-tokens", (_: any, data: { accessToken: string; refreshToken: string; userId: string; email: string }) => {
-  console.log('[Preload] Received auth tokens from main process for:', data.email)
+  const receiveTime = Date.now()
+  console.log(`[Preload] Received auth tokens from main process at: ${receiveTime} for:`, data.email)
   if (authTokensCallback) {
     // Listener is ready, deliver immediately
+    const deliveryStart = Date.now()
     console.log('[Preload] Delivering auth tokens to registered callback')
     try {
       authTokensCallback(data)
+      console.log(`[Preload] Auth tokens delivered to callback in ${Date.now() - deliveryStart}ms`)
     } catch (error) {
       console.error('[Preload] Error invoking auth tokens callback:', error)
     }
   } else {
     // Queue the tokens for when the listener is registered
-    console.log('[Preload] Queuing auth tokens until listener is registered')
+    console.log('[Preload] Queuing auth tokens until listener is registered (no callback yet)')
     pendingAuthTokens = data
   }
 })

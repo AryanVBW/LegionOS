@@ -494,15 +494,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           error: null
         })
       } else if (event === 'TOKEN_REFRESHED' && session) {
+        console.log('[Auth] Token refreshed, updating cache with new tokens')
+        // Update cache with new tokens
+        const currentProfile = state.profile
+        authCache.save(session.user, session, currentProfile)
+        console.log('[Auth] Cache updated after token refresh')
+
         setState(prev => ({
           ...prev,
           session,
           user: session.user
         }))
       } else if (event === 'USER_UPDATED' && session?.user) {
+        console.log('[Auth] User updated, refreshing profile and updating cache')
         const profile = await fetchProfile(session.user.id)
 
         if (!mounted) return
+
+        // Update cache with new user data
+        authCache.save(session.user, session, profile)
+        console.log('[Auth] Cache updated after user update')
 
         setState(prev => ({
           ...prev,
@@ -541,6 +552,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
               if (!mounted) return
 
+              // Persist session to cache for restoration on app restart
+              console.log('[Auth] Persisting OAuth session to cache')
+              authCache.save(session.user, session, profile)
+              console.log('[Auth] OAuth session cached successfully')
+
               setState({
                 user: session.user,
                 session,
@@ -575,6 +591,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 const profile = await fetchProfile(sessionData.session.user.id)
 
                 if (!mounted) return
+
+                // Persist session to cache for restoration on app restart
+                console.log('[Auth] Persisting OAuth implicit flow session to cache')
+                authCache.save(sessionData.session.user, sessionData.session, profile)
+                console.log('[Auth] OAuth implicit flow session cached successfully')
 
                 setState({
                   user: sessionData.session.user,
@@ -615,6 +636,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             if (!mounted) return
 
+            // Persist session to cache for restoration on app restart
+            console.log('[Auth] Persisting legacy OAuth callback session to cache')
+            authCache.save(sessionResult.user as any, sessionResult.session as any, profile)
+            console.log('[Auth] Legacy OAuth callback session cached successfully')
+
             setState({
               user: sessionResult.user as any,
               session: sessionResult.session as any,
@@ -638,7 +664,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (window.supabaseAuthAPI?.onAuthTokens) {
       console.log('[Auth] Registering onAuthTokens listener')
       authTokensCleanup = window.supabaseAuthAPI.onAuthTokens(async (data) => {
-        console.log('[Auth] onAuthTokens callback invoked, mounted:', mounted, 'email:', data?.email)
+        const callbackStartTime = Date.now()
+        console.log(`[Auth] onAuthTokens callback invoked at: ${callbackStartTime}, mounted:`, mounted, 'email:', data?.email)
 
         if (!mounted) {
           console.log('[Auth] Component not mounted, ignoring auth tokens')
@@ -653,12 +680,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.log('[Auth] Received auth tokens from website deep link:', data.email)
 
         try {
+          const setSessionStart = Date.now()
           console.log('[Auth] Calling supabase.auth.setSession...')
           // Set session directly from tokens received from website
           const { data: sessionData, error } = await supabase.auth.setSession({
             access_token: data.accessToken,
             refresh_token: data.refreshToken
           })
+          console.log(`[Auth] setSession completed in ${Date.now() - setSessionStart}ms`)
 
           console.log('[Auth] setSession result:', { hasSession: !!sessionData?.session, error: error?.message })
 
@@ -669,8 +698,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
 
           if (sessionData.session?.user) {
+            const profileStart = Date.now()
             console.log('[Auth] Session established, fetching profile for:', sessionData.session.user.id)
             const profile = await fetchProfile(sessionData.session.user.id)
+            console.log(`[Auth] Profile fetch completed in ${Date.now() - profileStart}ms`)
 
             if (!mounted) {
               console.log('[Auth] Component unmounted during profile fetch, aborting')
@@ -678,8 +709,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
 
             // Cache the session for instant restoration on next app start
+            const cacheStart = Date.now()
             console.log('[Auth] Caching session for instant restoration')
             authCache.save(sessionData.session.user, sessionData.session, profile)
+            console.log(`[Auth] Session cached in ${Date.now() - cacheStart}ms`)
 
             console.log('[Auth] Updating state to authenticated')
             setState({
@@ -691,7 +724,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               error: null
             })
 
-            console.log('[Auth] Successfully signed in from website:', sessionData.session.user.email)
+            console.log(`[Auth] Successfully signed in from website: ${sessionData.session.user.email} (total callback time: ${Date.now() - callbackStartTime}ms)`)
           } else {
             console.error('[Auth] setSession succeeded but no session/user in result')
           }
@@ -715,18 +748,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sign in with email and password
   const signIn = useCallback(async (email: string, password: string) => {
+    console.log('[Auth] signIn() called for:', email)
     setState(prev => ({ ...prev, isLoading: true, error: null }))
 
     try {
       const { data, error } = await auth.signIn(email, password)
 
       if (error) {
+        console.error('[Auth] signIn error:', error.message)
         setState(prev => ({ ...prev, isLoading: false, error: error.message }))
         return { success: false, error: error.message }
       }
 
-      if (data.user) {
+      if (data.user && data.session) {
+        console.log('[Auth] signIn successful, fetching profile...')
         const profile = await fetchProfile(data.user.id)
+
+        // Persist session to cache for restoration on app restart
+        console.log('[Auth] Persisting session to cache after email/password sign in')
+        authCache.save(data.user, data.session, profile)
+        console.log('[Auth] Session cached successfully after sign in')
 
         setState({
           user: data.user,
@@ -737,12 +778,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           error: null
         })
 
+        console.log('[Auth] Sign in complete for:', data.user.email)
         return { success: true }
       }
 
+      console.warn('[Auth] signIn: No user or session in response')
       setState(prev => ({ ...prev, isLoading: false }))
       return { success: false, error: 'Sign in failed' }
     } catch (error: any) {
+      console.error('[Auth] signIn exception:', error.message)
       setState(prev => ({ ...prev, isLoading: false, error: error.message }))
       return { success: false, error: error.message }
     }
@@ -750,24 +794,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sign up with email and password
   const signUp = useCallback(async (email: string, password: string, fullName?: string) => {
+    console.log('[Auth] signUp() called for:', email)
     setState(prev => ({ ...prev, isLoading: true, error: null }))
 
     try {
       const { data, error } = await auth.signUp(email, password, { full_name: fullName })
 
       if (error) {
+        console.error('[Auth] signUp error:', error.message)
         setState(prev => ({ ...prev, isLoading: false, error: error.message }))
         return { success: false, error: error.message }
       }
 
       // Check if email confirmation is required
       if (data.user && !data.session) {
+        console.log('[Auth] signUp: Email verification required')
         setState(prev => ({ ...prev, isLoading: false }))
         return { success: true, needsVerification: true }
       }
 
       if (data.user && data.session) {
+        console.log('[Auth] signUp successful (no email verification needed), fetching profile...')
         const profile = await fetchProfile(data.user.id)
+
+        // Persist session to cache for restoration on app restart
+        console.log('[Auth] Persisting session to cache after sign up')
+        authCache.save(data.user, data.session, profile)
+        console.log('[Auth] Session cached successfully after sign up')
 
         setState({
           user: data.user,
@@ -778,12 +831,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           error: null
         })
 
+        console.log('[Auth] Sign up complete for:', data.user.email)
         return { success: true }
       }
 
+      console.warn('[Auth] signUp: No user or session in response')
       setState(prev => ({ ...prev, isLoading: false }))
       return { success: false, error: 'Sign up failed' }
     } catch (error: any) {
+      console.error('[Auth] signUp exception:', error.message)
       setState(prev => ({ ...prev, isLoading: false, error: error.message }))
       return { success: false, error: error.message }
     }
@@ -937,23 +993,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Refresh session
   const refreshSession = useCallback(async () => {
+    console.log('[Auth] refreshSession() called')
     try {
       const { session, error } = await auth.refreshSession()
 
       if (error) {
+        console.error('[Auth] refreshSession error:', error.message)
         return { success: false, error: error.message }
       }
 
       if (session) {
+        console.log('[Auth] Session refreshed successfully, updating cache')
+        // Update cache with new session tokens
+        const currentProfile = state.profile
+        authCache.save(session.user, session, currentProfile)
+        console.log('[Auth] Cache updated after manual session refresh')
+
         setState(prev => ({ ...prev, session, user: session.user }))
         return { success: true }
       }
 
+      console.warn('[Auth] refreshSession: No session returned')
       return { success: false, error: 'Session refresh failed' }
     } catch (error: any) {
+      console.error('[Auth] refreshSession exception:', error.message)
       return { success: false, error: error.message }
     }
-  }, [])
+  }, [state.profile])
 
   // Resend verification email
   const resendVerificationEmail = useCallback(async (email: string) => {
