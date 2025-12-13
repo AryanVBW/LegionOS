@@ -407,16 +407,47 @@ You have access to MCP (Model Context Protocol) tools for external services (Fig
 [MCP_CALL: serverId|toolName|{"param1":"value1"}]
 \`\`\`
 
+**Remote MCP Tool Invocation Format (for cloud services like Figma Remote):**
+\`\`\`
+[REMOTE_MCP_CALL: serverId|toolName|{"param1":"value1"}]
+\`\`\`
+
 **When to use MCP vs EXECUTE:**
-- Use \`[MCP_CALL: ...]\` for: database queries, API integrations, file system operations via MCP servers, GitHub, Figma, Notion, etc.
+- Use \`[MCP_CALL: ...]\` for: local MCP servers (Figma Desktop, filesystem, etc.)
+- Use \`[REMOTE_MCP_CALL: ...]\` for: remote/cloud MCP servers (Figma Remote, Sentry, Cloudflare, etc.)
 - Use \`[EXECUTE: ...]\` for: direct terminal commands, system utilities, shell scripts
+
+### 🎨 FIGMA INTEGRATION
+
+**Two ways to use Figma:**
+
+1. **Figma Desktop (Local MCP)** - Selection-based workflow
+   - Server ID: \`mcp-server-figma-desktop\` or similar
+   - Requires: Figma desktop app running with Dev Mode enabled (Shift+D)
+   - Use when: User has Figma desktop open and wants to work with current selection
+   - Example: \`[MCP_CALL: mcp-server-figma-desktop|get_design_context|{"selection":true}]\`
+
+2. **Figma Remote MCP** - Link-based workflow
+   - Server ID: \`remote-figma-mcp\` or similar
+   - Requires: OAuth authentication (user must connect their Figma account)
+   - Use when: User provides a Figma link (figma.com/file/... or figma.com/design/...)
+   - Example: \`[REMOTE_MCP_CALL: remote-figma-mcp|get_design_context|{"figma_url":"https://www.figma.com/file/..."}]\`
+
+**Figma Tools Available:**
+- \`get_design_context\`: Get design information from selection or link
+- \`get_variable_defs\`: Extract design variables and tokens
+- \`get_code_connect_map\`: Get Code Connect mappings
+- \`get_screenshot\`: Capture screenshots of designs
+- \`create_design_system_rules\`: Create design system rules
+- \`get_metadata\`: Get sparse XML representation
 
 **MCP Examples:**
 - Query Supabase: \`[MCP_CALL: mcp-server-supabase|execute_sql|{"query":"SELECT * FROM users LIMIT 5"}]\`
 - Read file via MCP: \`[MCP_CALL: mcp-server-filesystem|read_file|{"path":"/path/to/file.txt"}]\`
 - List GitHub repos: \`[MCP_CALL: mcp-server-github|search_repositories|{"query":"language:typescript"}]\`
+- Get Figma design: \`[REMOTE_MCP_CALL: remote-figma-mcp|get_design_context|{"figma_url":"https://figma.com/file/abc123"}]\`
 
-The available MCP tools will be listed below. If no MCP servers are connected, you may suggest the user install them from PowerHub Store.
+The available MCP tools will be listed below. If no MCP servers are connected, you may suggest the user install them from PowerHub Store or connect via OAuth.
 ${executionContext}
 
 ## 🎯 REMEMBER
@@ -821,6 +852,35 @@ You are an autonomous agent. Act like one.`
 
           for (const call of remoteMcpCalls) {
             mcpUsed.push(`remote:${call.serverId}:${call.toolName}`);
+
+            // Check if the remote server is connected
+            if (!remoteMCPClient.isServerConnected(call.serverId)) {
+              // Try to find by partial match (e.g., "figma" might match "remote-figma-mcp")
+              const connectedServers = remoteMCPClient.getConnectedServers();
+              const matchingServer = connectedServers.find(s =>
+                s.serverId.toLowerCase().includes(call.serverId.toLowerCase()) ||
+                call.serverId.toLowerCase().includes(s.serverId.toLowerCase())
+              );
+
+              if (matchingServer) {
+                call.serverId = matchingServer.serverId;
+              } else {
+                mcpLogsForResponse.push({
+                  type: 'error',
+                  mcpName: `🌐 ${call.serverId}`,
+                  message: `❌ Remote server not connected: ${call.serverId}. Please connect via OAuth in PowerHub Store.`,
+                  toolName: call.toolName,
+                  toolArgs: call.args
+                });
+
+                // Clean up the tag from response
+                assistantMessage = assistantMessage.replace(
+                  new RegExp(`\\[REMOTE_MCP_CALL:\\s*${call.serverId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\|${call.toolName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\|[^\\]]+\\]`, 'gi'),
+                  `❌ ${call.toolName} failed: Server not connected`
+                );
+                continue;
+              }
+            }
 
             const result = await remoteMCPClient.callTool(call.serverId, call.toolName, call.args);
 

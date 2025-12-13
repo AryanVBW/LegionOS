@@ -628,14 +628,104 @@ npx @notionhq/notion-mcp-server
     isFeatured: true,
   },
   {
-    id: 'mcp-server-figma',
-    packageName: '@anthropic/figma-mcp-server',
-    name: 'Figma',
-    description: 'Design and collaboration platform - access designs, components, and design tokens',
-    longDescription: `The Figma MCP Server brings Figma directly into your workflow by providing important design information and context to AI agents generating code from Figma design files.
+    id: 'mcp-server-figma-desktop',
+    packageName: 'figma-desktop-mcp',
+    name: 'Figma Desktop (Local MCP)',
+    description: 'Connect to Figma desktop app\'s built-in MCP server - selection-based design to code workflow',
+    longDescription: `Connect directly to the Figma desktop app's built-in MCP server for the most seamless design-to-code experience.
+
+## Requirements
+- Figma desktop app installed and running
+- Dev Mode enabled (press Shift+D or toggle in toolbar)
 
 ## Features
-- Generate code from selected frames
+- **Selection-based workflow**: Select frames in Figma, then prompt your AI
+- **Link-based workflow**: Copy Figma frame links and paste in prompts
+- Real-time design context extraction
+- Code Connect integration for component mapping
+- Design system rules generation
+
+## Local Endpoint
+The Figma desktop app runs an MCP server at: http://127.0.0.1:3845/mcp
+
+## Tools Available
+- get_design_context: Get design information from selection or link
+- get_variable_defs: Extract design variables and tokens
+- get_code_connect_map: Retrieve Code Connect mappings
+- add_code_connect_map: Add new Code Connect mappings
+- get_screenshot: Capture screenshots of designs
+- create_design_system_rules: Create design system rule files
+- get_metadata: Get sparse XML representation of selections
+- get_figjam: Convert FigJam diagrams to XML
+
+## Image Settings (in Figma)
+- Local server: Serve images from local server
+- Download assets: Download images to project
+- Placeholders: Use placeholder images`,
+    author: {
+      name: 'Figma',
+      url: 'https://figma.com',
+      verified: true,
+    },
+    version: 'latest',
+    versions: [
+      { version: 'latest', releaseDate: '2024-12-01', minProtocolVersion: '2024-11-05' },
+    ],
+    category: 'development',
+    tags: ['figma', 'design', 'ui', 'components', 'desktop', 'local', 'dev-mode', 'featured', 'official'],
+    repositoryUrl: 'https://github.com/figma/mcp-server-guide',
+    homepageUrl: 'https://figma.com',
+    documentationUrl: 'https://developers.figma.com/docs/figma-mcp-server/local-server-installation/',
+    license: 'Proprietary',
+    installSource: 'url',
+    installCommand: 'http://127.0.0.1:3845/mcp',
+    transportType: 'http',
+    permissions: [
+      { type: 'read', scope: 'files', description: 'Read design files', required: true },
+      { type: 'write', scope: 'mappings', description: 'Add Code Connect mappings', required: false },
+    ],
+    capabilities: {
+      tools: { listChanged: true },
+      resources: { listChanged: true },
+    },
+    tools: [
+      { name: 'get_design_context', description: 'Get design information from Figma selection or link', isReadOnly: true },
+      { name: 'get_variable_defs', description: 'Get variable definitions and design tokens', isReadOnly: true },
+      { name: 'get_code_connect_map', description: 'Get Code Connect mappings', isReadOnly: true },
+      { name: 'add_code_connect_map', description: 'Add Code Connect mapping (local only)' },
+      { name: 'get_screenshot', description: 'Get screenshots of designs', isReadOnly: true },
+      { name: 'create_design_system_rules', description: 'Create design system rules file' },
+      { name: 'get_metadata', description: 'Get sparse XML representation of selection', isReadOnly: true },
+      { name: 'get_figjam', description: 'Convert FigJam diagrams to XML', isReadOnly: true },
+      { name: 'get_strategy_for_mapping', description: 'Detect mapping strategy (alpha)', isReadOnly: true },
+      { name: 'send_get_strategy_response', description: 'Send mapping strategy response (alpha)' },
+    ],
+    resources: [
+      { name: 'selection', description: 'Current Figma selection', uriPattern: 'figma://selection' },
+      { name: 'file', description: 'Figma file data', uriPattern: 'figma://file/*' },
+    ],
+    prompts: [],
+    requiredEnvVars: [],
+    optionalEnvVars: [],
+    minProtocolVersion: '2024-11-05',
+    downloads: 120000,
+    rating: 4.9,
+    ratingCount: 450,
+    reviews: [],
+    lastUpdated: '2024-12-01T00:00:00Z',
+    createdAt: '2024-11-01T00:00:00Z',
+    isVerified: true,
+    isFeatured: true,
+  },
+  {
+    id: 'mcp-server-figma',
+    packageName: '@anthropic/figma-mcp-server',
+    name: 'Figma (NPX Server)',
+    description: 'Standalone Figma MCP server via NPX - requires API key, works without desktop app',
+    longDescription: `The standalone Figma MCP Server that runs via NPX. Use this if you don't have the Figma desktop app or prefer API-based access.
+
+## Features
+- Generate code from Figma frames via links
 - Extract design context (variables, components, layout data)
 - Retrieve Make resources for prototype to production
 - Keep design system components consistent with Code Connect
@@ -647,6 +737,9 @@ npx @anthropic/figma-mcp-server --figma-api-key YOUR_API_KEY
 1. Go to Figma Settings > Account > Personal Access Tokens
 2. Generate a new token with read access
 3. Add it to the MCP configuration
+
+## Note
+For the best experience with selection-based workflows, use the Figma Desktop (Local MCP) server instead.
 
 ## Tools Available
 - get_design_context: Get design information from Figma
@@ -663,7 +756,7 @@ npx @anthropic/figma-mcp-server --figma-api-key YOUR_API_KEY
       { version: 'latest', releaseDate: '2024-11-22', minProtocolVersion: '2024-11-05' },
     ],
     category: 'development',
-    tags: ['figma', 'design', 'ui', 'components', 'collaboration', 'featured', 'official'],
+    tags: ['figma', 'design', 'ui', 'components', 'collaboration', 'official'],
     repositoryUrl: 'https://github.com/figma/mcp-server-guide',
     homepageUrl: 'https://figma.com',
     documentationUrl: 'https://developers.figma.com/docs/figma-mcp-server/',
@@ -686,7 +779,6 @@ npx @anthropic/figma-mcp-server --figma-api-key YOUR_API_KEY
       { name: 'get_screenshot', description: 'Get screenshots of designs', isReadOnly: true },
       { name: 'create_design_system_rules', description: 'Create design system rules' },
       { name: 'get_metadata', description: 'Get file metadata', isReadOnly: true },
-      { name: 'whoami', description: 'Get current user info (remote only)', isReadOnly: true },
     ],
     resources: [
       { name: 'file', description: 'Figma file data', uriPattern: 'figma://file/*' },
@@ -694,12 +786,13 @@ npx @anthropic/figma-mcp-server --figma-api-key YOUR_API_KEY
     ],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'FIGMA_API_KEY', 
-        description: 'Figma Personal Access Token from figma.com/developers', 
+      {
+        name: 'FIGMA_API_KEY',
+        description: 'Figma Personal Access Token',
         isSecret: true,
         tokenUrl: 'https://www.figma.com/developers/api#access-tokens',
-        tokenUrlLabel: 'Get Figma Token'
+        tokenUrlLabel: 'Get Figma Token',
+        settingTier: 'essential',
       },
     ],
     optionalEnvVars: [],
@@ -711,7 +804,7 @@ npx @anthropic/figma-mcp-server --figma-api-key YOUR_API_KEY
     lastUpdated: '2024-11-22T10:00:00Z',
     createdAt: '2024-10-20T00:00:00Z',
     isVerified: true,
-    isFeatured: true,
+    isFeatured: false,
   },
   {
     id: 'mcp-server-browser',
@@ -1686,14 +1779,48 @@ export async function startServer(serverId: string): Promise<boolean> {
 
     // Handle different transport types
     if (transport.type === 'http' || transport.type === 'streamable-http') {
-      // For HTTP-based servers, we don't spawn a process - just mark as running
-      // The server is accessed via URL
-      server.status = 'running';
-      server.lastStarted = new Date().toISOString();
-      server.lastError = undefined;
-      mcpStore.set('installedServers', installedServers);
-      console.log(`MCP Server ${serverId} configured for HTTP transport at: ${transport.url}`);
-      return true;
+      // For HTTP-based servers (like Figma Desktop), connect via RemoteMCPClient
+      // The server is accessed via URL - no process to spawn
+      try {
+        const { remoteMCPClient } = await import('./RemoteMCPClient');
+
+        // Connect to the HTTP MCP server
+        const connected = await remoteMCPClient.connectToServer({
+          id: serverId,
+          name: server.name,
+          url: transport.url,
+          auth: { type: 'none' }, // Local servers typically don't need auth
+          connectionTimeout: server.settings.connectionTimeout || 30000,
+          requestTimeout: server.settings.requestTimeout || 60000,
+        });
+
+        if (connected) {
+          server.status = 'running';
+          server.lastStarted = new Date().toISOString();
+          server.lastError = undefined;
+
+          // Get discovered tools
+          const connection = remoteMCPClient.getServerConnection(serverId);
+          if (connection) {
+            console.log(`MCP Server ${serverId} connected via HTTP at: ${transport.url}, discovered ${connection.tools.length} tools`);
+          }
+        } else {
+          server.status = 'error';
+          server.lastError = 'Failed to connect to HTTP MCP server';
+          console.error(`Failed to connect to MCP Server ${serverId} at: ${transport.url}`);
+        }
+
+        mcpStore.set('installedServers', installedServers);
+        notifyStateChange();
+        return connected;
+      } catch (error) {
+        console.error(`Error connecting to HTTP MCP Server ${serverId}:`, error);
+        server.status = 'error';
+        server.lastError = error instanceof Error ? error.message : 'Connection failed';
+        mcpStore.set('installedServers', installedServers);
+        notifyStateChange();
+        return false;
+      }
     }
 
     if (transport.type !== 'stdio') {
@@ -1769,17 +1896,30 @@ export async function startServer(serverId: string): Promise<boolean> {
  */
 export async function stopServer(serverId: string): Promise<boolean> {
   const running = runningServers.get(serverId);
-  
-  // Disconnect from MCP Client
+
+  // Disconnect from MCP Client (stdio)
   mcpClient.disconnect(serverId);
-  
+
+  // Also disconnect from RemoteMCPClient (HTTP) if connected
+  try {
+    const { remoteMCPClient } = await import('./RemoteMCPClient');
+    if (remoteMCPClient.isServerConnected(serverId)) {
+      remoteMCPClient.disconnect(serverId);
+    }
+  } catch (error) {
+    // Ignore errors from RemoteMCPClient disconnect
+  }
+
   if (!running) {
-    return true; // Already stopped
+    // For HTTP servers, just update status
+    updateServerStatus(serverId, 'stopped');
+    notifyStateChange();
+    return true;
   }
 
   try {
     running.process.kill('SIGTERM');
-    
+
     // Wait for graceful shutdown
     await new Promise<void>((resolve) => {
       const timeout = setTimeout(() => {
@@ -1795,10 +1935,10 @@ export async function stopServer(serverId: string): Promise<boolean> {
 
     runningServers.delete(serverId);
     updateServerStatus(serverId, 'stopped');
-    
+
     // Notify state change
     notifyStateChange();
-    
+
     return true;
   } catch (error) {
     console.error('Failed to stop MCP server:', error);
@@ -1933,23 +2073,70 @@ export async function toggleServer(serverId: string, enabled: boolean): Promise<
 }
 
 /**
- * Get all available MCP tools across all connected servers
+ * Get all available MCP tools across all connected servers (stdio + HTTP)
  */
-export function getAllMCPTools(): Map<string, any[]> {
-  return mcpClient.getAllTools();
+export async function getAllMCPTools(): Promise<Map<string, any[]>> {
+  // Get tools from stdio-based servers
+  const stdioTools = mcpClient.getAllTools();
+
+  // Get tools from HTTP-based servers (local servers using RemoteMCPClient)
+  try {
+    const { remoteMCPClient } = await import('./RemoteMCPClient');
+    const httpTools = remoteMCPClient.getAllTools();
+
+    // Merge both maps
+    const allTools = new Map<string, any[]>(stdioTools);
+    httpTools.forEach((tools, serverId) => {
+      allTools.set(serverId, tools);
+    });
+
+    return allTools;
+  } catch (error) {
+    return stdioTools;
+  }
 }
 
 /**
- * Get connected MCP servers with their tools
+ * Get connected MCP servers with their tools (stdio + HTTP)
  */
-export function getConnectedMCPServers(): Array<{ serverId: string; serverName: string; toolCount: number; tools: any[] }> {
-  const connectedServers = mcpClient.getConnectedServers();
-  const allTools = mcpClient.getAllTools();
-  
-  return connectedServers.map(server => ({
+export async function getConnectedMCPServers(): Promise<Array<{ serverId: string; serverName: string; toolCount: number; tools: any[] }>> {
+  // Get stdio-based connected servers
+  const stdioServers = mcpClient.getConnectedServers();
+  const stdioTools = mcpClient.getAllTools();
+
+  const result = stdioServers.map(server => ({
     ...server,
-    tools: allTools.get(server.serverId) || []
+    tools: stdioTools.get(server.serverId) || []
   }));
+
+  // Get HTTP-based connected servers (local servers using RemoteMCPClient)
+  try {
+    const { remoteMCPClient } = await import('./RemoteMCPClient');
+    const httpServers = remoteMCPClient.getConnectedServers();
+    const installedServers = getInstalledServers();
+
+    for (const server of httpServers) {
+      // Only include local HTTP servers (not remote ones managed by RemoteMCPManager)
+      const isLocalServer = installedServers.some(s => s.id === server.serverId);
+
+      if (isLocalServer) {
+        const connection = remoteMCPClient.getServerConnection(server.serverId);
+        result.push({
+          serverId: server.serverId,
+          serverName: server.serverName,
+          toolCount: server.toolCount,
+          tools: connection?.tools || [],
+          resourceCount: server.resourceCount,
+          promptCount: 0,
+          isHealthy: true
+        });
+      }
+    }
+  } catch (error) {
+    // Ignore errors from RemoteMCPClient
+  }
+
+  return result;
 }
 
 /**

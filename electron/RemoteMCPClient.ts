@@ -1,14 +1,19 @@
 /**
  * Remote MCP Client - Handles communication with remote MCP servers via Streamable HTTP
- * Implements the MCP Streamable HTTP transport specification (2025-03-26)
- * 
+ * Implements the MCP Streamable HTTP transport specification (2025-06-18)
+ *
  * Key features:
  * - HTTP POST for sending JSON-RPC messages
  * - Server-Sent Events (SSE) for receiving server messages
  * - Session management with MCP-Session-Id header
  * - OAuth/API key authentication support
  * - Automatic reconnection and resumability
+ * - Health monitoring with metrics tracking
+ * - Support for resources, prompts, sampling, and logging
  */
+
+// MCP Protocol Version - Updated to 2025-06-18
+const MCP_PROTOCOL_VERSION = '2025-06-18';
 
 import { EventEmitter } from 'events';
 import { store, StoredMCPLogEntry } from './store';
@@ -100,6 +105,48 @@ export interface RemoteMCPServerConfig {
   verboseLogging?: boolean;
 }
 
+// MCP Log levels
+export type MCPLogLevel = 'debug' | 'info' | 'notice' | 'warning' | 'error' | 'critical' | 'alert' | 'emergency';
+
+// Health metrics for remote MCP servers
+export interface RemoteMCPHealthMetrics {
+  serverId: string;
+  serverName: string;
+  isHealthy: boolean;
+  lastHealthCheck: number;
+  lastSuccessfulCheck?: number;
+  consecutiveFailures: number;
+  uptime: number;
+  totalToolCalls: number;
+  successfulToolCalls: number;
+  failedToolCalls: number;
+  successRate: number;
+  avgResponseTime: number;
+  minResponseTime: number;
+  maxResponseTime: number;
+  errorCount: number;
+  lastError?: string;
+  lastErrorTimestamp?: number;
+  reconnectAttempts: number;
+}
+
+// Exponential backoff configuration
+export interface ExponentialBackoffConfig {
+  initialDelay: number;
+  maxDelay: number;
+  multiplier: number;
+  jitterFactor: number;
+  maxRetries: number;
+}
+
+const DEFAULT_BACKOFF_CONFIG: ExponentialBackoffConfig = {
+  initialDelay: 1000,
+  maxDelay: 60000,
+  multiplier: 2,
+  jitterFactor: 0.1,
+  maxRetries: 5,
+};
+
 export interface RemoteMCPServerConnection {
   serverId: string;
   serverName: string;
@@ -119,6 +166,14 @@ export interface RemoteMCPServerConnection {
     timeout: NodeJS.Timeout;
   }>;
   sseController?: AbortController;
+  // Health monitoring
+  healthMetrics: RemoteMCPHealthMetrics;
+  healthCheckInterval?: NodeJS.Timeout;
+  connectedAt?: number;
+  reconnectAttempt: number;
+  isReconnecting: boolean;
+  backoffConfig: ExponentialBackoffConfig;
+  resourceSubscriptions: Set<string>;
 }
 
 class RemoteMCPClient extends EventEmitter {
@@ -126,6 +181,8 @@ class RemoteMCPClient extends EventEmitter {
   private requestIdCounter: number = 1;
   private currentSessionId: string;
   private configs: Map<string, RemoteMCPServerConfig> = new Map();
+  private healthCheckIntervalMs: number = 30000;
+  private samplingHandler?: (request: any) => Promise<any>;
 
   constructor() {
     super();
@@ -138,6 +195,81 @@ class RemoteMCPClient extends EventEmitter {
 
   private generateLogId(): string {
     return `remote-log-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  }
+
+  /**
+   * Calculate exponential backoff delay with jitter
+   */
+  private calculateBackoffDelay(attempt: number, config: ExponentialBackoffConfig): number {
+    const delay = Math.min(
+      config.initialDelay * Math.pow(config.multiplier, attempt),
+      config.maxDelay
+    );
+    const jitter = delay * config.jitterFactor * (Math.random() * 2 - 1);
+    return Math.max(0, delay + jitter);
+  }
+
+  /**
+   * Create initial health metrics for a server
+   */
+  private createInitialHealthMetrics(serverId: string, serverName: string): RemoteMCPHealthMetrics {
+    return {
+      serverId,
+      serverName,
+      isHealthy: false,
+      lastHealthCheck: 0,
+      consecutiveFailures: 0,
+      uptime: 0,
+      totalToolCalls: 0,
+      successfulToolCalls: 0,
+      failedToolCalls: 0,
+      successRate: 0,
+      avgResponseTime: 0,
+      minResponseTime: Infinity,
+      maxResponseTime: 0,
+      errorCount: 0,
+      reconnectAttempts: 0,
+    };
+  }
+
+  /**
+   * Update health metrics after a tool call
+   */
+  private updateToolCallMetrics(metrics: RemoteMCPHealthMetrics, success: boolean, responseTime: number): void {
+    metrics.totalToolCalls++;
+    if (success) {
+      metrics.successfulToolCalls++;
+    } else {
+      metrics.failedToolCalls++;
+    }
+    metrics.successRate = metrics.successfulToolCalls / metrics.totalToolCalls;
+
+    if (responseTime > 0) {
+      metrics.maxResponseTime = Math.max(metrics.maxResponseTime, responseTime);
+      metrics.minResponseTime = Math.min(metrics.minResponseTime, responseTime);
+      metrics.avgResponseTime = (metrics.avgResponseTime * (metrics.totalToolCalls - 1) + responseTime) / metrics.totalToolCalls;
+    }
+  }
+
+  /**
+   * Set the sampling handler for AI-to-AI communication
+   */
+  public setSamplingHandler(handler: (request: any) => Promise<any>): void {
+    this.samplingHandler = handler;
+  }
+
+  /**
+   * Get health metrics for a server
+   */
+  public getHealthMetrics(serverId: string): RemoteMCPHealthMetrics | undefined {
+    return this.connections.get(serverId)?.healthMetrics;
+  }
+
+  /**
+   * Get health metrics for all servers
+   */
+  public getAllHealthMetrics(): RemoteMCPHealthMetrics[] {
+    return Array.from(this.connections.values()).map(conn => conn.healthMetrics);
   }
 
   /**
@@ -277,8 +409,15 @@ class RemoteMCPClient extends EventEmitter {
       prompts: [],
       isInitialized: false,
       isConnecting: true,
-      protocolVersion: config.protocolVersion || '2025-03-26',
-      pendingRequests: new Map()
+      protocolVersion: config.protocolVersion || MCP_PROTOCOL_VERSION,
+      pendingRequests: new Map(),
+      // Health monitoring
+      healthMetrics: this.createInitialHealthMetrics(config.id, config.name),
+      connectedAt: Date.now(),
+      reconnectAttempt: 0,
+      isReconnecting: false,
+      backoffConfig: { ...DEFAULT_BACKOFF_CONFIG },
+      resourceSubscriptions: new Set(),
     };
 
     this.connections.set(config.id, connection);
@@ -287,7 +426,7 @@ class RemoteMCPClient extends EventEmitter {
       timestamp: Date.now(),
       type: 'info',
       mcpName: config.name,
-      message: `Connecting to remote MCP server at ${config.url}...`
+      message: `Connecting to remote MCP server at ${config.url} (protocol version ${MCP_PROTOCOL_VERSION})...`
     });
 
     try {
@@ -298,7 +437,7 @@ class RemoteMCPClient extends EventEmitter {
 
       // Initialize the MCP connection
       await this.initializeConnection(config, connection);
-      
+
       // List available tools, resources, and prompts
       await Promise.all([
         this.listTools(config.id),
@@ -308,21 +447,35 @@ class RemoteMCPClient extends EventEmitter {
 
       connection.isInitialized = true;
       connection.isConnecting = false;
+      connection.healthMetrics.isHealthy = true;
+      connection.healthMetrics.lastHealthCheck = Date.now();
+      connection.healthMetrics.lastSuccessfulCheck = Date.now();
+
+      // Start periodic health checks
+      this.startHealthChecks(connection);
 
       this.addMCPLog({
         timestamp: Date.now(),
         type: 'success',
         mcpName: config.name,
-        message: `Connected successfully. ${connection.tools.length} tools, ${connection.resources.length} resources available.`,
+        message: `Connected successfully. ${connection.tools.length} tools, ${connection.resources.length} resources, ${connection.prompts.length} prompts available.`,
         details: connection.tools.map(t => t.name).join(', ')
       });
 
       // Start SSE listener for server-initiated messages
       this.startSSEListener(config, connection);
 
+      // Emit connection event
+      this.emit('connected', { serverId: config.id, serverName: config.name });
+
       return true;
     } catch (error) {
       connection.isConnecting = false;
+      connection.healthMetrics.isHealthy = false;
+      connection.healthMetrics.consecutiveFailures++;
+      connection.healthMetrics.lastError = error instanceof Error ? error.message : 'Unknown error';
+      connection.healthMetrics.lastErrorTimestamp = Date.now();
+
       this.addMCPLog({
         timestamp: Date.now(),
         type: 'error',
@@ -335,7 +488,80 @@ class RemoteMCPClient extends EventEmitter {
   }
 
   /**
-   * Initialize MCP connection via HTTP POST
+   * Start periodic health checks for a connection
+   */
+  private startHealthChecks(connection: RemoteMCPServerConnection): void {
+    if (connection.healthCheckInterval) {
+      clearInterval(connection.healthCheckInterval);
+    }
+
+    connection.healthCheckInterval = setInterval(async () => {
+      await this.performHealthCheck(connection);
+    }, this.healthCheckIntervalMs);
+  }
+
+  /**
+   * Perform a health check on a connection
+   */
+  public async performHealthCheck(connectionOrId: RemoteMCPServerConnection | string): Promise<boolean> {
+    const connection = typeof connectionOrId === 'string'
+      ? this.connections.get(connectionOrId)
+      : connectionOrId;
+
+    if (!connection) {
+      return false;
+    }
+
+    const config = this.configs.get(connection.serverId);
+    if (!config) {
+      return false;
+    }
+
+    const startTime = Date.now();
+    connection.healthMetrics.lastHealthCheck = startTime;
+
+    try {
+      // Send a ping request
+      await this.sendRequest(config, connection, 'ping', {});
+
+      connection.healthMetrics.isHealthy = true;
+      connection.healthMetrics.lastSuccessfulCheck = Date.now();
+      connection.healthMetrics.consecutiveFailures = 0;
+
+      if (connection.connectedAt) {
+        connection.healthMetrics.uptime = Date.now() - connection.connectedAt;
+      }
+
+      this.emit('health-check', {
+        serverId: connection.serverId,
+        isHealthy: true,
+        responseTime: Date.now() - startTime,
+      });
+
+      return true;
+    } catch (error) {
+      connection.healthMetrics.isHealthy = false;
+      connection.healthMetrics.consecutiveFailures++;
+      connection.healthMetrics.errorCount++;
+      connection.healthMetrics.lastError = error instanceof Error ? error.message : 'Unknown error';
+      connection.healthMetrics.lastErrorTimestamp = Date.now();
+
+      this.emit('health-check', {
+        serverId: connection.serverId,
+        isHealthy: false,
+        error: connection.healthMetrics.lastError,
+      });
+
+      if (connection.healthMetrics.consecutiveFailures >= 3) {
+        this.emit('connection-degraded', { serverId: connection.serverId });
+      }
+
+      return false;
+    }
+  }
+
+  /**
+   * Initialize MCP connection via HTTP POST with protocol version 2025-06-18
    */
   private async initializeConnection(
     config: RemoteMCPServerConfig,
@@ -348,10 +574,25 @@ class RemoteMCPClient extends EventEmitter {
       params: {
         protocolVersion: connection.protocolVersion,
         capabilities: {
+          // Tool capabilities
           tools: {},
-          resources: { subscribe: true },
-          prompts: {},
-          sampling: {}
+          // Resource capabilities with subscription support
+          resources: {
+            subscribe: true,
+            listChanged: true,
+          },
+          // Prompt capabilities
+          prompts: {
+            listChanged: true,
+          },
+          // Logging capability
+          logging: {},
+          // Sampling capability for AI-to-AI communication
+          sampling: {},
+          // Roots capability
+          roots: {
+            listChanged: true,
+          },
         },
         clientInfo: {
           name: 'Nexus-V',
@@ -368,7 +609,7 @@ class RemoteMCPClient extends EventEmitter {
 
     // Store server capabilities and session ID
     connection.serverCapabilities = response.result?.capabilities;
-    
+
     // Check for session ID in response headers (handled in sendHttpRequest)
     if (LOG_ENABLED) {
       console.log(`[${config.name}] Initialize result:`, response.result);
@@ -660,18 +901,11 @@ class RemoteMCPClient extends EventEmitter {
     message: JsonRpcRequest | JsonRpcNotification | JsonRpcResponse
   ): void {
     if ('method' in message) {
-      // Notification or request from server
-      if (LOG_ENABLED) {
-        console.log(`[${connection.serverName}] Server message:`, message.method);
-      }
+      const { method, params } = message;
 
-      this.addMCPLog({
-        timestamp: Date.now(),
-        type: 'info',
-        mcpName: connection.serverName,
-        message: `Server notification: ${message.method}`,
-        details: JSON.stringify(message.params)
-      });
+      if (LOG_ENABLED) {
+        console.log(`[${connection.serverName}] Server message:`, method);
+      }
 
       // Emit event for handling
       this.emit('server-message', {
@@ -679,13 +913,227 @@ class RemoteMCPClient extends EventEmitter {
         message
       });
 
-      // Handle specific notifications
-      if (message.method === 'notifications/tools/list_changed') {
-        this.listTools(connection.serverId).catch(console.error);
-      } else if (message.method === 'notifications/resources/list_changed') {
-        this.listResources(connection.serverId).catch(console.error);
+      // Handle specific notification types
+      switch (method) {
+        case 'notifications/message':
+          // MCP logging protocol
+          this.handleLoggingMessage(connection, params as any);
+          break;
+
+        case 'notifications/progress':
+          // Progress notification for long-running operations
+          this.handleProgressNotification(connection, params as any);
+          break;
+
+        case 'notifications/tools/list_changed':
+          // Tools list has changed, refresh
+          this.listTools(connection.serverId).catch(err => {
+            if (LOG_ENABLED) console.error(`Failed to refresh tools: ${err}`);
+          });
+          break;
+
+        case 'notifications/resources/list_changed':
+          // Resources list has changed, refresh
+          this.listResources(connection.serverId).catch(err => {
+            if (LOG_ENABLED) console.error(`Failed to refresh resources: ${err}`);
+          });
+          break;
+
+        case 'notifications/resources/updated':
+          // A subscribed resource was updated
+          this.handleResourceUpdated(connection, params as any);
+          break;
+
+        case 'notifications/prompts/list_changed':
+          // Prompts list has changed, refresh
+          this.listPrompts(connection.serverId).catch(err => {
+            if (LOG_ENABLED) console.error(`Failed to refresh prompts: ${err}`);
+          });
+          break;
+
+        case 'sampling/createMessage':
+          // AI-to-AI sampling request
+          this.handleSamplingRequest(connection, message as JsonRpcRequest);
+          break;
+
+        default:
+          this.addMCPLog({
+            timestamp: Date.now(),
+            type: 'info',
+            mcpName: connection.serverName,
+            message: `Server notification: ${method}`,
+            details: JSON.stringify(params)
+          });
       }
     }
+  }
+
+  /**
+   * Handle MCP logging messages from server
+   */
+  private handleLoggingMessage(connection: RemoteMCPServerConnection, params: { level: MCPLogLevel; logger?: string; data: unknown }): void {
+    const { level, logger, data } = params;
+
+    const logTypeMap: Record<MCPLogLevel, 'info' | 'warning' | 'error'> = {
+      debug: 'info',
+      info: 'info',
+      notice: 'info',
+      warning: 'warning',
+      error: 'error',
+      critical: 'error',
+      alert: 'error',
+      emergency: 'error',
+    };
+
+    const logType = logTypeMap[level] || 'info';
+    const loggerPrefix = logger ? `[${logger}] ` : '';
+    const dataStr = typeof data === 'string' ? data : JSON.stringify(data);
+
+    this.addMCPLog({
+      timestamp: Date.now(),
+      type: logType,
+      mcpName: connection.serverName,
+      message: `${loggerPrefix}${dataStr}`,
+      details: JSON.stringify({ level, logger, data })
+    });
+
+    this.emit('logging', {
+      serverId: connection.serverId,
+      level,
+      logger,
+      data,
+    });
+  }
+
+  /**
+   * Handle progress notifications for long-running operations
+   */
+  private handleProgressNotification(connection: RemoteMCPServerConnection, params: { progressToken: string | number; progress: number; total?: number; message?: string }): void {
+    const { progressToken, progress, total, message } = params;
+
+    this.addMCPLog({
+      timestamp: Date.now(),
+      type: 'info',
+      mcpName: connection.serverName,
+      message: `Progress: ${message || 'Operation in progress'}`,
+      details: `${progress}${total ? ` / ${total}` : ''}`
+    });
+
+    this.emit('progress', {
+      serverId: connection.serverId,
+      progressToken,
+      progress,
+      total,
+      message,
+    });
+  }
+
+  /**
+   * Handle resource updated notification
+   */
+  private handleResourceUpdated(connection: RemoteMCPServerConnection, params: { uri: string }): void {
+    const { uri } = params;
+
+    this.addMCPLog({
+      timestamp: Date.now(),
+      type: 'info',
+      mcpName: connection.serverName,
+      message: `Resource updated: ${uri}`
+    });
+
+    this.emit('resource-updated', {
+      serverId: connection.serverId,
+      uri,
+    });
+  }
+
+  /**
+   * Handle sampling request from server (AI-to-AI communication)
+   */
+  private async handleSamplingRequest(connection: RemoteMCPServerConnection, request: JsonRpcRequest): Promise<void> {
+    const config = this.configs.get(connection.serverId);
+    if (!config) return;
+
+    if (this.samplingHandler) {
+      try {
+        const result = await this.samplingHandler(request.params);
+        await this.sendSamplingResponse(config, connection, request.id, result);
+      } catch (error) {
+        await this.sendSamplingError(config, connection, request.id, error instanceof Error ? error.message : 'Sampling failed');
+      }
+    } else {
+      await this.sendSamplingError(config, connection, request.id, 'Sampling not supported');
+    }
+  }
+
+  /**
+   * Send sampling response
+   */
+  private async sendSamplingResponse(config: RemoteMCPServerConfig, connection: RemoteMCPServerConnection, id: number | string, result: any): Promise<void> {
+    const response = {
+      jsonrpc: '2.0' as const,
+      id,
+      result
+    };
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'MCP-Protocol-Version': connection.protocolVersion,
+      ...this.buildAuthHeaders(config.auth),
+      ...config.headers
+    };
+
+    if (connection.sessionId) {
+      headers['MCP-Session-Id'] = connection.sessionId;
+    }
+
+    await fetch(config.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(response)
+    });
+  }
+
+  /**
+   * Send sampling error response
+   */
+  private async sendSamplingError(config: RemoteMCPServerConfig, connection: RemoteMCPServerConnection, id: number | string, message: string): Promise<void> {
+    const response = {
+      jsonrpc: '2.0' as const,
+      id,
+      error: { code: -32000, message }
+    };
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'MCP-Protocol-Version': connection.protocolVersion,
+      ...this.buildAuthHeaders(config.auth),
+      ...config.headers
+    };
+
+    if (connection.sessionId) {
+      headers['MCP-Session-Id'] = connection.sessionId;
+    }
+
+    await fetch(config.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(response)
+    });
+  }
+
+  /**
+   * Set logging level for a remote MCP server
+   */
+  public async setLoggingLevel(serverId: string, level: MCPLogLevel): Promise<void> {
+    const connection = this.connections.get(serverId);
+    const config = this.configs.get(serverId);
+
+    if (!connection || !config) {
+      throw new Error(`Not connected to server: ${serverId}`);
+    }
+
+    await this.sendRequest(config, connection, 'logging/setLevel', { level });
   }
 
   /**
@@ -856,6 +1304,9 @@ class RemoteMCPClient extends EventEmitter {
         };
       }
 
+      // Update health metrics
+      this.updateToolCallMetrics(connection.healthMetrics, true, executionTime);
+
       this.addMCPLog({
         timestamp: Date.now(),
         type: 'tool_result',
@@ -875,6 +1326,12 @@ class RemoteMCPClient extends EventEmitter {
     } catch (error) {
       const executionTime = Date.now() - startTime;
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+      // Update health metrics
+      this.updateToolCallMetrics(connection.healthMetrics, false, executionTime);
+      connection.healthMetrics.errorCount++;
+      connection.healthMetrics.lastError = errorMessage;
+      connection.healthMetrics.lastErrorTimestamp = Date.now();
 
       this.addMCPLog({
         timestamp: Date.now(),
@@ -1024,6 +1481,11 @@ class RemoteMCPClient extends EventEmitter {
   public disconnect(serverId: string): void {
     const connection = this.connections.get(serverId);
     if (connection) {
+      // Clear health check interval
+      if (connection.healthCheckInterval) {
+        clearInterval(connection.healthCheckInterval);
+      }
+
       // Abort SSE connection
       if (connection.sseController) {
         connection.sseController.abort();
@@ -1044,6 +1506,9 @@ class RemoteMCPClient extends EventEmitter {
         mcpName: connection.serverName,
         message: 'Disconnected from remote server'
       });
+
+      // Emit disconnect event
+      this.emit('disconnected', { serverId, serverName: connection.serverName });
     }
   }
 
@@ -1065,10 +1530,11 @@ class RemoteMCPClient extends EventEmitter {
     error?: string;
   }> {
     try {
+      const protocolVersion = config.protocolVersion || MCP_PROTOCOL_VERSION;
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         'Accept': 'application/json, text/event-stream',
-        'MCP-Protocol-Version': config.protocolVersion || '2025-03-26',
+        'MCP-Protocol-Version': protocolVersion,
         ...this.buildAuthHeaders(config.auth),
         ...config.headers
       };
@@ -1078,11 +1544,13 @@ class RemoteMCPClient extends EventEmitter {
         id: 1,
         method: 'initialize',
         params: {
-          protocolVersion: config.protocolVersion || '2025-03-26',
+          protocolVersion,
           capabilities: {
             tools: {},
-            resources: {},
-            prompts: {}
+            resources: { subscribe: true, listChanged: true },
+            prompts: { listChanged: true },
+            logging: {},
+            sampling: {},
           },
           clientInfo: {
             name: 'Nexus-V',

@@ -631,6 +631,44 @@ function setupDeepLinking(appState: AppState) {
         if (handled) return
       }
 
+      // Handle Figma OAuth callback (nexus-v://oauth/figma/callback?code=...&state=...)
+      if (url.hostname === 'oauth' && url.pathname === '/figma/callback') {
+        console.log('[DeepLink] Received Figma OAuth callback')
+        const code = url.searchParams.get('code')
+        const state = url.searchParams.get('state')
+
+        if (code && state) {
+          try {
+            const { handleFigmaOAuthCallback } = await import('./FigmaOAuthManager')
+            const result = await handleFigmaOAuthCallback(code, state)
+
+            const win = appState.getMainWindow()
+            if (win) {
+              // Notify renderer about OAuth result
+              win.webContents.send('figma-oauth-result', result)
+              win.show()
+              win.focus()
+            }
+
+            if (result.success) {
+              console.log('[DeepLink] Figma OAuth completed successfully')
+              // Notify RemoteMCPManager to reconnect with new credentials
+              const { connectToFigmaRemoteMCP } = await import('./RemoteMCPManager')
+              connectToFigmaRemoteMCP().catch(err => {
+                console.error('[DeepLink] Failed to connect to Figma Remote MCP:', err)
+              })
+            } else {
+              console.error('[DeepLink] Figma OAuth failed:', result.error)
+            }
+          } catch (error) {
+            console.error('[DeepLink] Error handling Figma OAuth callback:', error)
+          }
+        } else {
+          console.error('[DeepLink] Figma OAuth callback missing code or state parameters')
+        }
+        return
+      }
+
       if (url.hostname === 'auth') {
         // Handle auto-pair token authentication
         const token = url.searchParams.get('token')
@@ -710,6 +748,41 @@ function setupDeepLinking(appState: AppState) {
       const deepLinkArg = argv.find((a) => a.startsWith('nexus-v://'))
       if (deepLinkArg) {
         const url = new URL(deepLinkArg)
+
+        // Handle Figma OAuth callback (nexus-v://oauth/figma/callback?code=...&state=...)
+        if (url.hostname === 'oauth' && url.pathname === '/figma/callback') {
+          console.log('[DeepLink] (second-instance) Received Figma OAuth callback')
+          const code = url.searchParams.get('code')
+          const state = url.searchParams.get('state')
+
+          if (code && state) {
+            try {
+              const { handleFigmaOAuthCallback } = await import('./FigmaOAuthManager')
+              const result = await handleFigmaOAuthCallback(code, state)
+
+              const win = appState.getMainWindow()
+              if (win) {
+                win.webContents.send('figma-oauth-result', result)
+                win.show()
+                win.focus()
+              }
+
+              if (result.success) {
+                console.log('[DeepLink] (second-instance) Figma OAuth completed successfully')
+                const { connectToFigmaRemoteMCP } = await import('./RemoteMCPManager')
+                connectToFigmaRemoteMCP().catch(err => {
+                  console.error('[DeepLink] (second-instance) Failed to connect to Figma Remote MCP:', err)
+                })
+              } else {
+                console.error('[DeepLink] (second-instance) Figma OAuth failed:', result.error)
+              }
+            } catch (error) {
+              console.error('[DeepLink] (second-instance) Error handling Figma OAuth callback:', error)
+            }
+          }
+          // Continue to show window at end of handler
+        }
+
         if (url.hostname === 'auth') {
           // Handle direct token flow from website (access_token + refresh_token in query params)
           if (url.searchParams.has('access_token') && url.searchParams.has('refresh_token')) {

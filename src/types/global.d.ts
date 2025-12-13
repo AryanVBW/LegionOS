@@ -200,6 +200,16 @@ interface Window {
     // Remote MCP State change listener
     onRemoteMCPStateChanged: (callback: (servers: any[]) => void) => () => void
 
+    // Figma OAuth methods
+    figmaOAuthGetState: () => Promise<{ isConfigured: boolean; isAuthenticated: boolean; credentials?: any; tokens?: any }>
+    figmaOAuthSaveCredentials: (clientId: string, clientSecret: string) => Promise<{ success: boolean; error?: string }>
+    figmaOAuthStartFlow: () => Promise<{ success: boolean; error?: string }>
+    figmaOAuthHandleCallback: (code: string, state: string) => Promise<{ success: boolean; error?: string }>
+    figmaOAuthRefreshToken: () => Promise<{ success: boolean; error?: string }>
+    figmaOAuthGetAccessToken: () => Promise<{ token?: string; error?: string }>
+    figmaOAuthLogout: () => Promise<{ success: boolean; error?: string }>
+    figmaOAuthClearAll: () => Promise<{ success: boolean; error?: string }>
+
     // Terminal Executor methods - Smart OS/Terminal Integration
     terminalExecuteCommand: (command: string, options?: { workingDir?: string; description?: string; timeout?: number }) => Promise<{
       success: boolean;

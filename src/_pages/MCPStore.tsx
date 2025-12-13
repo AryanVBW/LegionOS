@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import {
   MCPRegistryServer, MCPInstalledServer, MCPStoreFilters, MCPCategory,
-  MCP_CATEGORIES, DEFAULT_MCP_STORE_FILTERS
+  MCP_CATEGORIES, DEFAULT_MCP_STORE_FILTERS, DesktopAppRegistryEntry
 } from "../types/mcp";
 import MCPServerCard from "../components/MCP/MCPServerCard";
 import MCPServerDetail from "../components/MCP/MCPServerDetail";
@@ -15,6 +15,7 @@ import MCPConfigModal from "../components/MCP/MCPConfigModal";
 import MCPFilters from "../components/MCP/MCPFilters";
 import MCPCustomInstallModal from "../components/MCP/MCPCustomInstallModal";
 import MCPConfigEditor from "../components/MCP/MCPConfigEditor";
+import DesktopAppsSection from "../components/MCP/DesktopAppsSection";
 
 interface MCPStoreProps {
   onNavigateBack: () => void;
@@ -338,6 +339,23 @@ const MCPStore: React.FC<MCPStoreProps> = ({ onNavigateBack }) => {
           </div>
         ) : (
           <div className="space-y-4">
+            {/* Desktop Apps Section - Show when browsing without search */}
+            {activeTab === 'browse' && !filters.search && (
+              <DesktopAppsSection
+                onAppSelect={(app: DesktopAppRegistryEntry) => {
+                  // Find related MCP server and select it
+                  if (app.relatedMCPServers && app.relatedMCPServers.length > 0) {
+                    const relatedServer = registryServers.find(s =>
+                      app.relatedMCPServers?.includes(s.id)
+                    );
+                    if (relatedServer) {
+                      setSelectedServerId(relatedServer.id);
+                    }
+                  }
+                }}
+              />
+            )}
+
             {/* Featured/Top MCPs Section - Show only when browsing without search */}
             {activeTab === 'browse' && !filters.search && !filters.showFeatured && (
               <div className="mb-4">

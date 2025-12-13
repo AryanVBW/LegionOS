@@ -3,6 +3,9 @@
   "version": "1.0.16",
   "main": "./dist-electron/main.js",
   "scripts": {
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "clean": "rimraf dist dist-electron",
     "dev": "cross-env NODE_ENV=development vite",
     "build": "node scripts/build.js",

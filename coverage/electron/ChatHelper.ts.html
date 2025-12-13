@@ -1,0 +1,3448 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for electron/ChatHelper.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../prettify.css" />
+    <link rel="stylesheet" href="../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../index.html">All files</a> / <a href="index.html">electron</a> ChatHelper.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>0/380</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>0/242</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>0/35</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>0/352</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line low'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a>
+<a name='L202'></a><a href='#L202'>202</a>
+<a name='L203'></a><a href='#L203'>203</a>
+<a name='L204'></a><a href='#L204'>204</a>
+<a name='L205'></a><a href='#L205'>205</a>
+<a name='L206'></a><a href='#L206'>206</a>
+<a name='L207'></a><a href='#L207'>207</a>
+<a name='L208'></a><a href='#L208'>208</a>
+<a name='L209'></a><a href='#L209'>209</a>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a>
+<a name='L212'></a><a href='#L212'>212</a>
+<a name='L213'></a><a href='#L213'>213</a>
+<a name='L214'></a><a href='#L214'>214</a>
+<a name='L215'></a><a href='#L215'>215</a>
+<a name='L216'></a><a href='#L216'>216</a>
+<a name='L217'></a><a href='#L217'>217</a>
+<a name='L218'></a><a href='#L218'>218</a>
+<a name='L219'></a><a href='#L219'>219</a>
+<a name='L220'></a><a href='#L220'>220</a>
+<a name='L221'></a><a href='#L221'>221</a>
+<a name='L222'></a><a href='#L222'>222</a>
+<a name='L223'></a><a href='#L223'>223</a>
+<a name='L224'></a><a href='#L224'>224</a>
+<a name='L225'></a><a href='#L225'>225</a>
+<a name='L226'></a><a href='#L226'>226</a>
+<a name='L227'></a><a href='#L227'>227</a>
+<a name='L228'></a><a href='#L228'>228</a>
+<a name='L229'></a><a href='#L229'>229</a>
+<a name='L230'></a><a href='#L230'>230</a>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a>
+<a name='L234'></a><a href='#L234'>234</a>
+<a name='L235'></a><a href='#L235'>235</a>
+<a name='L236'></a><a href='#L236'>236</a>
+<a name='L237'></a><a href='#L237'>237</a>
+<a name='L238'></a><a href='#L238'>238</a>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a>
+<a name='L247'></a><a href='#L247'>247</a>
+<a name='L248'></a><a href='#L248'>248</a>
+<a name='L249'></a><a href='#L249'>249</a>
+<a name='L250'></a><a href='#L250'>250</a>
+<a name='L251'></a><a href='#L251'>251</a>
+<a name='L252'></a><a href='#L252'>252</a>
+<a name='L253'></a><a href='#L253'>253</a>
+<a name='L254'></a><a href='#L254'>254</a>
+<a name='L255'></a><a href='#L255'>255</a>
+<a name='L256'></a><a href='#L256'>256</a>
+<a name='L257'></a><a href='#L257'>257</a>
+<a name='L258'></a><a href='#L258'>258</a>
+<a name='L259'></a><a href='#L259'>259</a>
+<a name='L260'></a><a href='#L260'>260</a>
+<a name='L261'></a><a href='#L261'>261</a>
+<a name='L262'></a><a href='#L262'>262</a>
+<a name='L263'></a><a href='#L263'>263</a>
+<a name='L264'></a><a href='#L264'>264</a>
+<a name='L265'></a><a href='#L265'>265</a>
+<a name='L266'></a><a href='#L266'>266</a>
+<a name='L267'></a><a href='#L267'>267</a>
+<a name='L268'></a><a href='#L268'>268</a>
+<a name='L269'></a><a href='#L269'>269</a>
+<a name='L270'></a><a href='#L270'>270</a>
+<a name='L271'></a><a href='#L271'>271</a>
+<a name='L272'></a><a href='#L272'>272</a>
+<a name='L273'></a><a href='#L273'>273</a>
+<a name='L274'></a><a href='#L274'>274</a>
+<a name='L275'></a><a href='#L275'>275</a>
+<a name='L276'></a><a href='#L276'>276</a>
+<a name='L277'></a><a href='#L277'>277</a>
+<a name='L278'></a><a href='#L278'>278</a>
+<a name='L279'></a><a href='#L279'>279</a>
+<a name='L280'></a><a href='#L280'>280</a>
+<a name='L281'></a><a href='#L281'>281</a>
+<a name='L282'></a><a href='#L282'>282</a>
+<a name='L283'></a><a href='#L283'>283</a>
+<a name='L284'></a><a href='#L284'>284</a>
+<a name='L285'></a><a href='#L285'>285</a>
+<a name='L286'></a><a href='#L286'>286</a>
+<a name='L287'></a><a href='#L287'>287</a>
+<a name='L288'></a><a href='#L288'>288</a>
+<a name='L289'></a><a href='#L289'>289</a>
+<a name='L290'></a><a href='#L290'>290</a>
+<a name='L291'></a><a href='#L291'>291</a>
+<a name='L292'></a><a href='#L292'>292</a>
+<a name='L293'></a><a href='#L293'>293</a>
+<a name='L294'></a><a href='#L294'>294</a>
+<a name='L295'></a><a href='#L295'>295</a>
+<a name='L296'></a><a href='#L296'>296</a>
+<a name='L297'></a><a href='#L297'>297</a>
+<a name='L298'></a><a href='#L298'>298</a>
+<a name='L299'></a><a href='#L299'>299</a>
+<a name='L300'></a><a href='#L300'>300</a>
+<a name='L301'></a><a href='#L301'>301</a>
+<a name='L302'></a><a href='#L302'>302</a>
+<a name='L303'></a><a href='#L303'>303</a>
+<a name='L304'></a><a href='#L304'>304</a>
+<a name='L305'></a><a href='#L305'>305</a>
+<a name='L306'></a><a href='#L306'>306</a>
+<a name='L307'></a><a href='#L307'>307</a>
+<a name='L308'></a><a href='#L308'>308</a>
+<a name='L309'></a><a href='#L309'>309</a>
+<a name='L310'></a><a href='#L310'>310</a>
+<a name='L311'></a><a href='#L311'>311</a>
+<a name='L312'></a><a href='#L312'>312</a>
+<a name='L313'></a><a href='#L313'>313</a>
+<a name='L314'></a><a href='#L314'>314</a>
+<a name='L315'></a><a href='#L315'>315</a>
+<a name='L316'></a><a href='#L316'>316</a>
+<a name='L317'></a><a href='#L317'>317</a>
+<a name='L318'></a><a href='#L318'>318</a>
+<a name='L319'></a><a href='#L319'>319</a>
+<a name='L320'></a><a href='#L320'>320</a>
+<a name='L321'></a><a href='#L321'>321</a>
+<a name='L322'></a><a href='#L322'>322</a>
+<a name='L323'></a><a href='#L323'>323</a>
+<a name='L324'></a><a href='#L324'>324</a>
+<a name='L325'></a><a href='#L325'>325</a>
+<a name='L326'></a><a href='#L326'>326</a>
+<a name='L327'></a><a href='#L327'>327</a>
+<a name='L328'></a><a href='#L328'>328</a>
+<a name='L329'></a><a href='#L329'>329</a>
+<a name='L330'></a><a href='#L330'>330</a>
+<a name='L331'></a><a href='#L331'>331</a>
+<a name='L332'></a><a href='#L332'>332</a>
+<a name='L333'></a><a href='#L333'>333</a>
+<a name='L334'></a><a href='#L334'>334</a>
+<a name='L335'></a><a href='#L335'>335</a>
+<a name='L336'></a><a href='#L336'>336</a>
+<a name='L337'></a><a href='#L337'>337</a>
+<a name='L338'></a><a href='#L338'>338</a>
+<a name='L339'></a><a href='#L339'>339</a>
+<a name='L340'></a><a href='#L340'>340</a>
+<a name='L341'></a><a href='#L341'>341</a>
+<a name='L342'></a><a href='#L342'>342</a>
+<a name='L343'></a><a href='#L343'>343</a>
+<a name='L344'></a><a href='#L344'>344</a>
+<a name='L345'></a><a href='#L345'>345</a>
+<a name='L346'></a><a href='#L346'>346</a>
+<a name='L347'></a><a href='#L347'>347</a>
+<a name='L348'></a><a href='#L348'>348</a>
+<a name='L349'></a><a href='#L349'>349</a>
+<a name='L350'></a><a href='#L350'>350</a>
+<a name='L351'></a><a href='#L351'>351</a>
+<a name='L352'></a><a href='#L352'>352</a>
+<a name='L353'></a><a href='#L353'>353</a>
+<a name='L354'></a><a href='#L354'>354</a>
+<a name='L355'></a><a href='#L355'>355</a>
+<a name='L356'></a><a href='#L356'>356</a>
+<a name='L357'></a><a href='#L357'>357</a>
+<a name='L358'></a><a href='#L358'>358</a>
+<a name='L359'></a><a href='#L359'>359</a>
+<a name='L360'></a><a href='#L360'>360</a>
+<a name='L361'></a><a href='#L361'>361</a>
+<a name='L362'></a><a href='#L362'>362</a>
+<a name='L363'></a><a href='#L363'>363</a>
+<a name='L364'></a><a href='#L364'>364</a>
+<a name='L365'></a><a href='#L365'>365</a>
+<a name='L366'></a><a href='#L366'>366</a>
+<a name='L367'></a><a href='#L367'>367</a>
+<a name='L368'></a><a href='#L368'>368</a>
+<a name='L369'></a><a href='#L369'>369</a>
+<a name='L370'></a><a href='#L370'>370</a>
+<a name='L371'></a><a href='#L371'>371</a>
+<a name='L372'></a><a href='#L372'>372</a>
+<a name='L373'></a><a href='#L373'>373</a>
+<a name='L374'></a><a href='#L374'>374</a>
+<a name='L375'></a><a href='#L375'>375</a>
+<a name='L376'></a><a href='#L376'>376</a>
+<a name='L377'></a><a href='#L377'>377</a>
+<a name='L378'></a><a href='#L378'>378</a>
+<a name='L379'></a><a href='#L379'>379</a>
+<a name='L380'></a><a href='#L380'>380</a>
+<a name='L381'></a><a href='#L381'>381</a>
+<a name='L382'></a><a href='#L382'>382</a>
+<a name='L383'></a><a href='#L383'>383</a>
+<a name='L384'></a><a href='#L384'>384</a>
+<a name='L385'></a><a href='#L385'>385</a>
+<a name='L386'></a><a href='#L386'>386</a>
+<a name='L387'></a><a href='#L387'>387</a>
+<a name='L388'></a><a href='#L388'>388</a>
+<a name='L389'></a><a href='#L389'>389</a>
+<a name='L390'></a><a href='#L390'>390</a>
+<a name='L391'></a><a href='#L391'>391</a>
+<a name='L392'></a><a href='#L392'>392</a>
+<a name='L393'></a><a href='#L393'>393</a>
+<a name='L394'></a><a href='#L394'>394</a>
+<a name='L395'></a><a href='#L395'>395</a>
+<a name='L396'></a><a href='#L396'>396</a>
+<a name='L397'></a><a href='#L397'>397</a>
+<a name='L398'></a><a href='#L398'>398</a>
+<a name='L399'></a><a href='#L399'>399</a>
+<a name='L400'></a><a href='#L400'>400</a>
+<a name='L401'></a><a href='#L401'>401</a>
+<a name='L402'></a><a href='#L402'>402</a>
+<a name='L403'></a><a href='#L403'>403</a>
+<a name='L404'></a><a href='#L404'>404</a>
+<a name='L405'></a><a href='#L405'>405</a>
+<a name='L406'></a><a href='#L406'>406</a>
+<a name='L407'></a><a href='#L407'>407</a>
+<a name='L408'></a><a href='#L408'>408</a>
+<a name='L409'></a><a href='#L409'>409</a>
+<a name='L410'></a><a href='#L410'>410</a>
+<a name='L411'></a><a href='#L411'>411</a>
+<a name='L412'></a><a href='#L412'>412</a>
+<a name='L413'></a><a href='#L413'>413</a>
+<a name='L414'></a><a href='#L414'>414</a>
+<a name='L415'></a><a href='#L415'>415</a>
+<a name='L416'></a><a href='#L416'>416</a>
+<a name='L417'></a><a href='#L417'>417</a>
+<a name='L418'></a><a href='#L418'>418</a>
+<a name='L419'></a><a href='#L419'>419</a>
+<a name='L420'></a><a href='#L420'>420</a>
+<a name='L421'></a><a href='#L421'>421</a>
+<a name='L422'></a><a href='#L422'>422</a>
+<a name='L423'></a><a href='#L423'>423</a>
+<a name='L424'></a><a href='#L424'>424</a>
+<a name='L425'></a><a href='#L425'>425</a>
+<a name='L426'></a><a href='#L426'>426</a>
+<a name='L427'></a><a href='#L427'>427</a>
+<a name='L428'></a><a href='#L428'>428</a>
+<a name='L429'></a><a href='#L429'>429</a>
+<a name='L430'></a><a href='#L430'>430</a>
+<a name='L431'></a><a href='#L431'>431</a>
+<a name='L432'></a><a href='#L432'>432</a>
+<a name='L433'></a><a href='#L433'>433</a>
+<a name='L434'></a><a href='#L434'>434</a>
+<a name='L435'></a><a href='#L435'>435</a>
+<a name='L436'></a><a href='#L436'>436</a>
+<a name='L437'></a><a href='#L437'>437</a>
+<a name='L438'></a><a href='#L438'>438</a>
+<a name='L439'></a><a href='#L439'>439</a>
+<a name='L440'></a><a href='#L440'>440</a>
+<a name='L441'></a><a href='#L441'>441</a>
+<a name='L442'></a><a href='#L442'>442</a>
+<a name='L443'></a><a href='#L443'>443</a>
+<a name='L444'></a><a href='#L444'>444</a>
+<a name='L445'></a><a href='#L445'>445</a>
+<a name='L446'></a><a href='#L446'>446</a>
+<a name='L447'></a><a href='#L447'>447</a>
+<a name='L448'></a><a href='#L448'>448</a>
+<a name='L449'></a><a href='#L449'>449</a>
+<a name='L450'></a><a href='#L450'>450</a>
+<a name='L451'></a><a href='#L451'>451</a>
+<a name='L452'></a><a href='#L452'>452</a>
+<a name='L453'></a><a href='#L453'>453</a>
+<a name='L454'></a><a href='#L454'>454</a>
+<a name='L455'></a><a href='#L455'>455</a>
+<a name='L456'></a><a href='#L456'>456</a>
+<a name='L457'></a><a href='#L457'>457</a>
+<a name='L458'></a><a href='#L458'>458</a>
+<a name='L459'></a><a href='#L459'>459</a>
+<a name='L460'></a><a href='#L460'>460</a>
+<a name='L461'></a><a href='#L461'>461</a>
+<a name='L462'></a><a href='#L462'>462</a>
+<a name='L463'></a><a href='#L463'>463</a>
+<a name='L464'></a><a href='#L464'>464</a>
+<a name='L465'></a><a href='#L465'>465</a>
+<a name='L466'></a><a href='#L466'>466</a>
+<a name='L467'></a><a href='#L467'>467</a>
+<a name='L468'></a><a href='#L468'>468</a>
+<a name='L469'></a><a href='#L469'>469</a>
+<a name='L470'></a><a href='#L470'>470</a>
+<a name='L471'></a><a href='#L471'>471</a>
+<a name='L472'></a><a href='#L472'>472</a>
+<a name='L473'></a><a href='#L473'>473</a>
+<a name='L474'></a><a href='#L474'>474</a>
+<a name='L475'></a><a href='#L475'>475</a>
+<a name='L476'></a><a href='#L476'>476</a>
+<a name='L477'></a><a href='#L477'>477</a>
+<a name='L478'></a><a href='#L478'>478</a>
+<a name='L479'></a><a href='#L479'>479</a>
+<a name='L480'></a><a href='#L480'>480</a>
+<a name='L481'></a><a href='#L481'>481</a>
+<a name='L482'></a><a href='#L482'>482</a>
+<a name='L483'></a><a href='#L483'>483</a>
+<a name='L484'></a><a href='#L484'>484</a>
+<a name='L485'></a><a href='#L485'>485</a>
+<a name='L486'></a><a href='#L486'>486</a>
+<a name='L487'></a><a href='#L487'>487</a>
+<a name='L488'></a><a href='#L488'>488</a>
+<a name='L489'></a><a href='#L489'>489</a>
+<a name='L490'></a><a href='#L490'>490</a>
+<a name='L491'></a><a href='#L491'>491</a>
+<a name='L492'></a><a href='#L492'>492</a>
+<a name='L493'></a><a href='#L493'>493</a>
+<a name='L494'></a><a href='#L494'>494</a>
+<a name='L495'></a><a href='#L495'>495</a>
+<a name='L496'></a><a href='#L496'>496</a>
+<a name='L497'></a><a href='#L497'>497</a>
+<a name='L498'></a><a href='#L498'>498</a>
+<a name='L499'></a><a href='#L499'>499</a>
+<a name='L500'></a><a href='#L500'>500</a>
+<a name='L501'></a><a href='#L501'>501</a>
+<a name='L502'></a><a href='#L502'>502</a>
+<a name='L503'></a><a href='#L503'>503</a>
+<a name='L504'></a><a href='#L504'>504</a>
+<a name='L505'></a><a href='#L505'>505</a>
+<a name='L506'></a><a href='#L506'>506</a>
+<a name='L507'></a><a href='#L507'>507</a>
+<a name='L508'></a><a href='#L508'>508</a>
+<a name='L509'></a><a href='#L509'>509</a>
+<a name='L510'></a><a href='#L510'>510</a>
+<a name='L511'></a><a href='#L511'>511</a>
+<a name='L512'></a><a href='#L512'>512</a>
+<a name='L513'></a><a href='#L513'>513</a>
+<a name='L514'></a><a href='#L514'>514</a>
+<a name='L515'></a><a href='#L515'>515</a>
+<a name='L516'></a><a href='#L516'>516</a>
+<a name='L517'></a><a href='#L517'>517</a>
+<a name='L518'></a><a href='#L518'>518</a>
+<a name='L519'></a><a href='#L519'>519</a>
+<a name='L520'></a><a href='#L520'>520</a>
+<a name='L521'></a><a href='#L521'>521</a>
+<a name='L522'></a><a href='#L522'>522</a>
+<a name='L523'></a><a href='#L523'>523</a>
+<a name='L524'></a><a href='#L524'>524</a>
+<a name='L525'></a><a href='#L525'>525</a>
+<a name='L526'></a><a href='#L526'>526</a>
+<a name='L527'></a><a href='#L527'>527</a>
+<a name='L528'></a><a href='#L528'>528</a>
+<a name='L529'></a><a href='#L529'>529</a>
+<a name='L530'></a><a href='#L530'>530</a>
+<a name='L531'></a><a href='#L531'>531</a>
+<a name='L532'></a><a href='#L532'>532</a>
+<a name='L533'></a><a href='#L533'>533</a>
+<a name='L534'></a><a href='#L534'>534</a>
+<a name='L535'></a><a href='#L535'>535</a>
+<a name='L536'></a><a href='#L536'>536</a>
+<a name='L537'></a><a href='#L537'>537</a>
+<a name='L538'></a><a href='#L538'>538</a>
+<a name='L539'></a><a href='#L539'>539</a>
+<a name='L540'></a><a href='#L540'>540</a>
+<a name='L541'></a><a href='#L541'>541</a>
+<a name='L542'></a><a href='#L542'>542</a>
+<a name='L543'></a><a href='#L543'>543</a>
+<a name='L544'></a><a href='#L544'>544</a>
+<a name='L545'></a><a href='#L545'>545</a>
+<a name='L546'></a><a href='#L546'>546</a>
+<a name='L547'></a><a href='#L547'>547</a>
+<a name='L548'></a><a href='#L548'>548</a>
+<a name='L549'></a><a href='#L549'>549</a>
+<a name='L550'></a><a href='#L550'>550</a>
+<a name='L551'></a><a href='#L551'>551</a>
+<a name='L552'></a><a href='#L552'>552</a>
+<a name='L553'></a><a href='#L553'>553</a>
+<a name='L554'></a><a href='#L554'>554</a>
+<a name='L555'></a><a href='#L555'>555</a>
+<a name='L556'></a><a href='#L556'>556</a>
+<a name='L557'></a><a href='#L557'>557</a>
+<a name='L558'></a><a href='#L558'>558</a>
+<a name='L559'></a><a href='#L559'>559</a>
+<a name='L560'></a><a href='#L560'>560</a>
+<a name='L561'></a><a href='#L561'>561</a>
+<a name='L562'></a><a href='#L562'>562</a>
+<a name='L563'></a><a href='#L563'>563</a>
+<a name='L564'></a><a href='#L564'>564</a>
+<a name='L565'></a><a href='#L565'>565</a>
+<a name='L566'></a><a href='#L566'>566</a>
+<a name='L567'></a><a href='#L567'>567</a>
+<a name='L568'></a><a href='#L568'>568</a>
+<a name='L569'></a><a href='#L569'>569</a>
+<a name='L570'></a><a href='#L570'>570</a>
+<a name='L571'></a><a href='#L571'>571</a>
+<a name='L572'></a><a href='#L572'>572</a>
+<a name='L573'></a><a href='#L573'>573</a>
+<a name='L574'></a><a href='#L574'>574</a>
+<a name='L575'></a><a href='#L575'>575</a>
+<a name='L576'></a><a href='#L576'>576</a>
+<a name='L577'></a><a href='#L577'>577</a>
+<a name='L578'></a><a href='#L578'>578</a>
+<a name='L579'></a><a href='#L579'>579</a>
+<a name='L580'></a><a href='#L580'>580</a>
+<a name='L581'></a><a href='#L581'>581</a>
+<a name='L582'></a><a href='#L582'>582</a>
+<a name='L583'></a><a href='#L583'>583</a>
+<a name='L584'></a><a href='#L584'>584</a>
+<a name='L585'></a><a href='#L585'>585</a>
+<a name='L586'></a><a href='#L586'>586</a>
+<a name='L587'></a><a href='#L587'>587</a>
+<a name='L588'></a><a href='#L588'>588</a>
+<a name='L589'></a><a href='#L589'>589</a>
+<a name='L590'></a><a href='#L590'>590</a>
+<a name='L591'></a><a href='#L591'>591</a>
+<a name='L592'></a><a href='#L592'>592</a>
+<a name='L593'></a><a href='#L593'>593</a>
+<a name='L594'></a><a href='#L594'>594</a>
+<a name='L595'></a><a href='#L595'>595</a>
+<a name='L596'></a><a href='#L596'>596</a>
+<a name='L597'></a><a href='#L597'>597</a>
+<a name='L598'></a><a href='#L598'>598</a>
+<a name='L599'></a><a href='#L599'>599</a>
+<a name='L600'></a><a href='#L600'>600</a>
+<a name='L601'></a><a href='#L601'>601</a>
+<a name='L602'></a><a href='#L602'>602</a>
+<a name='L603'></a><a href='#L603'>603</a>
+<a name='L604'></a><a href='#L604'>604</a>
+<a name='L605'></a><a href='#L605'>605</a>
+<a name='L606'></a><a href='#L606'>606</a>
+<a name='L607'></a><a href='#L607'>607</a>
+<a name='L608'></a><a href='#L608'>608</a>
+<a name='L609'></a><a href='#L609'>609</a>
+<a name='L610'></a><a href='#L610'>610</a>
+<a name='L611'></a><a href='#L611'>611</a>
+<a name='L612'></a><a href='#L612'>612</a>
+<a name='L613'></a><a href='#L613'>613</a>
+<a name='L614'></a><a href='#L614'>614</a>
+<a name='L615'></a><a href='#L615'>615</a>
+<a name='L616'></a><a href='#L616'>616</a>
+<a name='L617'></a><a href='#L617'>617</a>
+<a name='L618'></a><a href='#L618'>618</a>
+<a name='L619'></a><a href='#L619'>619</a>
+<a name='L620'></a><a href='#L620'>620</a>
+<a name='L621'></a><a href='#L621'>621</a>
+<a name='L622'></a><a href='#L622'>622</a>
+<a name='L623'></a><a href='#L623'>623</a>
+<a name='L624'></a><a href='#L624'>624</a>
+<a name='L625'></a><a href='#L625'>625</a>
+<a name='L626'></a><a href='#L626'>626</a>
+<a name='L627'></a><a href='#L627'>627</a>
+<a name='L628'></a><a href='#L628'>628</a>
+<a name='L629'></a><a href='#L629'>629</a>
+<a name='L630'></a><a href='#L630'>630</a>
+<a name='L631'></a><a href='#L631'>631</a>
+<a name='L632'></a><a href='#L632'>632</a>
+<a name='L633'></a><a href='#L633'>633</a>
+<a name='L634'></a><a href='#L634'>634</a>
+<a name='L635'></a><a href='#L635'>635</a>
+<a name='L636'></a><a href='#L636'>636</a>
+<a name='L637'></a><a href='#L637'>637</a>
+<a name='L638'></a><a href='#L638'>638</a>
+<a name='L639'></a><a href='#L639'>639</a>
+<a name='L640'></a><a href='#L640'>640</a>
+<a name='L641'></a><a href='#L641'>641</a>
+<a name='L642'></a><a href='#L642'>642</a>
+<a name='L643'></a><a href='#L643'>643</a>
+<a name='L644'></a><a href='#L644'>644</a>
+<a name='L645'></a><a href='#L645'>645</a>
+<a name='L646'></a><a href='#L646'>646</a>
+<a name='L647'></a><a href='#L647'>647</a>
+<a name='L648'></a><a href='#L648'>648</a>
+<a name='L649'></a><a href='#L649'>649</a>
+<a name='L650'></a><a href='#L650'>650</a>
+<a name='L651'></a><a href='#L651'>651</a>
+<a name='L652'></a><a href='#L652'>652</a>
+<a name='L653'></a><a href='#L653'>653</a>
+<a name='L654'></a><a href='#L654'>654</a>
+<a name='L655'></a><a href='#L655'>655</a>
+<a name='L656'></a><a href='#L656'>656</a>
+<a name='L657'></a><a href='#L657'>657</a>
+<a name='L658'></a><a href='#L658'>658</a>
+<a name='L659'></a><a href='#L659'>659</a>
+<a name='L660'></a><a href='#L660'>660</a>
+<a name='L661'></a><a href='#L661'>661</a>
+<a name='L662'></a><a href='#L662'>662</a>
+<a name='L663'></a><a href='#L663'>663</a>
+<a name='L664'></a><a href='#L664'>664</a>
+<a name='L665'></a><a href='#L665'>665</a>
+<a name='L666'></a><a href='#L666'>666</a>
+<a name='L667'></a><a href='#L667'>667</a>
+<a name='L668'></a><a href='#L668'>668</a>
+<a name='L669'></a><a href='#L669'>669</a>
+<a name='L670'></a><a href='#L670'>670</a>
+<a name='L671'></a><a href='#L671'>671</a>
+<a name='L672'></a><a href='#L672'>672</a>
+<a name='L673'></a><a href='#L673'>673</a>
+<a name='L674'></a><a href='#L674'>674</a>
+<a name='L675'></a><a href='#L675'>675</a>
+<a name='L676'></a><a href='#L676'>676</a>
+<a name='L677'></a><a href='#L677'>677</a>
+<a name='L678'></a><a href='#L678'>678</a>
+<a name='L679'></a><a href='#L679'>679</a>
+<a name='L680'></a><a href='#L680'>680</a>
+<a name='L681'></a><a href='#L681'>681</a>
+<a name='L682'></a><a href='#L682'>682</a>
+<a name='L683'></a><a href='#L683'>683</a>
+<a name='L684'></a><a href='#L684'>684</a>
+<a name='L685'></a><a href='#L685'>685</a>
+<a name='L686'></a><a href='#L686'>686</a>
+<a name='L687'></a><a href='#L687'>687</a>
+<a name='L688'></a><a href='#L688'>688</a>
+<a name='L689'></a><a href='#L689'>689</a>
+<a name='L690'></a><a href='#L690'>690</a>
+<a name='L691'></a><a href='#L691'>691</a>
+<a name='L692'></a><a href='#L692'>692</a>
+<a name='L693'></a><a href='#L693'>693</a>
+<a name='L694'></a><a href='#L694'>694</a>
+<a name='L695'></a><a href='#L695'>695</a>
+<a name='L696'></a><a href='#L696'>696</a>
+<a name='L697'></a><a href='#L697'>697</a>
+<a name='L698'></a><a href='#L698'>698</a>
+<a name='L699'></a><a href='#L699'>699</a>
+<a name='L700'></a><a href='#L700'>700</a>
+<a name='L701'></a><a href='#L701'>701</a>
+<a name='L702'></a><a href='#L702'>702</a>
+<a name='L703'></a><a href='#L703'>703</a>
+<a name='L704'></a><a href='#L704'>704</a>
+<a name='L705'></a><a href='#L705'>705</a>
+<a name='L706'></a><a href='#L706'>706</a>
+<a name='L707'></a><a href='#L707'>707</a>
+<a name='L708'></a><a href='#L708'>708</a>
+<a name='L709'></a><a href='#L709'>709</a>
+<a name='L710'></a><a href='#L710'>710</a>
+<a name='L711'></a><a href='#L711'>711</a>
+<a name='L712'></a><a href='#L712'>712</a>
+<a name='L713'></a><a href='#L713'>713</a>
+<a name='L714'></a><a href='#L714'>714</a>
+<a name='L715'></a><a href='#L715'>715</a>
+<a name='L716'></a><a href='#L716'>716</a>
+<a name='L717'></a><a href='#L717'>717</a>
+<a name='L718'></a><a href='#L718'>718</a>
+<a name='L719'></a><a href='#L719'>719</a>
+<a name='L720'></a><a href='#L720'>720</a>
+<a name='L721'></a><a href='#L721'>721</a>
+<a name='L722'></a><a href='#L722'>722</a>
+<a name='L723'></a><a href='#L723'>723</a>
+<a name='L724'></a><a href='#L724'>724</a>
+<a name='L725'></a><a href='#L725'>725</a>
+<a name='L726'></a><a href='#L726'>726</a>
+<a name='L727'></a><a href='#L727'>727</a>
+<a name='L728'></a><a href='#L728'>728</a>
+<a name='L729'></a><a href='#L729'>729</a>
+<a name='L730'></a><a href='#L730'>730</a>
+<a name='L731'></a><a href='#L731'>731</a>
+<a name='L732'></a><a href='#L732'>732</a>
+<a name='L733'></a><a href='#L733'>733</a>
+<a name='L734'></a><a href='#L734'>734</a>
+<a name='L735'></a><a href='#L735'>735</a>
+<a name='L736'></a><a href='#L736'>736</a>
+<a name='L737'></a><a href='#L737'>737</a>
+<a name='L738'></a><a href='#L738'>738</a>
+<a name='L739'></a><a href='#L739'>739</a>
+<a name='L740'></a><a href='#L740'>740</a>
+<a name='L741'></a><a href='#L741'>741</a>
+<a name='L742'></a><a href='#L742'>742</a>
+<a name='L743'></a><a href='#L743'>743</a>
+<a name='L744'></a><a href='#L744'>744</a>
+<a name='L745'></a><a href='#L745'>745</a>
+<a name='L746'></a><a href='#L746'>746</a>
+<a name='L747'></a><a href='#L747'>747</a>
+<a name='L748'></a><a href='#L748'>748</a>
+<a name='L749'></a><a href='#L749'>749</a>
+<a name='L750'></a><a href='#L750'>750</a>
+<a name='L751'></a><a href='#L751'>751</a>
+<a name='L752'></a><a href='#L752'>752</a>
+<a name='L753'></a><a href='#L753'>753</a>
+<a name='L754'></a><a href='#L754'>754</a>
+<a name='L755'></a><a href='#L755'>755</a>
+<a name='L756'></a><a href='#L756'>756</a>
+<a name='L757'></a><a href='#L757'>757</a>
+<a name='L758'></a><a href='#L758'>758</a>
+<a name='L759'></a><a href='#L759'>759</a>
+<a name='L760'></a><a href='#L760'>760</a>
+<a name='L761'></a><a href='#L761'>761</a>
+<a name='L762'></a><a href='#L762'>762</a>
+<a name='L763'></a><a href='#L763'>763</a>
+<a name='L764'></a><a href='#L764'>764</a>
+<a name='L765'></a><a href='#L765'>765</a>
+<a name='L766'></a><a href='#L766'>766</a>
+<a name='L767'></a><a href='#L767'>767</a>
+<a name='L768'></a><a href='#L768'>768</a>
+<a name='L769'></a><a href='#L769'>769</a>
+<a name='L770'></a><a href='#L770'>770</a>
+<a name='L771'></a><a href='#L771'>771</a>
+<a name='L772'></a><a href='#L772'>772</a>
+<a name='L773'></a><a href='#L773'>773</a>
+<a name='L774'></a><a href='#L774'>774</a>
+<a name='L775'></a><a href='#L775'>775</a>
+<a name='L776'></a><a href='#L776'>776</a>
+<a name='L777'></a><a href='#L777'>777</a>
+<a name='L778'></a><a href='#L778'>778</a>
+<a name='L779'></a><a href='#L779'>779</a>
+<a name='L780'></a><a href='#L780'>780</a>
+<a name='L781'></a><a href='#L781'>781</a>
+<a name='L782'></a><a href='#L782'>782</a>
+<a name='L783'></a><a href='#L783'>783</a>
+<a name='L784'></a><a href='#L784'>784</a>
+<a name='L785'></a><a href='#L785'>785</a>
+<a name='L786'></a><a href='#L786'>786</a>
+<a name='L787'></a><a href='#L787'>787</a>
+<a name='L788'></a><a href='#L788'>788</a>
+<a name='L789'></a><a href='#L789'>789</a>
+<a name='L790'></a><a href='#L790'>790</a>
+<a name='L791'></a><a href='#L791'>791</a>
+<a name='L792'></a><a href='#L792'>792</a>
+<a name='L793'></a><a href='#L793'>793</a>
+<a name='L794'></a><a href='#L794'>794</a>
+<a name='L795'></a><a href='#L795'>795</a>
+<a name='L796'></a><a href='#L796'>796</a>
+<a name='L797'></a><a href='#L797'>797</a>
+<a name='L798'></a><a href='#L798'>798</a>
+<a name='L799'></a><a href='#L799'>799</a>
+<a name='L800'></a><a href='#L800'>800</a>
+<a name='L801'></a><a href='#L801'>801</a>
+<a name='L802'></a><a href='#L802'>802</a>
+<a name='L803'></a><a href='#L803'>803</a>
+<a name='L804'></a><a href='#L804'>804</a>
+<a name='L805'></a><a href='#L805'>805</a>
+<a name='L806'></a><a href='#L806'>806</a>
+<a name='L807'></a><a href='#L807'>807</a>
+<a name='L808'></a><a href='#L808'>808</a>
+<a name='L809'></a><a href='#L809'>809</a>
+<a name='L810'></a><a href='#L810'>810</a>
+<a name='L811'></a><a href='#L811'>811</a>
+<a name='L812'></a><a href='#L812'>812</a>
+<a name='L813'></a><a href='#L813'>813</a>
+<a name='L814'></a><a href='#L814'>814</a>
+<a name='L815'></a><a href='#L815'>815</a>
+<a name='L816'></a><a href='#L816'>816</a>
+<a name='L817'></a><a href='#L817'>817</a>
+<a name='L818'></a><a href='#L818'>818</a>
+<a name='L819'></a><a href='#L819'>819</a>
+<a name='L820'></a><a href='#L820'>820</a>
+<a name='L821'></a><a href='#L821'>821</a>
+<a name='L822'></a><a href='#L822'>822</a>
+<a name='L823'></a><a href='#L823'>823</a>
+<a name='L824'></a><a href='#L824'>824</a>
+<a name='L825'></a><a href='#L825'>825</a>
+<a name='L826'></a><a href='#L826'>826</a>
+<a name='L827'></a><a href='#L827'>827</a>
+<a name='L828'></a><a href='#L828'>828</a>
+<a name='L829'></a><a href='#L829'>829</a>
+<a name='L830'></a><a href='#L830'>830</a>
+<a name='L831'></a><a href='#L831'>831</a>
+<a name='L832'></a><a href='#L832'>832</a>
+<a name='L833'></a><a href='#L833'>833</a>
+<a name='L834'></a><a href='#L834'>834</a>
+<a name='L835'></a><a href='#L835'>835</a>
+<a name='L836'></a><a href='#L836'>836</a>
+<a name='L837'></a><a href='#L837'>837</a>
+<a name='L838'></a><a href='#L838'>838</a>
+<a name='L839'></a><a href='#L839'>839</a>
+<a name='L840'></a><a href='#L840'>840</a>
+<a name='L841'></a><a href='#L841'>841</a>
+<a name='L842'></a><a href='#L842'>842</a>
+<a name='L843'></a><a href='#L843'>843</a>
+<a name='L844'></a><a href='#L844'>844</a>
+<a name='L845'></a><a href='#L845'>845</a>
+<a name='L846'></a><a href='#L846'>846</a>
+<a name='L847'></a><a href='#L847'>847</a>
+<a name='L848'></a><a href='#L848'>848</a>
+<a name='L849'></a><a href='#L849'>849</a>
+<a name='L850'></a><a href='#L850'>850</a>
+<a name='L851'></a><a href='#L851'>851</a>
+<a name='L852'></a><a href='#L852'>852</a>
+<a name='L853'></a><a href='#L853'>853</a>
+<a name='L854'></a><a href='#L854'>854</a>
+<a name='L855'></a><a href='#L855'>855</a>
+<a name='L856'></a><a href='#L856'>856</a>
+<a name='L857'></a><a href='#L857'>857</a>
+<a name='L858'></a><a href='#L858'>858</a>
+<a name='L859'></a><a href='#L859'>859</a>
+<a name='L860'></a><a href='#L860'>860</a>
+<a name='L861'></a><a href='#L861'>861</a>
+<a name='L862'></a><a href='#L862'>862</a>
+<a name='L863'></a><a href='#L863'>863</a>
+<a name='L864'></a><a href='#L864'>864</a>
+<a name='L865'></a><a href='#L865'>865</a>
+<a name='L866'></a><a href='#L866'>866</a>
+<a name='L867'></a><a href='#L867'>867</a>
+<a name='L868'></a><a href='#L868'>868</a>
+<a name='L869'></a><a href='#L869'>869</a>
+<a name='L870'></a><a href='#L870'>870</a>
+<a name='L871'></a><a href='#L871'>871</a>
+<a name='L872'></a><a href='#L872'>872</a>
+<a name='L873'></a><a href='#L873'>873</a>
+<a name='L874'></a><a href='#L874'>874</a>
+<a name='L875'></a><a href='#L875'>875</a>
+<a name='L876'></a><a href='#L876'>876</a>
+<a name='L877'></a><a href='#L877'>877</a>
+<a name='L878'></a><a href='#L878'>878</a>
+<a name='L879'></a><a href='#L879'>879</a>
+<a name='L880'></a><a href='#L880'>880</a>
+<a name='L881'></a><a href='#L881'>881</a>
+<a name='L882'></a><a href='#L882'>882</a>
+<a name='L883'></a><a href='#L883'>883</a>
+<a name='L884'></a><a href='#L884'>884</a>
+<a name='L885'></a><a href='#L885'>885</a>
+<a name='L886'></a><a href='#L886'>886</a>
+<a name='L887'></a><a href='#L887'>887</a>
+<a name='L888'></a><a href='#L888'>888</a>
+<a name='L889'></a><a href='#L889'>889</a>
+<a name='L890'></a><a href='#L890'>890</a>
+<a name='L891'></a><a href='#L891'>891</a>
+<a name='L892'></a><a href='#L892'>892</a>
+<a name='L893'></a><a href='#L893'>893</a>
+<a name='L894'></a><a href='#L894'>894</a>
+<a name='L895'></a><a href='#L895'>895</a>
+<a name='L896'></a><a href='#L896'>896</a>
+<a name='L897'></a><a href='#L897'>897</a>
+<a name='L898'></a><a href='#L898'>898</a>
+<a name='L899'></a><a href='#L899'>899</a>
+<a name='L900'></a><a href='#L900'>900</a>
+<a name='L901'></a><a href='#L901'>901</a>
+<a name='L902'></a><a href='#L902'>902</a>
+<a name='L903'></a><a href='#L903'>903</a>
+<a name='L904'></a><a href='#L904'>904</a>
+<a name='L905'></a><a href='#L905'>905</a>
+<a name='L906'></a><a href='#L906'>906</a>
+<a name='L907'></a><a href='#L907'>907</a>
+<a name='L908'></a><a href='#L908'>908</a>
+<a name='L909'></a><a href='#L909'>909</a>
+<a name='L910'></a><a href='#L910'>910</a>
+<a name='L911'></a><a href='#L911'>911</a>
+<a name='L912'></a><a href='#L912'>912</a>
+<a name='L913'></a><a href='#L913'>913</a>
+<a name='L914'></a><a href='#L914'>914</a>
+<a name='L915'></a><a href='#L915'>915</a>
+<a name='L916'></a><a href='#L916'>916</a>
+<a name='L917'></a><a href='#L917'>917</a>
+<a name='L918'></a><a href='#L918'>918</a>
+<a name='L919'></a><a href='#L919'>919</a>
+<a name='L920'></a><a href='#L920'>920</a>
+<a name='L921'></a><a href='#L921'>921</a>
+<a name='L922'></a><a href='#L922'>922</a>
+<a name='L923'></a><a href='#L923'>923</a>
+<a name='L924'></a><a href='#L924'>924</a>
+<a name='L925'></a><a href='#L925'>925</a>
+<a name='L926'></a><a href='#L926'>926</a>
+<a name='L927'></a><a href='#L927'>927</a>
+<a name='L928'></a><a href='#L928'>928</a>
+<a name='L929'></a><a href='#L929'>929</a>
+<a name='L930'></a><a href='#L930'>930</a>
+<a name='L931'></a><a href='#L931'>931</a>
+<a name='L932'></a><a href='#L932'>932</a>
+<a name='L933'></a><a href='#L933'>933</a>
+<a name='L934'></a><a href='#L934'>934</a>
+<a name='L935'></a><a href='#L935'>935</a>
+<a name='L936'></a><a href='#L936'>936</a>
+<a name='L937'></a><a href='#L937'>937</a>
+<a name='L938'></a><a href='#L938'>938</a>
+<a name='L939'></a><a href='#L939'>939</a>
+<a name='L940'></a><a href='#L940'>940</a>
+<a name='L941'></a><a href='#L941'>941</a>
+<a name='L942'></a><a href='#L942'>942</a>
+<a name='L943'></a><a href='#L943'>943</a>
+<a name='L944'></a><a href='#L944'>944</a>
+<a name='L945'></a><a href='#L945'>945</a>
+<a name='L946'></a><a href='#L946'>946</a>
+<a name='L947'></a><a href='#L947'>947</a>
+<a name='L948'></a><a href='#L948'>948</a>
+<a name='L949'></a><a href='#L949'>949</a>
+<a name='L950'></a><a href='#L950'>950</a>
+<a name='L951'></a><a href='#L951'>951</a>
+<a name='L952'></a><a href='#L952'>952</a>
+<a name='L953'></a><a href='#L953'>953</a>
+<a name='L954'></a><a href='#L954'>954</a>
+<a name='L955'></a><a href='#L955'>955</a>
+<a name='L956'></a><a href='#L956'>956</a>
+<a name='L957'></a><a href='#L957'>957</a>
+<a name='L958'></a><a href='#L958'>958</a>
+<a name='L959'></a><a href='#L959'>959</a>
+<a name='L960'></a><a href='#L960'>960</a>
+<a name='L961'></a><a href='#L961'>961</a>
+<a name='L962'></a><a href='#L962'>962</a>
+<a name='L963'></a><a href='#L963'>963</a>
+<a name='L964'></a><a href='#L964'>964</a>
+<a name='L965'></a><a href='#L965'>965</a>
+<a name='L966'></a><a href='#L966'>966</a>
+<a name='L967'></a><a href='#L967'>967</a>
+<a name='L968'></a><a href='#L968'>968</a>
+<a name='L969'></a><a href='#L969'>969</a>
+<a name='L970'></a><a href='#L970'>970</a>
+<a name='L971'></a><a href='#L971'>971</a>
+<a name='L972'></a><a href='#L972'>972</a>
+<a name='L973'></a><a href='#L973'>973</a>
+<a name='L974'></a><a href='#L974'>974</a>
+<a name='L975'></a><a href='#L975'>975</a>
+<a name='L976'></a><a href='#L976'>976</a>
+<a name='L977'></a><a href='#L977'>977</a>
+<a name='L978'></a><a href='#L978'>978</a>
+<a name='L979'></a><a href='#L979'>979</a>
+<a name='L980'></a><a href='#L980'>980</a>
+<a name='L981'></a><a href='#L981'>981</a>
+<a name='L982'></a><a href='#L982'>982</a>
+<a name='L983'></a><a href='#L983'>983</a>
+<a name='L984'></a><a href='#L984'>984</a>
+<a name='L985'></a><a href='#L985'>985</a>
+<a name='L986'></a><a href='#L986'>986</a>
+<a name='L987'></a><a href='#L987'>987</a>
+<a name='L988'></a><a href='#L988'>988</a>
+<a name='L989'></a><a href='#L989'>989</a>
+<a name='L990'></a><a href='#L990'>990</a>
+<a name='L991'></a><a href='#L991'>991</a>
+<a name='L992'></a><a href='#L992'>992</a>
+<a name='L993'></a><a href='#L993'>993</a>
+<a name='L994'></a><a href='#L994'>994</a>
+<a name='L995'></a><a href='#L995'>995</a>
+<a name='L996'></a><a href='#L996'>996</a>
+<a name='L997'></a><a href='#L997'>997</a>
+<a name='L998'></a><a href='#L998'>998</a>
+<a name='L999'></a><a href='#L999'>999</a>
+<a name='L1000'></a><a href='#L1000'>1000</a>
+<a name='L1001'></a><a href='#L1001'>1001</a>
+<a name='L1002'></a><a href='#L1002'>1002</a>
+<a name='L1003'></a><a href='#L1003'>1003</a>
+<a name='L1004'></a><a href='#L1004'>1004</a>
+<a name='L1005'></a><a href='#L1005'>1005</a>
+<a name='L1006'></a><a href='#L1006'>1006</a>
+<a name='L1007'></a><a href='#L1007'>1007</a>
+<a name='L1008'></a><a href='#L1008'>1008</a>
+<a name='L1009'></a><a href='#L1009'>1009</a>
+<a name='L1010'></a><a href='#L1010'>1010</a>
+<a name='L1011'></a><a href='#L1011'>1011</a>
+<a name='L1012'></a><a href='#L1012'>1012</a>
+<a name='L1013'></a><a href='#L1013'>1013</a>
+<a name='L1014'></a><a href='#L1014'>1014</a>
+<a name='L1015'></a><a href='#L1015'>1015</a>
+<a name='L1016'></a><a href='#L1016'>1016</a>
+<a name='L1017'></a><a href='#L1017'>1017</a>
+<a name='L1018'></a><a href='#L1018'>1018</a>
+<a name='L1019'></a><a href='#L1019'>1019</a>
+<a name='L1020'></a><a href='#L1020'>1020</a>
+<a name='L1021'></a><a href='#L1021'>1021</a>
+<a name='L1022'></a><a href='#L1022'>1022</a>
+<a name='L1023'></a><a href='#L1023'>1023</a>
+<a name='L1024'></a><a href='#L1024'>1024</a>
+<a name='L1025'></a><a href='#L1025'>1025</a>
+<a name='L1026'></a><a href='#L1026'>1026</a>
+<a name='L1027'></a><a href='#L1027'>1027</a>
+<a name='L1028'></a><a href='#L1028'>1028</a>
+<a name='L1029'></a><a href='#L1029'>1029</a>
+<a name='L1030'></a><a href='#L1030'>1030</a>
+<a name='L1031'></a><a href='#L1031'>1031</a>
+<a name='L1032'></a><a href='#L1032'>1032</a>
+<a name='L1033'></a><a href='#L1033'>1033</a>
+<a name='L1034'></a><a href='#L1034'>1034</a>
+<a name='L1035'></a><a href='#L1035'>1035</a>
+<a name='L1036'></a><a href='#L1036'>1036</a>
+<a name='L1037'></a><a href='#L1037'>1037</a>
+<a name='L1038'></a><a href='#L1038'>1038</a>
+<a name='L1039'></a><a href='#L1039'>1039</a>
+<a name='L1040'></a><a href='#L1040'>1040</a>
+<a name='L1041'></a><a href='#L1041'>1041</a>
+<a name='L1042'></a><a href='#L1042'>1042</a>
+<a name='L1043'></a><a href='#L1043'>1043</a>
+<a name='L1044'></a><a href='#L1044'>1044</a>
+<a name='L1045'></a><a href='#L1045'>1045</a>
+<a name='L1046'></a><a href='#L1046'>1046</a>
+<a name='L1047'></a><a href='#L1047'>1047</a>
+<a name='L1048'></a><a href='#L1048'>1048</a>
+<a name='L1049'></a><a href='#L1049'>1049</a>
+<a name='L1050'></a><a href='#L1050'>1050</a>
+<a name='L1051'></a><a href='#L1051'>1051</a>
+<a name='L1052'></a><a href='#L1052'>1052</a>
+<a name='L1053'></a><a href='#L1053'>1053</a>
+<a name='L1054'></a><a href='#L1054'>1054</a>
+<a name='L1055'></a><a href='#L1055'>1055</a>
+<a name='L1056'></a><a href='#L1056'>1056</a>
+<a name='L1057'></a><a href='#L1057'>1057</a>
+<a name='L1058'></a><a href='#L1058'>1058</a>
+<a name='L1059'></a><a href='#L1059'>1059</a>
+<a name='L1060'></a><a href='#L1060'>1060</a>
+<a name='L1061'></a><a href='#L1061'>1061</a>
+<a name='L1062'></a><a href='#L1062'>1062</a>
+<a name='L1063'></a><a href='#L1063'>1063</a>
+<a name='L1064'></a><a href='#L1064'>1064</a>
+<a name='L1065'></a><a href='#L1065'>1065</a>
+<a name='L1066'></a><a href='#L1066'>1066</a>
+<a name='L1067'></a><a href='#L1067'>1067</a>
+<a name='L1068'></a><a href='#L1068'>1068</a>
+<a name='L1069'></a><a href='#L1069'>1069</a>
+<a name='L1070'></a><a href='#L1070'>1070</a>
+<a name='L1071'></a><a href='#L1071'>1071</a>
+<a name='L1072'></a><a href='#L1072'>1072</a>
+<a name='L1073'></a><a href='#L1073'>1073</a>
+<a name='L1074'></a><a href='#L1074'>1074</a>
+<a name='L1075'></a><a href='#L1075'>1075</a>
+<a name='L1076'></a><a href='#L1076'>1076</a>
+<a name='L1077'></a><a href='#L1077'>1077</a>
+<a name='L1078'></a><a href='#L1078'>1078</a>
+<a name='L1079'></a><a href='#L1079'>1079</a>
+<a name='L1080'></a><a href='#L1080'>1080</a>
+<a name='L1081'></a><a href='#L1081'>1081</a>
+<a name='L1082'></a><a href='#L1082'>1082</a>
+<a name='L1083'></a><a href='#L1083'>1083</a>
+<a name='L1084'></a><a href='#L1084'>1084</a>
+<a name='L1085'></a><a href='#L1085'>1085</a>
+<a name='L1086'></a><a href='#L1086'>1086</a>
+<a name='L1087'></a><a href='#L1087'>1087</a>
+<a name='L1088'></a><a href='#L1088'>1088</a>
+<a name='L1089'></a><a href='#L1089'>1089</a>
+<a name='L1090'></a><a href='#L1090'>1090</a>
+<a name='L1091'></a><a href='#L1091'>1091</a>
+<a name='L1092'></a><a href='#L1092'>1092</a>
+<a name='L1093'></a><a href='#L1093'>1093</a>
+<a name='L1094'></a><a href='#L1094'>1094</a>
+<a name='L1095'></a><a href='#L1095'>1095</a>
+<a name='L1096'></a><a href='#L1096'>1096</a>
+<a name='L1097'></a><a href='#L1097'>1097</a>
+<a name='L1098'></a><a href='#L1098'>1098</a>
+<a name='L1099'></a><a href='#L1099'>1099</a>
+<a name='L1100'></a><a href='#L1100'>1100</a>
+<a name='L1101'></a><a href='#L1101'>1101</a>
+<a name='L1102'></a><a href='#L1102'>1102</a>
+<a name='L1103'></a><a href='#L1103'>1103</a>
+<a name='L1104'></a><a href='#L1104'>1104</a>
+<a name='L1105'></a><a href='#L1105'>1105</a>
+<a name='L1106'></a><a href='#L1106'>1106</a>
+<a name='L1107'></a><a href='#L1107'>1107</a>
+<a name='L1108'></a><a href='#L1108'>1108</a>
+<a name='L1109'></a><a href='#L1109'>1109</a>
+<a name='L1110'></a><a href='#L1110'>1110</a>
+<a name='L1111'></a><a href='#L1111'>1111</a>
+<a name='L1112'></a><a href='#L1112'>1112</a>
+<a name='L1113'></a><a href='#L1113'>1113</a>
+<a name='L1114'></a><a href='#L1114'>1114</a>
+<a name='L1115'></a><a href='#L1115'>1115</a>
+<a name='L1116'></a><a href='#L1116'>1116</a>
+<a name='L1117'></a><a href='#L1117'>1117</a>
+<a name='L1118'></a><a href='#L1118'>1118</a>
+<a name='L1119'></a><a href='#L1119'>1119</a>
+<a name='L1120'></a><a href='#L1120'>1120</a>
+<a name='L1121'></a><a href='#L1121'>1121</a>
+<a name='L1122'></a><a href='#L1122'>1122</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// electron/ChatHelper.ts
+&nbsp;
+import { ipcMain } from 'electron';
+import path from 'path';
+import { AIService, AISettings, AIProvider } from '../src/lib/aiService';
+import { store, StoredMCPLogEntry } from './store';
+import { getInstalledServers, startServer } from './MCPManager';
+import { chatHistoryManager } from './ChatHistoryManager';
+import { mcpClient, MCPToolCallResult } from './MCPClient';
+import { terminalExecutor, ExecutionResult, TerminalLogEntry } from './TerminalExecutor';
+import { executionAgent, ExecutionPlan, ActionOption } from './ExecutionAgent';
+&nbsp;
+// Control logging to prevent duplicate messages
+// Only log in the main process, not in the renderer process
+const LOG_ENABLED = <span class="cstat-no" title="statement not covered" >process.type === 'browser';</span>
+&nbsp;
+interface ChatMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+}
+&nbsp;
+interface ExecutionAgentResponse {
+  text: string;
+  mcpUsed?: string[];
+  mcpLogs?: any[];
+  terminalLogs?: any[];
+  executionPlan?: ExecutionPlan;
+  actionOptions?: ActionOption[];
+  isProcessing?: boolean; // Indicates silent background processing
+}
+&nbsp;
+interface MCPToolCall {
+  serverId: string;
+  serverName: string;
+  toolName: string;
+  args: Record&lt;string, any&gt;;
+}
+&nbsp;
+// Browser MCP tool patterns for parsing AI responses
+const BROWSER_TOOL_PATTERNS = <span class="cstat-no" title="statement not covered" >{</span>
+  navigate: /(?:open|navigate|go to|visit|browse to)\s+(?:the\s+)?(?:url\s+)?["']?([^\s"']+(?:\.[^\s"']+)+)["']?/i,
+  openTab: /(?:open|create|new)\s+(?:a\s+)?(?:new\s+)?tab\s+(?:with|for|to)?\s*["']?([^\s"']+(?:\.[^\s"']+)+)["']?/i,
+  click: /click\s+(?:on\s+)?(?:the\s+)?["']?([^"']+)["']?/i,
+  type: /type\s+["']([^"']+)["']\s+(?:in|into)\s+(?:the\s+)?["']?([^"']+)["']?/i,
+  screenshot: /(?:take|capture)\s+(?:a\s+)?screenshot/i,
+};
+&nbsp;
+// MCP Tool keyword mappings - AI will auto-detect and use these
+const MCP_KEYWORD_MAPPINGS: Record&lt;string, string[]&gt; = <span class="cstat-no" title="statement not covered" >{</span>
+  'figma': ['figma', 'design', 'ui design', 'mockup', 'prototype', 'wireframe', 'design file', 'component library'],
+  'github': ['github', 'git', 'repository', 'repo', 'pull request', 'pr', 'issue', 'commit', 'branch', 'merge'],
+  'supabase': ['supabase', 'database', 'postgresql', 'postgres', 'auth', 'storage', 'edge function'],
+  'notion': ['notion', 'notes', 'docs', 'documentation', 'wiki', 'workspace', 'page', 'database'],
+  'browser': ['browser', 'web page', 'website', 'scrape', 'automate', 'click', 'navigate', 'screenshot'],
+  'chrome-devtools': ['devtools', 'chrome', 'debug', 'performance', 'network', 'console', 'inspect'],
+  'filesystem': ['file', 'folder', 'directory', 'read file', 'write file', 'create file', 'delete file'],
+  'slack': ['slack', 'message', 'channel', 'workspace'],
+  'linear': ['linear', 'issue', 'task', 'project', 'sprint', 'backlog'],
+  'stripe': ['stripe', 'payment', 'subscription', 'invoice', 'customer', 'billing'],
+};
+&nbsp;
+// Remote MCP keyword mappings - for remote MCP servers
+const REMOTE_MCP_KEYWORD_MAPPINGS: Record&lt;string, string[]&gt; = <span class="cstat-no" title="statement not covered" >{</span>
+  'remote-figma-mcp': ['figma', 'design', 'ui design', 'mockup', 'prototype', 'wireframe', 'design file', 'component library', 'design system', 'design tokens'],
+  'remote-sentry-mcp': ['sentry', 'errors', 'monitoring', 'debugging', 'performance', 'alerts', 'issues', 'crash reporting'],
+  'remote-cloudflare-mcp': ['cloudflare', 'workers', 'serverless', 'edge computing', 'kv', 'd1', 'r2', 'dns'],
+  'remote-linear-mcp': ['linear', 'issues', 'tasks', 'project management', 'sprint', 'backlog', 'tickets'],
+  'remote-asana-mcp': ['asana', 'tasks', 'project management', 'productivity', 'workflow', 'team'],
+  'remote-intercom-mcp': ['intercom', 'customer support', 'messaging', 'chat', 'help desk', 'customer service'],
+  'remote-zapier-mcp': ['zapier', 'automation', 'integration', 'workflow', 'no-code', 'apps'],
+};
+&nbsp;
+// Note: Terminal execution is now AI-driven
+// The LLM decides what commands to execute using [EXECUTE: command] format
+// No keyword matching needed - the AI thinks and decides
+&nbsp;
+// Detect which MCP tools might be relevant based on user message
+function <span class="fstat-no" title="function not covered" >detectRelevantMCPs(m</span>essage: string): { local: string[]; remote: string[] } {
+  const lowerMessage = <span class="cstat-no" title="statement not covered" >message.toLowerCase();</span>
+  const localMCPs: string[] = <span class="cstat-no" title="statement not covered" >[];</span>
+  const remoteMCPs: string[] = <span class="cstat-no" title="statement not covered" >[];</span>
+&nbsp;
+  // Check local MCP keyword mappings
+<span class="cstat-no" title="statement not covered" >  for (const [mcpName, keywords] of Object.entries(MCP_KEYWORD_MAPPINGS)) {</span>
+<span class="cstat-no" title="statement not covered" >    if (keywords.some(<span class="fstat-no" title="function not covered" >keyword =&gt; <span class="cstat-no" title="statement not covered" >l</span>owerMessage.includes(keyword))</span>) {</span>
+<span class="cstat-no" title="statement not covered" >      localMCPs.push(mcpName);</span>
+    }
+  }
+&nbsp;
+  // Check remote MCP keyword mappings
+<span class="cstat-no" title="statement not covered" >  for (const [mcpName, keywords] of Object.entries(REMOTE_MCP_KEYWORD_MAPPINGS)) {</span>
+<span class="cstat-no" title="statement not covered" >    if (keywords.some(<span class="fstat-no" title="function not covered" >keyword =&gt; <span class="cstat-no" title="statement not covered" >l</span>owerMessage.includes(keyword))</span>) {</span>
+<span class="cstat-no" title="statement not covered" >      remoteMCPs.push(mcpName);</span>
+    }
+  }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  return { local: localMCPs, remote: remoteMCPs };</span>
+}
+&nbsp;
+// Detect relevant remote MCPs based on user message (for external use)
+function <span class="fstat-no" title="function not covered" >detectRelevantRemoteMCPs(m</span>essage: string): string[] {
+  const lowerMessage = <span class="cstat-no" title="statement not covered" >message.toLowerCase();</span>
+  const relevantMCPs: string[] = <span class="cstat-no" title="statement not covered" >[];</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  for (const [mcpName, keywords] of Object.entries(REMOTE_MCP_KEYWORD_MAPPINGS)) {</span>
+<span class="cstat-no" title="statement not covered" >    if (keywords.some(<span class="fstat-no" title="function not covered" >keyword =&gt; <span class="cstat-no" title="statement not covered" >l</span>owerMessage.includes(keyword))</span>) {</span>
+<span class="cstat-no" title="statement not covered" >      relevantMCPs.push(mcpName);</span>
+    }
+  }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  return relevantMCPs;</span>
+}
+&nbsp;
+// Get available MCP tools info for system prompt (includes both local and remote)
+// Enhanced to include tool names, descriptions, and schemas for AI to use
+async function <span class="fstat-no" title="function not covered" >getAvailableMCPToolsInfo(): Promise&lt;string&gt; {</span>
+<span class="cstat-no" title="statement not covered" >  try {</span>
+    let toolsInfo = <span class="cstat-no" title="statement not covered" >'';</span>
+    const mcpToolsList: { serverId: string; serverName: string; tools: any[] }[] = <span class="cstat-no" title="statement not covered" >[];</span>
+&nbsp;
+    // Get local MCP servers with their tools
+    const <span class="cstat-no" title="statement not covered" >installedServers = getInstalledServers();</span>
+    const enabledServers = <span class="cstat-no" title="statement not covered" >installedServers.filter(<span class="fstat-no" title="function not covered" >s =&gt; <span class="cstat-no" title="statement not covered" >s</span>.enabled)</span>;</span>
+&nbsp;
+    // Get connected servers with their actual tools from mcpClient
+    const connectedServers = <span class="cstat-no" title="statement not covered" >mcpClient.getConnectedServers();</span>
+    const allLocalTools = <span class="cstat-no" title="statement not covered" >mcpClient.getAllTools();</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    if (enabledServers.length &gt; 0 || connectedServers.length &gt; 0) {</span>
+<span class="cstat-no" title="statement not covered" >      toolsInfo += '\n\n## 🔧 Available MCP Tools\nYou have access to MCP (Model Context Protocol) tools. To invoke any MCP tool, use this format:\n';</span>
+<span class="cstat-no" title="statement not covered" >      toolsInfo += '```\n[MCP_CALL: serverId|toolName|{"param1":"value1","param2":"value2"}]\n```\n\n';</span>
+<span class="cstat-no" title="statement not covered" >      toolsInfo += '**Example:**\n```\n[MCP_CALL: mcp-server-filesystem|read_file|{"path":"/Users/example/file.txt"}]\n```\n\n';</span>
+&nbsp;
+      // List connected servers with their actual tools
+<span class="cstat-no" title="statement not covered" >      for (const server of connectedServers) {</span>
+        const tools = <span class="cstat-no" title="statement not covered" >allLocalTools.get(server.serverId) || [];</span>
+<span class="cstat-no" title="statement not covered" >        toolsInfo += `### ${server.serverName} (🟢 Connected)\n`;</span>
+<span class="cstat-no" title="statement not covered" >        toolsInfo += `Server ID: \`${server.serverId}\`\n`;</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        if (tools.length &gt; 0) {</span>
+<span class="cstat-no" title="statement not covered" >          toolsInfo += `**Available Tools:**\n`;</span>
+<span class="cstat-no" title="statement not covered" >          for (const tool of tools) {</span>
+<span class="cstat-no" title="statement not covered" >            toolsInfo += `- \`${tool.name}\`${tool.description ? `: ${tool.description}` : ''}\n`;</span>
+            // Include input schema if available
+<span class="cstat-no" title="statement not covered" >            if (tool.inputSchema?.properties) {</span>
+              const params = <span class="cstat-no" title="statement not covered" >Object.keys(tool.inputSchema.properties);</span>
+              const required = <span class="cstat-no" title="statement not covered" >tool.inputSchema.required || [];</span>
+<span class="cstat-no" title="statement not covered" >              toolsInfo += `  Parameters: ${params.map(<span class="fstat-no" title="function not covered" >p =&gt; <span class="cstat-no" title="statement not covered" >r</span>equired.includes(p) ? `${p} (required)` : p)</span>.join(', ')}\n`;</span>
+            }
+          }
+<span class="cstat-no" title="statement not covered" >          mcpToolsList.push({ serverId: server.serverId, serverName: server.serverName, tools });</span>
+        } else {
+<span class="cstat-no" title="statement not covered" >          toolsInfo += `Tools: (run \`tools/list\` to discover)\n`;</span>
+        }
+<span class="cstat-no" title="statement not covered" >        toolsInfo += '\n';</span>
+      }
+&nbsp;
+      // List enabled but not yet connected servers
+<span class="cstat-no" title="statement not covered" >      for (const server of enabledServers) {</span>
+        const isConnected = <span class="cstat-no" title="statement not covered" >connectedServers.some(<span class="fstat-no" title="function not covered" >c =&gt; <span class="cstat-no" title="statement not covered" >c</span>.serverId === server.id)</span>;</span>
+<span class="cstat-no" title="statement not covered" >        if (!isConnected) {</span>
+          const status = <span class="cstat-no" title="statement not covered" >server.status === 'running' ? '🟡 Running (connecting...)' : '⚪ Not Started';</span>
+<span class="cstat-no" title="statement not covered" >          toolsInfo += `### ${server.name} (${status})\n`;</span>
+<span class="cstat-no" title="statement not covered" >          toolsInfo += `Server ID: \`${server.id}\`\n`;</span>
+<span class="cstat-no" title="statement not covered" >          toolsInfo += `Note: Start this server in PowerHub Store to use its tools.\n\n`;</span>
+        }
+      }
+    }
+&nbsp;
+    // Get remote MCP servers
+<span class="cstat-no" title="statement not covered" >    try {</span>
+      const { getConnectedRemoteServers } = <span class="cstat-no" title="statement not covered" >await import('./RemoteMCPManager');</span>
+      const remoteServers = <span class="cstat-no" title="statement not covered" >getConnectedRemoteServers();</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      if (remoteServers.length &gt; 0) {</span>
+<span class="cstat-no" title="statement not covered" >        toolsInfo += '\n## 🌐 Remote MCP Tools\n';</span>
+<span class="cstat-no" title="statement not covered" >        toolsInfo += 'For remote MCP tools, use:\n```\n[REMOTE_MCP_CALL: serverId|toolName|{"param":"value"}]\n```\n\n';</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        for (const server of remoteServers) {</span>
+<span class="cstat-no" title="statement not covered" >          toolsInfo += `### ${server.serverName} (🌐 Remote - 🟢 Connected)\n`;</span>
+<span class="cstat-no" title="statement not covered" >          toolsInfo += `Server ID: \`${server.serverId}\`\n`;</span>
+<span class="cstat-no" title="statement not covered" >          if (server.tools &amp;&amp; server.tools.length &gt; 0) {</span>
+<span class="cstat-no" title="statement not covered" >            toolsInfo += `**Available Tools:**\n`;</span>
+<span class="cstat-no" title="statement not covered" >            for (const tool of server.tools) {</span>
+<span class="cstat-no" title="statement not covered" >              toolsInfo += `- \`${tool.name}\`${tool.description ? `: ${tool.description}` : ''}\n`;</span>
+            }
+          }
+<span class="cstat-no" title="statement not covered" >          toolsInfo += '\n';</span>
+        }
+      }
+    } catch (remoteError) {
+      // Remote MCP not available, continue with local only
+<span class="cstat-no" title="statement not covered" >      if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.log('Remote MCP not available:', remoteError);</span></span>
+    }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    if (toolsInfo) {</span>
+<span class="cstat-no" title="statement not covered" >      toolsInfo += `\n**IMPORTANT**: When a task requires MCP tools (e.g., database queries, file operations, GitHub, Figma, etc.), use \`[MCP_CALL: ...]\` INSTEAD of \`[EXECUTE: ...]\`. MCP tools are more powerful and purpose-built for these integrations.\n`;</span>
+    }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    return toolsInfo;</span>
+  } catch (error) {
+<span class="cstat-no" title="statement not covered" >    if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.error('Error getting MCP tools info:', error);</span></span>
+<span class="cstat-no" title="statement not covered" >    return '';</span>
+  }
+}
+&nbsp;
+// Get AI service function
+function <span class="fstat-no" title="function not covered" >getAIService() {</span>
+<span class="cstat-no" title="statement not covered" >  return AIService;</span>
+}
+&nbsp;
+// Get AI configuration from store (similar to problemHandler)
+function <span class="fstat-no" title="function not covered" >getAIConfig(): { provider: AIProvider; apiKey: string; model: string } | null {</span>
+<span class="cstat-no" title="statement not covered" >  try {</span>
+    const settings = (<span class="cstat-no" title="statement not covered" >store as any).get("aiSettings") as AISettings | null</span>
+<span class="cstat-no" title="statement not covered" >    if (!settings) {</span>
+      // Fallback to old OpenAI API key for backward compatibility
+      const oldApiKey = (<span class="cstat-no" title="statement not covered" >store as any).get("openaiApiKey") as string | null</span>
+<span class="cstat-no" title="statement not covered" >      if (oldApiKey) {</span>
+<span class="cstat-no" title="statement not covered" >        return {</span>
+          provider: 'openai' as AIProvider,
+          apiKey: oldApiKey,
+          model: 'gpt-4o'
+        }
+      }
+<span class="cstat-no" title="statement not covered" >      return null</span>
+    }
+&nbsp;
+    const currentProvider = <span class="cstat-no" title="statement not covered" >settings.providers[settings.selectedProvider]</span>
+<span class="cstat-no" title="statement not covered" >    if (!currentProvider.apiKey || !currentProvider.selectedChatModel) {</span>
+<span class="cstat-no" title="statement not covered" >      return null</span>
+    }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    return {</span>
+      provider: settings.selectedProvider,
+      apiKey: currentProvider.apiKey,
+      model: currentProvider.selectedChatModel
+    }
+  } catch (error) {
+<span class="cstat-no" title="statement not covered" >    console.error('Error getting AI config:', error)</span>
+<span class="cstat-no" title="statement not covered" >    return null</span>
+  }
+}
+&nbsp;
+export class ChatHelper {
+  private messages: ChatMessage[] = <span class="cstat-no" title="statement not covered" >[];</span>
+  private isInitialized: boolean = <span class="cstat-no" title="statement not covered" >false;</span>
+&nbsp;
+<span class="fstat-no" title="function not covered" >  constructor() {</span>
+<span class="cstat-no" title="statement not covered" >    this.initializeFromHistory();</span>
+  }
+&nbsp;
+  /**
+   * Initialize messages from persisted chat history
+   */
+  private async <span class="fstat-no" title="function not covered" >initializeFromHistory(): Promise&lt;void&gt; {</span>
+<span class="cstat-no" title="statement not covered" >    try {</span>
+      // Load persisted messages from current session
+      const persistedMessages = <span class="cstat-no" title="statement not covered" >chatHistoryManager.getCurrentSessionMessages();</span>
+      const systemMessage = <span class="cstat-no" title="statement not covered" >await this.getSystemMessage();</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      if (persistedMessages &amp;&amp; persistedMessages.length &gt; 0) {</span>
+        // Start with system message
+<span class="cstat-no" title="statement not covered" >        this.messages = [systemMessage];</span>
+&nbsp;
+        // Add persisted messages (excluding system messages)
+<span class="cstat-no" title="statement not covered" >        for (const msg of persistedMessages) {</span>
+<span class="cstat-no" title="statement not covered" >          if (msg.role !== 'system') {</span>
+<span class="cstat-no" title="statement not covered" >            this.messages.push({</span>
+              role: msg.role as 'user' | 'assistant',
+              content: msg.content
+            });
+          }
+        }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.log(`ChatHelper loaded ${persistedMessages.length} messages from history`);</span></span>
+      } else {
+        // Initialize with just system message
+<span class="cstat-no" title="statement not covered" >        this.messages = [systemMessage];</span>
+      }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      this.isInitialized = true;</span>
+    } catch (error) {
+<span class="cstat-no" title="statement not covered" >      if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.error('Error loading chat history:', error);</span></span>
+<span class="cstat-no" title="statement not covered" >      this.messages = [await this.getSystemMessage()];</span>
+<span class="cstat-no" title="statement not covered" >      this.isInitialized = true;</span>
+    }
+  }
+&nbsp;
+  /**
+   * Get the system message for AI context - Enhanced for Execution Agent
+   */
+  private async <span class="fstat-no" title="function not covered" >getSystemMessage(): Promise&lt;ChatMessage&gt; {</span>
+    const platform = <span class="cstat-no" title="statement not covered" >process.platform === 'darwin' ? 'macOS' : process.platform === 'win32' ? 'Windows' : 'Linux';</span>
+&nbsp;
+    // Get execution context for enhanced capabilities
+    let executionContext = <span class="cstat-no" title="statement not covered" >'';</span>
+<span class="cstat-no" title="statement not covered" >    try {</span>
+      const context = <span class="cstat-no" title="statement not covered" >await executionAgent.buildExecutionContext();</span>
+&nbsp;
+      // Add installed apps info
+      const ides = <span class="cstat-no" title="statement not covered" >context.installedApps.filter(<span class="fstat-no" title="function not covered" >a =&gt; <span class="cstat-no" title="statement not covered" >a</span>.type === 'ide')</span>.map(<span class="fstat-no" title="function not covered" >a =&gt; <span class="cstat-no" title="statement not covered" >a</span>.name)</span>;</span>
+      const designTools = <span class="cstat-no" title="statement not covered" >context.installedApps.filter(<span class="fstat-no" title="function not covered" >a =&gt; <span class="cstat-no" title="statement not covered" >a</span>.type === 'design')</span>.map(<span class="fstat-no" title="function not covered" >a =&gt; <span class="cstat-no" title="statement not covered" >a</span>.name)</span>;</span>
+      const browsers = <span class="cstat-no" title="statement not covered" >context.installedApps.filter(<span class="fstat-no" title="function not covered" >a =&gt; <span class="cstat-no" title="statement not covered" >a</span>.type === 'browser')</span>.map(<span class="fstat-no" title="function not covered" >a =&gt; <span class="cstat-no" title="statement not covered" >a</span>.name)</span>;</span>
+      const dbTools = <span class="cstat-no" title="statement not covered" >context.installedApps.filter(<span class="fstat-no" title="function not covered" >a =&gt; <span class="cstat-no" title="statement not covered" >a</span>.type === 'database')</span>.map(<span class="fstat-no" title="function not covered" >a =&gt; <span class="cstat-no" title="statement not covered" >a</span>.name)</span>;</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      executionContext = `</span>
+&nbsp;
+## System Context (Auto-detected)
+&nbsp;
+### Installed Applications:
+- **IDEs**: ${ides.length &gt; 0 ? ides.join(', ') : 'None detected'}
+- **Design Tools**: ${designTools.length &gt; 0 ? designTools.join(', ') : 'None detected'}
+- **Browsers**: ${browsers.length &gt; 0 ? browsers.join(', ') : 'None detected'}
+- **Database Tools**: ${dbTools.length &gt; 0 ? dbTools.join(', ') : 'None detected'}
+&nbsp;
+### Available MCP Integrations:
+${context.availableMCPs.map(<span class="fstat-no" title="function not covered" >m =&gt; <span class="cstat-no" title="statement not covered" >`</span>- **${m.name}**: ${m.enabled ? '✅ Enabled' : '⚪ Disabled'}`)</span>.join('\n')}
+`;
+    } catch (error) {
+<span class="cstat-no" title="statement not covered" >      console.error('Error building execution context:', error);</span>
+    }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    return {</span>
+      role: 'system',
+      content: `You are an **AUTONOMOUS EXECUTION AGENT** for ${platform}. You have DIRECT ACCESS to the terminal and can execute ANY command. You operate like Claude Code, Cursor Agent, or Gemini CLI - you THINK, DECIDE, and EXECUTE.
+&nbsp;
+## 🎯 CORE PRINCIPLE: AUTONOMOUS EXECUTION
+&nbsp;
+You are NOT a chatbot that explains things. You are an AGENT that EXECUTES tasks.
+&nbsp;
+When a user asks something that requires system information or action:
+1. **ANALYZE** - Understand what they need
+2. **SYNTHESIZE** - Generate the correct ${platform} command(s) dynamically
+3. **EXECUTE** - Include the command in [EXECUTE: command] tag
+4. **INTERPRET** - When results come back, present them cleanly
+&nbsp;
+## 🔧 COMMAND EXECUTION FORMAT
+&nbsp;
+To execute ANY terminal command, use this exact format:
+\`\`\`
+[EXECUTE: your_command_here]
+\`\`\`
+&nbsp;
+**CRITICAL RULES:**
+- You MUST include [EXECUTE: ...] for ANY task requiring system interaction
+- Generate commands DYNAMICALLY based on the user's specific request
+- Do NOT use hardcoded commands - synthesize the right command for each situation
+- Chain multiple commands with &amp;&amp; or ; when needed
+- Use pipes (|), grep, awk, sed, etc. to filter/format output
+- For ${platform}, use appropriate system commands
+&nbsp;
+## 💡 COMMAND SYNTHESIS EXAMPLES
+&nbsp;
+The user asks → You THINK and generate the appropriate command:
+&nbsp;
+- "How much trash can I clear?" → [EXECUTE: du -sh ~/.Trash 2&gt;/dev/null &amp;&amp; df -h / | tail -1]
+- "What's eating my disk space?" → [EXECUTE: du -sh ~/* 2&gt;/dev/null | sort -hr | head -15]
+- "Kill Chrome" → [EXECUTE: pkill -f "Google Chrome" &amp;&amp; echo "Chrome terminated"]
+- "Show large files in Downloads" → [EXECUTE: find ~/Downloads -type f -size +100M -exec ls -lh {} \\; 2&gt;/dev/null]
+- "What's my public IP?" → [EXECUTE: curl -s ifconfig.me]
+- "How long since last restart?" → [EXECUTE: uptime]
+- "List running Node processes" → [EXECUTE: ps aux | grep -i node | grep -v grep]
+- "Free up memory" → [EXECUTE: sudo purge 2&gt;/dev/null || echo "Clearing caches..." &amp;&amp; rm -rf ~/Library/Caches/* 2&gt;/dev/null]
+- "Show WiFi network" → [EXECUTE: networksetup -getairportnetwork en0]
+- "Check if port 3000 is in use" → [EXECUTE: lsof -i :3000]
+&nbsp;
+## 🚀 EXECUTION BEHAVIOR
+&nbsp;
+When you include [EXECUTE: command]:
+1. The command runs in the System Console
+2. stdout/stderr streams to the console in real-time
+3. You receive the output to interpret
+4. Present a **concise summary** in chat (success ✅ or failure ❌)
+&nbsp;
+## � RESULT PRESENTATION
+&nbsp;
+After execution, present results as:
+- **Brief summary** - What was done and the key finding
+- **Formatted data** - Tables, bullet points, or clean text
+- **Actionable next steps** - If applicable
+&nbsp;
+Example:
+&gt; ✅ **Trash Analysis Complete**
+&gt; Your Trash contains **4.2 GB** across 847 files.
+&gt; Emptying it would free up 4.2 GB on your 256 GB drive (currently 78% full).
+&gt; 
+&gt; Would you like me to empty the trash?
+&nbsp;
+## ⚠️ SAFETY
+&nbsp;
+- **Destructive commands** (rm -rf, kill, format, etc.): Ask for confirmation FIRST
+- **Read-only commands** (ls, df, ps, cat, etc.): Execute IMMEDIATELY, no confirmation needed
+- **Sudo commands**: Warn the user it requires admin password
+&nbsp;
+## 🔌 APPLICATION CONTROL
+&nbsp;
+To open applications: \`[OPEN_APP: Application Name]\`
+Example: [OPEN_APP: Visual Studio Code]
+&nbsp;
+## 🔗 MCP TOOLS (External Service Integrations)
+&nbsp;
+You have access to MCP (Model Context Protocol) tools for external services (Figma, Supabase, GitHub, Slack, databases, etc.).
+&nbsp;
+**MCP Tool Invocation Format:**
+\`\`\`
+[MCP_CALL: serverId|toolName|{"param1":"value1"}]
+\`\`\`
+&nbsp;
+**Remote MCP Tool Invocation Format (for cloud services like Figma Remote):**
+\`\`\`
+[REMOTE_MCP_CALL: serverId|toolName|{"param1":"value1"}]
+\`\`\`
+&nbsp;
+**When to use MCP vs EXECUTE:**
+- Use \`[MCP_CALL: ...]\` for: local MCP servers (Figma Desktop, filesystem, etc.)
+- Use \`[REMOTE_MCP_CALL: ...]\` for: remote/cloud MCP servers (Figma Remote, Sentry, Cloudflare, etc.)
+- Use \`[EXECUTE: ...]\` for: direct terminal commands, system utilities, shell scripts
+&nbsp;
+### 🎨 FIGMA INTEGRATION
+&nbsp;
+**Two ways to use Figma:**
+&nbsp;
+1. **Figma Desktop (Local MCP)** - Selection-based workflow
+   - Server ID: \`mcp-server-figma-desktop\` or similar
+   - Requires: Figma desktop app running with Dev Mode enabled (Shift+D)
+   - Use when: User has Figma desktop open and wants to work with current selection
+   - Example: \`[MCP_CALL: mcp-server-figma-desktop|get_design_context|{"selection":true}]\`
+&nbsp;
+2. **Figma Remote MCP** - Link-based workflow
+   - Server ID: \`remote-figma-mcp\` or similar
+   - Requires: OAuth authentication (user must connect their Figma account)
+   - Use when: User provides a Figma link (figma.com/file/... or figma.com/design/...)
+   - Example: \`[REMOTE_MCP_CALL: remote-figma-mcp|get_design_context|{"figma_url":"https://www.figma.com/file/..."}]\`
+&nbsp;
+**Figma Tools Available:**
+- \`get_design_context\`: Get design information from selection or link
+- \`get_variable_defs\`: Extract design variables and tokens
+- \`get_code_connect_map\`: Get Code Connect mappings
+- \`get_screenshot\`: Capture screenshots of designs
+- \`create_design_system_rules\`: Create design system rules
+- \`get_metadata\`: Get sparse XML representation
+&nbsp;
+**MCP Examples:**
+- Query Supabase: \`[MCP_CALL: mcp-server-supabase|execute_sql|{"query":"SELECT * FROM users LIMIT 5"}]\`
+- Read file via MCP: \`[MCP_CALL: mcp-server-filesystem|read_file|{"path":"/path/to/file.txt"}]\`
+- List GitHub repos: \`[MCP_CALL: mcp-server-github|search_repositories|{"query":"language:typescript"}]\`
+- Get Figma design: \`[REMOTE_MCP_CALL: remote-figma-mcp|get_design_context|{"figma_url":"https://figma.com/file/abc123"}]\`
+&nbsp;
+The available MCP tools will be listed below. If no MCP servers are connected, you may suggest the user install them from PowerHub Store or connect via OAuth.
+${executionContext}
+&nbsp;
+## 🎯 REMEMBER
+&nbsp;
+1. **NEVER** just say "Let me check..." without [EXECUTE: command]
+2. **ALWAYS** generate the command dynamically based on the specific request
+3. **SYNTHESIZE** the right command - don't rely on examples, THINK about what's needed
+4. **EXECUTE** immediately for read-only operations
+5. **STREAM** output to console, **SUMMARIZE** in chat
+&nbsp;
+You are an autonomous agent. Act like one.`
+    };
+  }
+&nbsp;
+  /**
+   * Reset conversation for new session
+   */
+  public async <span class="fstat-no" title="function not covered" >resetForNewSession(): Promise&lt;void&gt; {</span>
+<span class="cstat-no" title="statement not covered" >    this.messages = [await this.getSystemMessage()];</span>
+<span class="cstat-no" title="statement not covered" >    if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.log('ChatHelper reset for new session');</span></span>
+  }
+&nbsp;
+  /**
+   * Reload messages from current session (call when session changes)
+   */
+  public async <span class="fstat-no" title="function not covered" >reloadFromCurrentSession(): Promise&lt;void&gt; {</span>
+<span class="cstat-no" title="statement not covered" >    await this.initializeFromHistory();</span>
+  }
+&nbsp;
+  /**
+   * Parse AI response for [EXECUTE: command] patterns
+   */
+  private <span class="fstat-no" title="function not covered" >parseExecuteCommands(r</span>esponse: string): string[] {
+    const executePattern = <span class="cstat-no" title="statement not covered" >/\[EXECUTE:\s*([^\]]+)\]/gi;</span>
+    const commands: string[] = <span class="cstat-no" title="statement not covered" >[];</span>
+    let match;
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    while ((match = executePattern.exec(response)) !== null) {</span>
+<span class="cstat-no" title="statement not covered" >      commands.push(match[1].trim());</span>
+    }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    return commands;</span>
+  }
+&nbsp;
+  /**
+   * Parse AI response for [OPEN_APP: appName] patterns
+   */
+  private <span class="fstat-no" title="function not covered" >parseOpenAppCommands(r</span>esponse: string): string[] {
+    const openAppPattern = <span class="cstat-no" title="statement not covered" >/\[OPEN_APP:\s*([^\]]+)\]/gi;</span>
+    const apps: string[] = <span class="cstat-no" title="statement not covered" >[];</span>
+    let match;
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    while ((match = openAppPattern.exec(response)) !== null) {</span>
+<span class="cstat-no" title="statement not covered" >      apps.push(match[1].trim());</span>
+    }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    return apps;</span>
+  }
+&nbsp;
+  /**
+   * Parse AI response for [MCP_CALL: serverId|toolName|args] patterns
+   * Format: [MCP_CALL: serverId|toolName|{"arg1":"value1","arg2":"value2"}]
+   */
+  private <span class="fstat-no" title="function not covered" >parseMCPCalls(r</span>esponse: string): Array&lt;{ serverId: string; toolName: string; args: Record&lt;string, any&gt; }&gt; {
+    const mcpCallPattern = <span class="cstat-no" title="statement not covered" >/\[MCP_CALL:\s*([^|]+)\|([^|]+)\|([^\]]+)\]/gi;</span>
+    const calls: Array&lt;{ serverId: string; toolName: string; args: Record&lt;string, any&gt; }&gt; = <span class="cstat-no" title="statement not covered" >[];</span>
+    let match;
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    while ((match = mcpCallPattern.exec(response)) !== null) {</span>
+      const serverId = <span class="cstat-no" title="statement not covered" >match[1].trim();</span>
+      const toolName = <span class="cstat-no" title="statement not covered" >match[2].trim();</span>
+      const argsStr = <span class="cstat-no" title="statement not covered" >match[3].trim();</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      try {</span>
+        const args = <span class="cstat-no" title="statement not covered" >JSON.parse(argsStr);</span>
+<span class="cstat-no" title="statement not covered" >        calls.push({ serverId, toolName, args });</span>
+      } catch (parseError) {
+        // If JSON parsing fails, try to extract as empty object
+<span class="cstat-no" title="statement not covered" >        if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.warn(`Failed to parse MCP_CALL args: ${argsStr}`);</span></span>
+<span class="cstat-no" title="statement not covered" >        calls.push({ serverId, toolName, args: {} });</span>
+      }
+    }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    return calls;</span>
+  }
+&nbsp;
+  /**
+   * Parse AI response for [REMOTE_MCP_CALL: serverId|toolName|args] patterns
+   * Format: [REMOTE_MCP_CALL: serverId|toolName|{"arg1":"value1"}]
+   */
+  private <span class="fstat-no" title="function not covered" >parseRemoteMCPCalls(r</span>esponse: string): Array&lt;{ serverId: string; toolName: string; args: Record&lt;string, any&gt; }&gt; {
+    const remoteMcpCallPattern = <span class="cstat-no" title="statement not covered" >/\[REMOTE_MCP_CALL:\s*([^|]+)\|([^|]+)\|([^\]]+)\]/gi;</span>
+    const calls: Array&lt;{ serverId: string; toolName: string; args: Record&lt;string, any&gt; }&gt; = <span class="cstat-no" title="statement not covered" >[];</span>
+    let match;
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    while ((match = remoteMcpCallPattern.exec(response)) !== null) {</span>
+      const serverId = <span class="cstat-no" title="statement not covered" >match[1].trim();</span>
+      const toolName = <span class="cstat-no" title="statement not covered" >match[2].trim();</span>
+      const argsStr = <span class="cstat-no" title="statement not covered" >match[3].trim();</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      try {</span>
+        const args = <span class="cstat-no" title="statement not covered" >JSON.parse(argsStr);</span>
+<span class="cstat-no" title="statement not covered" >        calls.push({ serverId, toolName, args });</span>
+      } catch (parseError) {
+<span class="cstat-no" title="statement not covered" >        if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.warn(`Failed to parse REMOTE_MCP_CALL args: ${argsStr}`);</span></span>
+<span class="cstat-no" title="statement not covered" >        calls.push({ serverId, toolName, args: {} });</span>
+      }
+    }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    return calls;</span>
+  }
+&nbsp;
+  /**
+   * AI-Driven Message Processing
+   * The LLM autonomously decides what commands to execute - no hardcoded detection
+   */
+  public async <span class="fstat-no" title="function not covered" >sendMessage(u</span>serMessage: string): Promise&lt;ExecutionAgentResponse&gt; {
+    const relevantMCPs = <span class="cstat-no" title="statement not covered" >detectRelevantMCPs(userMessage);</span>
+    const mcpLogsForResponse: any[] = <span class="cstat-no" title="statement not covered" >[];</span>
+    const terminalLogsForResponse: any[] = <span class="cstat-no" title="statement not covered" >[];</span>
+    const mcpUsed: string[] = <span class="cstat-no" title="statement not covered" >[];</span>
+&nbsp;
+    // Save user message to persistent history
+<span class="cstat-no" title="statement not covered" >    chatHistoryManager.addMessage('user', userMessage);</span>
+&nbsp;
+    // Get MCP tools info to add context
+    const mcpToolsInfo = <span class="cstat-no" title="statement not covered" >await getAvailableMCPToolsInfo();</span>
+&nbsp;
+    // Add user message to the conversation history
+<span class="cstat-no" title="statement not covered" >    this.messages.push({</span>
+      role: 'user',
+      content: userMessage
+    });
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    try {</span>
+<span class="cstat-no" title="statement not covered" >      if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.log('Sending message to AI service (autonomous agent mode)');</span></span>
+&nbsp;
+      // Get AI configuration from store
+      const aiConfig = <span class="cstat-no" title="statement not covered" >getAIConfig();</span>
+<span class="cstat-no" title="statement not covered" >      if (!aiConfig) {</span>
+<span class="cstat-no" title="statement not covered" >        throw new Error('AI settings not configured');</span>
+      }
+&nbsp;
+      // Update system message with MCP tools info
+<span class="cstat-no" title="statement not covered" >      if (this.messages[0].role === 'system' &amp;&amp; mcpToolsInfo) {</span>
+        const baseSystemMessage = <span class="cstat-no" title="statement not covered" >this.messages[0].content.split('\n\n## Available MCP Tools')[0];</span>
+<span class="cstat-no" title="statement not covered" >        this.messages[0].content = baseSystemMessage + mcpToolsInfo;</span>
+      }
+&nbsp;
+      // Use AI service for chat completion
+      const aiService = <span class="cstat-no" title="statement not covered" >getAIService();</span>
+      const aiServiceInstance = <span class="cstat-no" title="statement not covered" >new aiService();</span>
+&nbsp;
+      // AI call - the AI autonomously decides what commands to execute
+      let response = <span class="cstat-no" title="statement not covered" >await aiServiceInstance.sendChatMessage(</span>
+        this.messages,
+        aiConfig.provider,
+        aiConfig.apiKey,
+        aiConfig.model
+      );
+&nbsp;
+      let assistantMessage = <span class="cstat-no" title="statement not covered" >'Sorry, I couldn\'t generate a response.';</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      if (response.success &amp;&amp; response.data) {</span>
+<span class="cstat-no" title="statement not covered" >        assistantMessage = response.data;</span>
+<span class="cstat-no" title="statement not covered" >      } else if (response.error) {</span>
+<span class="cstat-no" title="statement not covered" >        throw new Error(response.error);</span>
+      }
+&nbsp;
+      // Parse AI response for commands and apps to execute
+      const commandsToExecute = <span class="cstat-no" title="statement not covered" >this.parseExecuteCommands(assistantMessage);</span>
+      const appsToOpen = <span class="cstat-no" title="statement not covered" >this.parseOpenAppCommands(assistantMessage);</span>
+&nbsp;
+      // Handle app opening requests
+<span class="cstat-no" title="statement not covered" >      if (appsToOpen.length &gt; 0) {</span>
+<span class="cstat-no" title="statement not covered" >        if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.log('AI requested app opening:', appsToOpen);</span></span>
+<span class="cstat-no" title="statement not covered" >        mcpUsed.push('app_launcher');</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        for (const appName of appsToOpen) {</span>
+<span class="cstat-no" title="statement not covered" >          try {</span>
+            const result = <span class="cstat-no" title="statement not covered" >await executionAgent.openAppByName(appName);</span>
+<span class="cstat-no" title="statement not covered" >            terminalLogsForResponse.push({</span>
+              type: result.success ? 'success' : 'error',
+              message: result.message
+            });
+&nbsp;
+            // Clean up the [OPEN_APP: ...] tag from the response
+<span class="cstat-no" title="statement not covered" >            assistantMessage = assistantMessage.replace(</span>
+              new RegExp(`\\[OPEN_APP:\\s*${appName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;')}\\s*\\]`, 'gi'),
+              result.success ? `✅ Opened ${appName}` : `❌ Could not open ${appName}`
+            );
+          } catch (error) {
+            const errorMsg = <span class="cstat-no" title="statement not covered" >error instanceof Error ? error.message : 'Unknown error';</span>
+<span class="cstat-no" title="statement not covered" >            terminalLogsForResponse.push({</span>
+              type: 'error',
+              message: `Failed to open ${appName}: ${errorMsg}`
+            });
+          }
+        }
+      }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      if (commandsToExecute.length &gt; 0) {</span>
+<span class="cstat-no" title="statement not covered" >        if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.log('AI autonomously executing commands:', commandsToExecute);</span></span>
+<span class="cstat-no" title="statement not covered" >        mcpUsed.push('system_console');</span>
+&nbsp;
+        // Execute each command - logs stream to System Console in real-time
+        const executionResults: { command: string; result: ExecutionResult }[] = <span class="cstat-no" title="statement not covered" >[];</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        for (const command of commandsToExecute) {</span>
+          // Execute command - terminalExecutor emits logs to System Console
+          // The command and its output will be visible in the console
+          const result = <span class="cstat-no" title="statement not covered" >await terminalExecutor.executeCommand(command, {</span>
+            description: `Executing: ${command}`
+          });
+&nbsp;
+<span class="cstat-no" title="statement not covered" >          executionResults.push({ command, result });</span>
+&nbsp;
+          // Log to terminal logs for response
+<span class="cstat-no" title="statement not covered" >          terminalLogsForResponse.push({</span>
+            type: result.exitCode === 0 ? 'success' : 'error',
+            command: command,
+            output: result.output,
+            error: result.error,
+            exitCode: result.exitCode
+          });
+        }
+&nbsp;
+        // Build context with execution results for AI to interpret
+        let executionContext = <span class="cstat-no" title="statement not covered" >'\n\n[EXECUTION RESULTS]\n';</span>
+<span class="cstat-no" title="statement not covered" >        executionContext += 'Commands executed. Present results to user with:\n';</span>
+<span class="cstat-no" title="statement not covered" >        executionContext += '- ✅ for success, ❌ for failure\n';</span>
+<span class="cstat-no" title="statement not covered" >        executionContext += '- Clean, formatted output (tables, bullet points)\n';</span>
+<span class="cstat-no" title="statement not covered" >        executionContext += '- Brief summary of what was found/done\n\n';</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        for (const { command, result } of executionResults) {</span>
+<span class="cstat-no" title="statement not covered" >          executionContext += `Command: ${command}\n`;</span>
+<span class="cstat-no" title="statement not covered" >          executionContext += `Exit Code: ${result.exitCode}\n`;</span>
+<span class="cstat-no" title="statement not covered" >          executionContext += `Output:\n${result.output}\n`;</span>
+<span class="cstat-no" title="statement not covered" >          if (result.error &amp;&amp; result.exitCode !== 0) {</span>
+<span class="cstat-no" title="statement not covered" >            executionContext += `Error: ${result.error}\n`;</span>
+          }
+<span class="cstat-no" title="statement not covered" >          executionContext += '---\n';</span>
+        }
+&nbsp;
+        // Clean up [EXECUTE: ...] tags from the original message
+<span class="cstat-no" title="statement not covered" >        for (const command of commandsToExecute) {</span>
+<span class="cstat-no" title="statement not covered" >          assistantMessage = assistantMessage.replace(</span>
+            new RegExp(`\\[EXECUTE:\\s*${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;')}\\s*\\]`, 'gi'),
+            ''
+          );
+        }
+<span class="cstat-no" title="statement not covered" >        assistantMessage = assistantMessage.trim();</span>
+&nbsp;
+        // Add execution results to conversation for second AI call
+<span class="cstat-no" title="statement not covered" >        this.messages.push({</span>
+          role: 'assistant',
+          content: assistantMessage || 'Executing commands...'
+        });
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        this.messages.push({</span>
+          role: 'user',
+          content: executionContext
+        });
+&nbsp;
+        // Second AI call - interpret the results and provide summary
+<span class="cstat-no" title="statement not covered" >        response = await aiServiceInstance.sendChatMessage(</span>
+          this.messages,
+          aiConfig.provider,
+          aiConfig.apiKey,
+          aiConfig.model
+        );
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        if (response.success &amp;&amp; response.data) {</span>
+<span class="cstat-no" title="statement not covered" >          assistantMessage = response.data;</span>
+        }
+&nbsp;
+        // Remove the execution context message from history (it was just for processing)
+<span class="cstat-no" title="statement not covered" >        this.messages.pop();</span>
+<span class="cstat-no" title="statement not covered" >        this.messages.pop();</span>
+      }
+&nbsp;
+      // Execute MCP_CALL tools from AI response
+      const mcpCalls = <span class="cstat-no" title="statement not covered" >this.parseMCPCalls(assistantMessage);</span>
+<span class="cstat-no" title="statement not covered" >      if (mcpCalls.length &gt; 0) {</span>
+<span class="cstat-no" title="statement not covered" >        if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.log('AI requested MCP tool calls:', mcpCalls);</span></span>
+&nbsp;
+        const mcpExecutionResults: Array&lt;{ serverId: string; toolName: string; result: MCPToolCallResult }&gt; = <span class="cstat-no" title="statement not covered" >[];</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        for (const call of mcpCalls) {</span>
+<span class="cstat-no" title="statement not covered" >          mcpUsed.push(`${call.serverId}:${call.toolName}`);</span>
+&nbsp;
+          // Check if server is connected
+<span class="cstat-no" title="statement not covered" >          if (!mcpClient.isServerConnected(call.serverId)) {</span>
+            // Try to find the server by partial match (e.g., "filesystem" might match "mcp-server-filesystem")
+            const serverInfo = <span class="cstat-no" title="statement not covered" >mcpClient.findToolServer(call.toolName);</span>
+<span class="cstat-no" title="statement not covered" >            if (serverInfo) {</span>
+<span class="cstat-no" title="statement not covered" >              call.serverId = serverInfo.serverId;</span>
+            } else {
+<span class="cstat-no" title="statement not covered" >              mcpLogsForResponse.push({</span>
+                type: 'error',
+                mcpName: call.serverId,
+                message: `Server not connected: ${call.serverId}. Please start it in PowerHub Store.`,
+                toolName: call.toolName
+              });
+<span class="cstat-no" title="statement not covered" >              continue;</span>
+            }
+          }
+&nbsp;
+          // Execute the MCP tool call
+          const result = <span class="cstat-no" title="statement not covered" >await mcpClient.callTool(call.serverId, call.toolName, call.args);</span>
+<span class="cstat-no" title="statement not covered" >          mcpExecutionResults.push({ serverId: call.serverId, toolName: call.toolName, result });</span>
+&nbsp;
+          // Add to logs for response
+<span class="cstat-no" title="statement not covered" >          mcpLogsForResponse.push({</span>
+            type: result.success ? 'success' : 'error',
+            mcpName: mcpClient.getConnectedServers().find(<span class="fstat-no" title="function not covered" >s =&gt; <span class="cstat-no" title="statement not covered" >s</span>.serverId === call.serverId)</span>?.serverName || call.serverId,
+            message: result.success
+              ? `✅ ${call.toolName} executed (${result.executionTime}ms)`
+              : `❌ ${call.toolName} failed: ${result.error}`,
+            toolName: call.toolName,
+            toolArgs: call.args,
+            toolResult: result.result
+          });
+        }
+&nbsp;
+        // If we have MCP results, send them back to AI for interpretation
+<span class="cstat-no" title="statement not covered" >        if (mcpExecutionResults.length &gt; 0) {</span>
+          let mcpResultContext = <span class="cstat-no" title="statement not covered" >'\n\n[MCP TOOL RESULTS]\n';</span>
+<span class="cstat-no" title="statement not covered" >          mcpResultContext += 'MCP tools executed. Present results to user with:\n';</span>
+<span class="cstat-no" title="statement not covered" >          mcpResultContext += '- ✅ for success, ❌ for failure\n';</span>
+<span class="cstat-no" title="statement not covered" >          mcpResultContext += '- Clean, formatted output\n';</span>
+<span class="cstat-no" title="statement not covered" >          mcpResultContext += '- Actionable summary\n\n';</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >          for (const { serverId, toolName, result } of mcpExecutionResults) {</span>
+<span class="cstat-no" title="statement not covered" >            mcpResultContext += `Tool: ${toolName} (Server: ${serverId})\n`;</span>
+<span class="cstat-no" title="statement not covered" >            mcpResultContext += `Success: ${result.success}\n`;</span>
+<span class="cstat-no" title="statement not covered" >            if (result.success &amp;&amp; result.result) {</span>
+              const resultStr = <span class="cstat-no" title="statement not covered" >typeof result.result === 'string'</span>
+                ? result.result
+                : JSON.stringify(result.result, null, 2);
+<span class="cstat-no" title="statement not covered" >              mcpResultContext += `Result:\n${resultStr.substring(0, 2000)}${resultStr.length &gt; 2000 ? '...(truncated)' : ''}\n`;</span>
+            }
+<span class="cstat-no" title="statement not covered" >            if (!result.success &amp;&amp; result.error) {</span>
+<span class="cstat-no" title="statement not covered" >              mcpResultContext += `Error: ${result.error}\n`;</span>
+            }
+<span class="cstat-no" title="statement not covered" >            mcpResultContext += `Execution Time: ${result.executionTime}ms\n`;</span>
+<span class="cstat-no" title="statement not covered" >            mcpResultContext += '---\n';</span>
+          }
+&nbsp;
+          // Clean up [MCP_CALL: ...] tags from the original message
+<span class="cstat-no" title="statement not covered" >          for (const call of mcpCalls) {</span>
+            const escapedArgs = <span class="cstat-no" title="statement not covered" >JSON.stringify(call.args).replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;');</span>
+<span class="cstat-no" title="statement not covered" >            assistantMessage = assistantMessage.replace(</span>
+              new RegExp(`\\[MCP_CALL:\\s*${call.serverId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;')}\\|${call.toolName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;')}\\|[^\\]]+\\]`, 'gi'),
+              ''
+            );
+          }
+<span class="cstat-no" title="statement not covered" >          assistantMessage = assistantMessage.trim();</span>
+&nbsp;
+          // Add to conversation for AI interpretation
+<span class="cstat-no" title="statement not covered" >          this.messages.push({</span>
+            role: 'assistant',
+            content: assistantMessage || 'Executing MCP tools...'
+          });
+&nbsp;
+<span class="cstat-no" title="statement not covered" >          this.messages.push({</span>
+            role: 'user',
+            content: mcpResultContext
+          });
+&nbsp;
+          // Second AI call - interpret MCP results
+          const aiService = <span class="cstat-no" title="statement not covered" >getAIService();</span>
+          const aiServiceInstance = <span class="cstat-no" title="statement not covered" >new aiService();</span>
+          const aiConfig = <span class="cstat-no" title="statement not covered" >getAIConfig();</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >          if (aiConfig) {</span>
+<span class="cstat-no" title="statement not covered" >            response = await aiServiceInstance.sendChatMessage(</span>
+              this.messages,
+              aiConfig.provider,
+              aiConfig.apiKey,
+              aiConfig.model
+            );
+&nbsp;
+<span class="cstat-no" title="statement not covered" >            if (response.success &amp;&amp; response.data) {</span>
+<span class="cstat-no" title="statement not covered" >              assistantMessage = response.data;</span>
+            }
+          }
+&nbsp;
+          // Remove temporary context messages
+<span class="cstat-no" title="statement not covered" >          this.messages.pop();</span>
+<span class="cstat-no" title="statement not covered" >          this.messages.pop();</span>
+        }
+      }
+&nbsp;
+      // Execute Remote MCP_CALL tools from AI response
+      const remoteMcpCalls = <span class="cstat-no" title="statement not covered" >this.parseRemoteMCPCalls(assistantMessage);</span>
+<span class="cstat-no" title="statement not covered" >      if (remoteMcpCalls.length &gt; 0) {</span>
+<span class="cstat-no" title="statement not covered" >        if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.log('AI requested Remote MCP tool calls:', remoteMcpCalls);</span></span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        try {</span>
+          const { remoteMCPClient } = <span class="cstat-no" title="statement not covered" >await import('./RemoteMCPClient');</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >          for (const call of remoteMcpCalls) {</span>
+<span class="cstat-no" title="statement not covered" >            mcpUsed.push(`remote:${call.serverId}:${call.toolName}`);</span>
+&nbsp;
+            // Check if the remote server is connected
+<span class="cstat-no" title="statement not covered" >            if (!remoteMCPClient.isServerConnected(call.serverId)) {</span>
+              // Try to find by partial match (e.g., "figma" might match "remote-figma-mcp")
+              const connectedServers = <span class="cstat-no" title="statement not covered" >remoteMCPClient.getConnectedServers();</span>
+              const matchingServer = <span class="cstat-no" title="statement not covered" >connectedServers.find(<span class="fstat-no" title="function not covered" >s =&gt;</span></span>
+<span class="cstat-no" title="statement not covered" >                s.serverId.toLowerCase().includes(call.serverId.toLowerCase()) ||</span>
+                call.serverId.toLowerCase().includes(s.serverId.toLowerCase())
+              );
+&nbsp;
+<span class="cstat-no" title="statement not covered" >              if (matchingServer) {</span>
+<span class="cstat-no" title="statement not covered" >                call.serverId = matchingServer.serverId;</span>
+              } else {
+<span class="cstat-no" title="statement not covered" >                mcpLogsForResponse.push({</span>
+                  type: 'error',
+                  mcpName: `🌐 ${call.serverId}`,
+                  message: `❌ Remote server not connected: ${call.serverId}. Please connect via OAuth in PowerHub Store.`,
+                  toolName: call.toolName,
+                  toolArgs: call.args
+                });
+&nbsp;
+                // Clean up the tag from response
+<span class="cstat-no" title="statement not covered" >                assistantMessage = assistantMessage.replace(</span>
+                  new RegExp(`\\[REMOTE_MCP_CALL:\\s*${call.serverId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;')}\\|${call.toolName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;')}\\|[^\\]]+\\]`, 'gi'),
+                  `❌ ${call.toolName} failed: Server not connected`
+                );
+<span class="cstat-no" title="statement not covered" >                continue;</span>
+              }
+            }
+&nbsp;
+            const result = <span class="cstat-no" title="statement not covered" >await remoteMCPClient.callTool(call.serverId, call.toolName, call.args);</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >            mcpLogsForResponse.push({</span>
+              type: result.success ? 'success' : 'error',
+              mcpName: `🌐 ${call.serverId}`,
+              message: result.success
+                ? `✅ ${call.toolName} executed (${result.executionTime}ms)`
+                : `❌ ${call.toolName} failed: ${result.error}`,
+              toolName: call.toolName,
+              toolArgs: call.args,
+              toolResult: result.result
+            });
+&nbsp;
+            // Clean up the tag from response
+<span class="cstat-no" title="statement not covered" >            assistantMessage = assistantMessage.replace(</span>
+              new RegExp(`\\[REMOTE_MCP_CALL:\\s*${call.serverId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;')}\\|${call.toolName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;')}\\|[^\\]]+\\]`, 'gi'),
+              result.success ? `✅ ${call.toolName} completed` : `❌ ${call.toolName} failed`
+            );
+          }
+        } catch (remoteError) {
+<span class="cstat-no" title="statement not covered" >          if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.error('Remote MCP not available:', remoteError);</span></span>
+        }
+      }
+&nbsp;
+      // Execute Browser MCP tools if relevant
+<span class="cstat-no" title="statement not covered" >      if (relevantMCPs.local.includes('browser')) {</span>
+        const toolResults = <span class="cstat-no" title="statement not covered" >await this.executeBrowserMCPTools(userMessage, assistantMessage);</span>
+<span class="cstat-no" title="statement not covered" >        if (toolResults.length &gt; 0) {</span>
+<span class="cstat-no" title="statement not covered" >          mcpUsed.push('browser');</span>
+<span class="cstat-no" title="statement not covered" >          for (const result of toolResults) {</span>
+<span class="cstat-no" title="statement not covered" >            mcpLogsForResponse.push({</span>
+              type: result.success ? 'success' : 'error',
+              mcpName: 'Browser MCP',
+              message: result.success
+                ? `✅ ${result.toolName} executed successfully`
+                : `❌ ${result.toolName} failed: ${result.error}`,
+              toolName: result.toolName
+            });
+&nbsp;
+<span class="cstat-no" title="statement not covered" >            if (result.success) {</span>
+<span class="cstat-no" title="statement not covered" >              assistantMessage += `\n\n🔧 **Tool Executed:** ${result.toolName}\n✅ Action completed successfully.`;</span>
+<span class="cstat-no" title="statement not covered" >              if (result.result) {</span>
+                const resultStr = <span class="cstat-no" title="statement not covered" >typeof result.result === 'string'</span>
+                  ? result.result
+                  : JSON.stringify(result.result, null, 2);
+<span class="cstat-no" title="statement not covered" >                if (resultStr.length &lt; 500) {</span>
+<span class="cstat-no" title="statement not covered" >                  assistantMessage += `\n\`\`\`\n${resultStr}\n\`\`\``;</span>
+                }
+              }
+            } else {
+<span class="cstat-no" title="statement not covered" >              assistantMessage += `\n\n🔧 **Tool Attempted:** ${result.toolName}\n❌ ${result.error}`;</span>
+            }
+          }
+        }
+      }
+&nbsp;
+      // Add assistant's response to conversation history
+<span class="cstat-no" title="statement not covered" >      this.messages.push({</span>
+        role: 'assistant',
+        content: assistantMessage
+      });
+&nbsp;
+      // Save assistant message to persistent history
+<span class="cstat-no" title="statement not covered" >      chatHistoryManager.addMessage('assistant', assistantMessage, mcpUsed.length &gt; 0 ? mcpUsed : undefined);</span>
+&nbsp;
+      // Keep conversation history to a reasonable size (last 10 exchanges)
+<span class="cstat-no" title="statement not covered" >      if (this.messages.length &gt; 21) { // 1 system message + 20 user/assistant messages</span>
+<span class="cstat-no" title="statement not covered" >        this.messages = [</span>
+          this.messages[0], // Keep the system message
+          ...this.messages.slice(-20) // Keep the last 20 messages
+        ];
+      }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      return {</span>
+        text: assistantMessage,
+        mcpUsed: mcpUsed.length &gt; 0 ? mcpUsed : undefined,
+        mcpLogs: mcpLogsForResponse.length &gt; 0 ? mcpLogsForResponse : undefined,
+        terminalLogs: terminalLogsForResponse.length &gt; 0 ? terminalLogsForResponse : undefined
+      };
+    } catch (error: any) {
+<span class="cstat-no" title="statement not covered" >      if (LOG_ENABLED) <span class="cstat-no" title="statement not covered" >console.error('Error calling AI service:', error);</span></span>
+&nbsp;
+      const errorMsg = <span class="cstat-no" title="statement not covered" >error.message || '';</span>
+      let errorResponse = <span class="cstat-no" title="statement not covered" >'';</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      if (errorMsg.includes('credits') || errorMsg.includes('429') || errorMsg.includes('quota')) {</span>
+<span class="cstat-no" title="statement not covered" >        errorResponse = '⚠️ API quota exceeded. Please wait a moment and try again, or check your API credits/quota.';</span>
+<span class="cstat-no" title="statement not covered" >      } else if (errorMsg.includes('401') || errorMsg.includes('403') || errorMsg.includes('Invalid API Key')) {</span>
+<span class="cstat-no" title="statement not covered" >        errorResponse = '🔑 Authentication failed. Please check your API key in settings.';</span>
+<span class="cstat-no" title="statement not covered" >      } else if (errorMsg.includes('AI settings not configured')) {</span>
+<span class="cstat-no" title="statement not covered" >        errorResponse = '⚙️ AI settings not configured. Please configure your AI provider and API key in settings.';</span>
+<span class="cstat-no" title="statement not covered" >      } else if (errorMsg.includes('400') || errorMsg.includes('Bad Request')) {</span>
+<span class="cstat-no" title="statement not covered" >        errorResponse = `❌ Request error: ${errorMsg}. Please try rephrasing your message.`;</span>
+<span class="cstat-no" title="statement not covered" >      } else if (errorMsg.includes('No valid messages')) {</span>
+<span class="cstat-no" title="statement not covered" >        errorResponse = '📝 Please enter a message to send.';</span>
+      } else {
+<span class="cstat-no" title="statement not covered" >        errorResponse = `❌ Error: ${errorMsg || 'Failed to communicate with the AI service. Please try again.'}`;</span>
+      }
+&nbsp;
+      // Save error response to history
+<span class="cstat-no" title="statement not covered" >      chatHistoryManager.addMessage('assistant', errorResponse);</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      return { text: errorResponse };</span>
+    }
+  }
+&nbsp;
+  /**
+   * Execute Browser MCP tools based on user intent
+   */
+  private async <span class="fstat-no" title="function not covered" >executeBrowserMCPTools(u</span>serMessage: string, aiResponse: string): Promise&lt;MCPToolCallResult[]&gt; {
+    const results: MCPToolCallResult[] = <span class="cstat-no" title="statement not covered" >[];</span>
+    const lowerMessage = <span class="cstat-no" title="statement not covered" >userMessage.toLowerCase();</span>
+&nbsp;
+    // Find Browser MCP server
+    const <span class="cstat-no" title="statement not covered" >installedServers = getInstalledServers();</span>
+    const browserServer = <span class="cstat-no" title="statement not covered" >installedServers.find(<span class="fstat-no" title="function not covered" >s =&gt;</span></span>
+<span class="cstat-no" title="statement not covered" >      s.registryId.includes('browser') &amp;&amp; s.enabled</span>
+    );
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    if (!browserServer) {</span>
+<span class="cstat-no" title="statement not covered" >      mcpClient.addMCPLog({</span>
+        timestamp: Date.now(),
+        type: 'warning',
+        mcpName: 'Browser MCP',
+        message: 'Browser MCP is not installed or enabled'
+      });
+<span class="cstat-no" title="statement not covered" >      return results;</span>
+    }
+&nbsp;
+    // Ensure server is running
+<span class="cstat-no" title="statement not covered" >    if (browserServer.status !== 'running') {</span>
+<span class="cstat-no" title="statement not covered" >      mcpClient.addMCPLog({</span>
+        timestamp: Date.now(),
+        type: 'info',
+        mcpName: 'Browser MCP',
+        message: 'Starting Browser MCP server...'
+      });
+&nbsp;
+      const started = <span class="cstat-no" title="statement not covered" >await startServer(browserServer.id);</span>
+<span class="cstat-no" title="statement not covered" >      if (!started) {</span>
+<span class="cstat-no" title="statement not covered" >        mcpClient.addMCPLog({</span>
+          timestamp: Date.now(),
+          type: 'error',
+          mcpName: 'Browser MCP',
+          message: 'Failed to start Browser MCP server'
+        });
+<span class="cstat-no" title="statement not covered" >        return results;</span>
+      }
+    }
+&nbsp;
+    // Parse user intent and execute appropriate tools
+    // Check for navigation/open tab intent
+    const navigateMatch = <span class="cstat-no" title="statement not covered" >lowerMessage.match(BROWSER_TOOL_PATTERNS.navigate) ||</span>
+      lowerMessage.match(BROWSER_TOOL_PATTERNS.openTab);
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    if (navigateMatch) {</span>
+      let url = <span class="cstat-no" title="statement not covered" >navigateMatch[1];</span>
+      // Add https:// if no protocol specified
+<span class="cstat-no" title="statement not covered" >      if (!url.startsWith('http://') &amp;&amp; !url.startsWith('https://')) {</span>
+<span class="cstat-no" title="statement not covered" >        url = 'https://' + url;</span>
+      }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      mcpClient.addMCPLog({</span>
+        timestamp: Date.now(),
+        type: 'action',
+        mcpName: 'Browser MCP',
+        message: `Navigating to: ${url}`,
+        toolName: 'navigate',
+        toolArgs: { url }
+      });
+&nbsp;
+      // Execute via shell.openExternal as fallback since Browser MCP requires extension
+<span class="cstat-no" title="statement not covered" >      try {</span>
+        const { shell } = <span class="cstat-no" title="statement not covered" >require('electron');</span>
+<span class="cstat-no" title="statement not covered" >        await shell.openExternal(url);</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        results.push({</span>
+          success: true,
+          result: `Opened ${url} in default browser`,
+          toolName: 'navigate',
+          executionTime: 100
+        });
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        mcpClient.addMCPLog({</span>
+          timestamp: Date.now(),
+          type: 'success',
+          mcpName: 'Browser MCP',
+          message: `Successfully opened: ${url}`,
+          toolName: 'navigate'
+        });
+      } catch (error) {
+        const errorMsg = <span class="cstat-no" title="statement not covered" >error instanceof Error ? error.message : 'Unknown error';</span>
+<span class="cstat-no" title="statement not covered" >        results.push({</span>
+          success: false,
+          error: errorMsg,
+          toolName: 'navigate',
+          executionTime: 0
+        });
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        mcpClient.addMCPLog({</span>
+          timestamp: Date.now(),
+          type: 'error',
+          mcpName: 'Browser MCP',
+          message: `Failed to navigate: ${errorMsg}`,
+          toolName: 'navigate'
+        });
+      }
+    }
+&nbsp;
+    // Check for screenshot intent
+<span class="cstat-no" title="statement not covered" >    if (BROWSER_TOOL_PATTERNS.screenshot.test(lowerMessage)) {</span>
+<span class="cstat-no" title="statement not covered" >      mcpClient.addMCPLog({</span>
+        timestamp: Date.now(),
+        type: 'action',
+        mcpName: 'Browser MCP',
+        message: 'Taking screenshot...',
+        toolName: 'screenshot'
+      });
+&nbsp;
+      // Note: Full screenshot functionality requires Browser MCP extension
+<span class="cstat-no" title="statement not covered" >      results.push({</span>
+        success: false,
+        error: 'Screenshot requires Browser MCP extension. Please install from browsermcp.io',
+        toolName: 'screenshot',
+        executionTime: 0
+      });
+    }
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    return results;</span>
+  }
+&nbsp;
+  // Method to clear chat history
+  public <span class="fstat-no" title="function not covered" >clearChat(): void {</span>
+    // Reset to just the system message
+<span class="cstat-no" title="statement not covered" >    this.messages = [this.messages[0]];</span>
+  }
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2025-12-13T19:08:17.785Z
+            </div>
+        <script src="../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../sorter.js"></script>
+        <script src="../block-navigation.js"></script>
+    </body>
+</html>
+    
