@@ -8,7 +8,7 @@ import { ContentSection, ComplexitySection } from "../_pages/Solutions"
 import { ProblemStatementData } from "../types/solutions"
 import { useToast } from "../App"
 import { useAuth } from "../contexts/AuthContext"
-import { CheckCircle, Users, Mic, Lightbulb, HelpCircle, Command, CornerDownLeft, LogOut, Shield, Crown, ChevronDown, Zap, User } from "lucide-react"
+import { CheckCircle, Command, CornerDownLeft } from "lucide-react"
 
 interface AuthStatusProps {
   onSignInClick?: () => void
@@ -16,40 +16,12 @@ interface AuthStatusProps {
 }
 
 const AuthStatus: React.FC<AuthStatusProps> = ({ onSignInClick, onAccountClick }) => {
-  const { showToast } = useToast()
-  const { isAuthenticated, isLoading, user, profile, signOut } = useAuth()
-  const [showMenu, setShowMenu] = useState(false)
-  const [isSigningOut, setIsSigningOut] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const { isAuthenticated, isLoading, user, profile } = useAuth()
 
-  // Close menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setShowMenu(false)
-      }
-    }
-    if (showMenu) {
-      document.addEventListener('mousedown', handleClickOutside)
-      return () => document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [showMenu])
-
-  const handleSignOut = async () => {
-    setIsSigningOut(true)
-    const result = await signOut()
-    if (result.success) {
-      showToast("Signed out", "You have been signed out successfully.", "success")
-    } else {
-      showToast("Error", result.error || "Failed to sign out", "error")
-    }
-    setIsSigningOut(false)
-    setShowMenu(false)
-  }
-
-  // Get display name and initials
+  // Get display name and initials (used as fallback when no profile photo)
   const displayName = profile?.full_name ||
     user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
     user?.email?.split('@')[0] ||
     'User'
 
@@ -60,28 +32,48 @@ const AuthStatus: React.FC<AuthStatusProps> = ({ onSignInClick, onAccountClick }
     .toUpperCase()
     .slice(0, 2)
 
-  const isAdmin = profile?.role === 'admin'
+  // Get profile photo URL from OAuth metadata (Google provides avatar_url or picture)
+  const profilePhotoUrl = user?.user_metadata?.avatar_url ||
+    user?.user_metadata?.picture ||
+    null
 
   if (isLoading) {
     return (
       <div className="flex items-center gap-1.5 text-[10px] text-white/50">
-        <div className="w-4 h-4 rounded-full bg-white/10 animate-pulse" />
-        <span className="animate-pulse">Loading...</span>
+        <div className="w-6 h-6 rounded-full bg-white/10 animate-pulse" />
       </div>
     )
   }
 
   if (isAuthenticated) {
     return (
-      <div className="relative no-drag overflow-visible" ref={menuRef}>
-        {/* Enhanced trigger button */}
+      <div className="relative no-drag overflow-visible">
+        {/* Pill-shaped profile photo button - navigates directly to Account page */}
         <button
-          onClick={() => setShowMenu(!showMenu)}
-          className="auth-status-btn flex items-center gap-2 px-2 py-1 rounded-lg bg-gradient-to-r from-white/[0.08] to-white/[0.03] hover:from-white/[0.12] hover:to-white/[0.06] border border-white/10 hover:border-white/20 transition-all duration-300 group"
+          onClick={() => onAccountClick?.()}
+          className="auth-status-btn flex items-center justify-center p-0.5 rounded-full bg-gradient-to-r from-white/[0.08] to-white/[0.03] hover:from-white/[0.15] hover:to-white/[0.08] border border-white/15 hover:border-white/25 transition-all duration-300 group hover:scale-105 active:scale-95"
+          title="Open Account"
         >
-          {/* Mini avatar */}
+          {/* Profile photo or fallback initials */}
           <div className="relative">
-            <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 flex items-center justify-center text-[8px] font-bold text-white shadow-sm ring-1 ring-white/20 group-hover:ring-white/30 transition-all">
+            {profilePhotoUrl ? (
+              <img
+                src={profilePhotoUrl}
+                alt="Profile"
+                className="w-6 h-6 rounded-full object-cover ring-1 ring-white/20 group-hover:ring-white/40 transition-all"
+                onError={(e) => {
+                  // Fallback to initials if image fails to load
+                  const target = e.target as HTMLImageElement
+                  target.style.display = 'none'
+                  const fallback = target.nextElementSibling as HTMLElement
+                  if (fallback) fallback.style.display = 'flex'
+                }}
+              />
+            ) : null}
+            {/* Fallback initials avatar (shown if no photo or photo fails to load) */}
+            <div
+              className={`w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 items-center justify-center text-[9px] font-bold text-white ring-1 ring-white/20 group-hover:ring-white/40 transition-all ${profilePhotoUrl ? 'hidden' : 'flex'}`}
+            >
               {initials}
             </div>
             {/* Status dot */}
@@ -89,93 +81,7 @@ const AuthStatus: React.FC<AuthStatusProps> = ({ onSignInClick, onAccountClick }
               <div className="absolute inset-0 bg-emerald-400 rounded-full animate-ping opacity-60" style={{ animationDuration: '2s' }} />
             </div>
           </div>
-
-          {/* Name and role */}
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] font-medium text-white/90 max-w-[60px] truncate group-hover:text-white transition-colors">
-              {displayName}
-            </span>
-            {isAdmin && (
-              <Crown className="w-3 h-3 text-amber-400 flex-shrink-0" />
-            )}
-          </div>
-
-          <ChevronDown className={`w-3 h-3 text-white/40 group-hover:text-white/60 transition-all duration-300 ${showMenu ? 'rotate-180' : ''}`} />
         </button>
-
-        {/* Enhanced dropdown menu */}
-        {showMenu && (
-          <div className="auth-dropdown absolute top-full right-0 mt-2 bg-black/95 backdrop-blur-xl border border-white/15 rounded-xl shadow-2xl shadow-black/50 py-2 min-w-[200px] z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-            {/* Gradient accent */}
-            <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
-
-            {/* User info header */}
-            <div className="px-3 py-2.5 border-b border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="relative">
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 flex items-center justify-center text-sm font-bold text-white shadow-lg ring-2 ring-white/10">
-                    {initials}
-                  </div>
-                  <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-black/90" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-semibold text-white truncate">{displayName}</p>
-                    {isAdmin && (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-500/20 border border-amber-500/30 rounded-full">
-                        <Crown className="w-2.5 h-2.5 text-amber-400" />
-                        <span className="text-[8px] font-semibold text-amber-300 uppercase">Admin</span>
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[10px] text-white/50 truncate">{user?.email}</p>
-                </div>
-              </div>
-
-              {/* Status indicator */}
-              <div className="flex items-center gap-1.5 mt-2.5 px-2 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
-                <Zap className="w-3 h-3 text-emerald-400" />
-                <span className="text-[10px] text-emerald-300 font-medium">Account active</span>
-              </div>
-            </div>
-
-            {/* Menu items */}
-            <div className="py-1">
-              <button
-                onClick={() => {
-                  onAccountClick?.()
-                  setShowMenu(false)
-                }}
-                className="w-full px-3 py-2 text-[11px] text-white/70 hover:text-white hover:bg-white/5 flex items-center gap-2.5 transition-all duration-200 group/item"
-              >
-                <div className="p-1.5 bg-white/5 rounded-lg group-hover/item:bg-white/10 transition-colors">
-                  <User className="w-3.5 h-3.5" />
-                </div>
-                <span>My Account</span>
-                <ChevronDown className="w-3 h-3 ml-auto opacity-50 -rotate-90" />
-              </button>
-            </div>
-
-            {/* Divider */}
-            <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent mx-2 my-1" />
-
-            {/* Sign out */}
-            <div className="py-1 px-2">
-              <button
-                onClick={handleSignOut}
-                disabled={isSigningOut}
-                className="w-full px-2.5 py-2 text-[11px] text-red-400 hover:text-red-300 bg-red-500/5 hover:bg-red-500/15 border border-red-500/20 hover:border-red-500/30 rounded-lg flex items-center gap-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group/signout"
-              >
-                {isSigningOut ? (
-                  <div className="w-3.5 h-3.5 border-2 border-red-400/30 border-t-red-400 rounded-full animate-spin" />
-                ) : (
-                  <LogOut className="w-3.5 h-3.5 group-hover/signout:translate-x-0.5 transition-transform" />
-                )}
-                <span>{isSigningOut ? 'Signing out...' : 'Sign out'}</span>
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     )
   }
