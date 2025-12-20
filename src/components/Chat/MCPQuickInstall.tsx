@@ -103,18 +103,18 @@ const MCPQuickInstall: React.FC<MCPQuickInstallProps> = ({
       <div
         className="fixed inset-0 z-[2147483647] flex items-center justify-center"
         style={{
-          background: 'rgba(0, 0, 0, 0.4)',
+          background: 'rgba(0, 0, 0, 0.5)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
         }}
       >
         <div
-          className="rounded-2xl border border-white/20 p-6 w-80"
+          className="rounded-2xl border border-white/10 p-6 w-80"
           style={{
-            background: 'rgba(10, 10, 15, 0.8)',
+            background: 'rgba(20, 22, 28, 0.95)',
             backdropFilter: 'blur(40px) saturate(180%)',
             WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04)'
           }}
         >
           <div className="flex items-center justify-center gap-2">
@@ -131,18 +131,18 @@ const MCPQuickInstall: React.FC<MCPQuickInstallProps> = ({
       <div
         className="fixed inset-0 z-[2147483647] flex items-center justify-center"
         style={{
-          background: 'rgba(0, 0, 0, 0.4)',
+          background: 'rgba(0, 0, 0, 0.5)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
         }}
       >
         <div
-          className="rounded-2xl border border-white/20 p-6 w-80"
+          className="rounded-2xl border border-white/10 p-6 w-80"
           style={{
-            background: 'rgba(10, 10, 15, 0.8)',
+            background: 'rgba(20, 22, 28, 0.95)',
             backdropFilter: 'blur(40px) saturate(180%)',
             WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04)'
           }}
         >
           <div className="flex items-center justify-between mb-4">
@@ -154,9 +154,9 @@ const MCPQuickInstall: React.FC<MCPQuickInstallProps> = ({
           <p className="text-white/60 text-sm">{error}</p>
           <button
             onClick={onClose}
-            className="mt-4 w-full py-2.5 text-white text-sm rounded-xl transition-all border border-white/15"
+            className="mt-4 w-full py-2.5 text-white text-sm rounded-xl transition-all border border-white/8"
             style={{
-              background: 'rgba(255, 255, 255, 0.08)',
+              background: 'rgba(30, 32, 40, 0.8)',
             }}
           >
             Close
@@ -170,25 +170,25 @@ const MCPQuickInstall: React.FC<MCPQuickInstallProps> = ({
     <div
       className="fixed inset-0 z-[2147483647] flex items-center justify-center"
       style={{
-        background: 'rgba(0, 0, 0, 0.4)',
+        background: 'rgba(0, 0, 0, 0.5)',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
       }}
     >
       <div
-        className="rounded-2xl border border-white/20 w-96 max-h-[80vh] overflow-hidden"
+        className="rounded-2xl border border-white/10 w-96 max-h-[80vh] overflow-hidden"
         style={{
-          background: 'rgba(10, 10, 15, 0.85)',
+          background: 'rgba(20, 22, 28, 0.95)',
           backdropFilter: 'blur(40px) saturate(180%)',
           WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 60px -15px rgba(139, 92, 246, 0.2)'
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04)'
         }}
       >
-        {/* Header - Glass effect */}
+        {/* Header - Darker Glass effect */}
         <div
-          className="flex items-center justify-between px-4 py-3 border-b border-white/15"
+          className="flex items-center justify-between px-4 py-3 border-b border-white/8"
           style={{
-            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.12) 0%, rgba(59, 130, 246, 0.08) 100%)',
+            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, rgba(59, 130, 246, 0.05) 100%)',
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
           }}

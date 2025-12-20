@@ -231,35 +231,35 @@ export default function HistorySidebar({ isOpen, onClose, onResumeSession }: His
                 }}
             />
 
-            {/* Sidebar - Enhanced Glass Effect */}
+            {/* Sidebar - Darker PowerHub Style Glass Effect */}
             <div
-                className={`absolute top-0 right-0 h-full w-[320px] border-l border-white/15 z-50 flex flex-col overflow-hidden transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+                className={`absolute top-0 right-0 h-full w-[320px] border-l border-white/8 z-50 flex flex-col overflow-hidden transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
                 style={{
-                    background: 'rgba(10, 10, 15, 0.65)',
+                    background: 'rgba(20, 22, 28, 0.95)',
                     backdropFilter: 'blur(40px) saturate(180%)',
                     WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-                    boxShadow: '-10px 0 40px rgba(0, 0, 0, 0.4), inset 1px 0 0 rgba(255, 255, 255, 0.08)'
+                    boxShadow: '-10px 0 40px rgba(0, 0, 0, 0.5), inset 1px 0 0 rgba(255, 255, 255, 0.04)'
                 }}
             >
-                {/* Premium glow effects */}
+                {/* Premium glow effects - Subtle */}
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                    <div className="absolute -top-20 -right-20 w-40 h-40 bg-blue-500/15 rounded-full blur-3xl" />
-                    <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl" />
+                    <div className="absolute -top-20 -right-20 w-40 h-40 bg-blue-500/8 rounded-full blur-3xl" />
+                    <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-purple-500/5 rounded-full blur-3xl" />
                 </div>
 
-                {/* Glass inner glow */}
+                {/* Glass inner glow - Subtle */}
                 <div
                     className="absolute inset-0 pointer-events-none"
                     style={{
-                        background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 50%)',
+                        background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, transparent 50%)',
                     }}
                 />
 
-                {/* Header - Glass effect */}
+                {/* Header - Darker Glass effect */}
                 <div
-                    className="relative z-10 flex items-center justify-between px-4 py-3 border-b border-white/10"
+                    className="relative z-10 flex items-center justify-between px-4 py-3 border-b border-white/6"
                     style={{
-                        background: 'rgba(13, 13, 18, 0.4)',
+                        background: 'rgba(22, 24, 30, 0.9)',
                         backdropFilter: 'blur(16px)',
                         WebkitBackdropFilter: 'blur(16px)',
                     }}

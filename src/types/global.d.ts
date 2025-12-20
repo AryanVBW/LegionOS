@@ -424,6 +424,57 @@ interface SupabaseAuthAPI {
   onAuthTokens: (callback: (data: { accessToken: string; refreshToken: string; userId: string; email: string }) => void) => () => void
 }
 
+// Autonomous Agent API Types
+interface AutonomousAgentAPI {
+  // Initialization
+  initialize: (aiConfig: { provider: string; apiKey: string; model: string; maxTokens?: number; temperature?: number }) => Promise<{ success: boolean; error?: string }>
+  isInitialized: () => Promise<boolean>
+
+  // Main Request Processing
+  processRequest: (userMessage: string) => Promise<{ success: boolean; response: string; task?: any; requiresApproval?: boolean; pendingActions?: any[]; error?: string }>
+  approveAndExecute: (taskId?: string, approvedActionIds?: string[]) => Promise<{ success: boolean; response: string; task?: any; error?: string }>
+  rejectPending: (taskId?: string) => Promise<{ success: boolean; response: string; error?: string }>
+
+  // Task Control
+  pause: () => Promise<{ success: boolean; error?: string }>
+  resume: () => Promise<{ success: boolean; error?: string }>
+  cancel: () => Promise<{ success: boolean; error?: string }>
+  rollback: (taskId: string, checkpointId?: string) => Promise<{ success: boolean; error?: string }>
+
+  // State & History
+  getCurrentTask: () => Promise<any>
+  getTaskHistory: () => Promise<any[]>
+  getConversationHistory: () => Promise<any[]>
+  clearConversation: () => Promise<{ success: boolean }>
+  getWorkingMemory: () => Promise<any>
+  isRunning: () => Promise<boolean>
+
+  // Configuration
+  getConfig: () => Promise<any>
+  updateConfig: (config: any) => Promise<{ success: boolean; error?: string }>
+
+  // System Context
+  getSystemSnapshot: (forceRefresh?: boolean) => Promise<{ success: boolean; snapshot?: any; error?: string }>
+  getQuickContext: () => Promise<{ success: boolean; context?: string; error?: string }>
+  getGitStatus: (directory: string) => Promise<{ success: boolean; status?: any; error?: string }>
+
+  // Tool Orchestrator
+  getAvailableTools: () => Promise<{ success: boolean; tools?: any[]; error?: string }>
+  executeTool: (toolName: string, params: Record<string, unknown>) => Promise<{ success: boolean; result?: any; error?: string }>
+  analyzeCommandSecurity: (command: string) => Promise<{ success: boolean; analysis?: any; error?: string }>
+
+  // Reasoning Engine
+  classifyIntent: (message: string) => Promise<{ success: boolean; classification?: any; error?: string }>
+  getReasoningHistory: () => Promise<{ success: boolean; history?: any[]; error?: string }>
+
+  // Observations
+  addObservation: (type: string, content: string, importance?: string) => Promise<{ success: boolean; error?: string }>
+
+  // Event Listeners
+  onEvent: (callback: (event: any) => void) => () => void
+}
+
 interface Window {
   supabaseAuthAPI: SupabaseAuthAPI
+  autonomousAgentAPI: AutonomousAgentAPI
 }

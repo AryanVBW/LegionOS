@@ -483,6 +483,11 @@ async function initializeApp() {
       registerSystemAgentHandlers(mainWindow)
 
       console.log('[Main] System Agent initialized')
+
+      // Initialize Autonomous Agent
+      const { registerAutonomousAgentHandlers } = await import('./autonomous-agent/autonomousAgentHandlers')
+      registerAutonomousAgentHandlers(mainWindow)
+      console.log('[Main] Autonomous Agent handlers registered')
     }
   })
 
