@@ -41,6 +41,8 @@ interface ElectronAPI {
   updateApiKey: (apiKey: string) => Promise<void>
   setApiKey: (apiKey: string) => Promise<{ success: boolean }>
   openExternal: (url: string) => void
+  showItemInFolder: (path: string) => void
+  openPath: (path: string) => Promise<string>
   sendChatMessage: (message: string) => Promise<{ text: string }>
   onToggleChat: (callback: () => void) => () => void
   onToggleSettings: (callback: () => void) => () => void
@@ -481,6 +483,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   updateApiKey: (apiKey: string) => ipcRenderer.invoke("update-api-key", apiKey),
   setApiKey: (apiKey: string) => ipcRenderer.invoke("set-api-key", apiKey),
   openExternal: (url: string) => shell.openExternal(url),
+  showItemInFolder: (path: string) => shell.showItemInFolder(path),
+  openPath: (path: string) => shell.openPath(path),
   sendChatMessage: (message: string) => ipcRenderer.invoke("send-chat-message", message),
   // Add a handler for the toggle-chat event
   onToggleChat: (callback: () => void) => {

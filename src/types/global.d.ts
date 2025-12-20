@@ -37,6 +37,8 @@ interface Window {
     onDebugError: (callback: (error: string) => void) => () => void
 
     openExternal: (url: string) => Promise<void>
+    showItemInFolder: (path: string) => void
+    openPath: (path: string) => Promise<string>
 
     // Chat functionality
     sendChatMessage: (message: string) => Promise<{ text: string }>
