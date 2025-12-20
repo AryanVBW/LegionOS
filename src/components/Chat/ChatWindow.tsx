@@ -596,13 +596,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
 
   return (
     <>
-      {/* Dark Console-Style Chat Window Container */}
+      {/* Dark Console-Style Chat Window Container - Semi-transparent */}
       <div
-        className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col rounded-2xl border border-[#1a1f2e]/80 shadow-2xl pointer-events-auto overflow-hidden resize"
+        className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col rounded-2xl border border-[#1a1f2e]/60 shadow-2xl pointer-events-auto overflow-hidden resize"
         style={{
           resize: 'both',
-          background: '#0d0f14',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px rgba(16, 185, 129, 0.08)'
+          background: 'rgba(13, 15, 20, 0.85)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 1px rgba(16, 185, 129, 0.1)'
         }}
       >
         {/* Subtle top edge highlight */}
@@ -636,11 +638,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           />
         </div>
 
-        {/* Header - Dark console style */}
+        {/* Header - Semi-transparent */}
         <div
-          className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-[#1a1f2e] drag-region cursor-move"
+          className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-[#1a1f2e]/60 drag-region cursor-move"
           style={{
-            background: '#0a0c10',
+            background: 'rgba(10, 12, 16, 0.9)',
           }}
         >
           <div className="flex items-center gap-2">
@@ -1126,11 +1128,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input area - dark console style with green accent */}
+        {/* Input area - semi-transparent with green accent */}
         <div
-          className="relative z-[10] flex gap-2.5 p-3.5 border-t border-[#1a1f2e]"
+          className="relative z-[10] flex gap-2.5 p-3.5 border-t border-[#1a1f2e]/60"
           style={{
-            background: '#0a0c10',
+            background: 'rgba(10, 12, 16, 0.9)',
           }}
         >
           {/* Noise texture for input area */}
