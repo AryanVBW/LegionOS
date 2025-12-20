@@ -596,65 +596,51 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
 
   return (
     <>
-      {/* Glassmorphism Chat Window Container - Darker PowerHub Style */}
+      {/* Dark Console-Style Chat Window Container */}
       <div
-        className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col rounded-3xl border border-white/10 shadow-2xl pointer-events-auto overflow-hidden resize"
+        className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col rounded-2xl border border-[#1a1f2e]/80 shadow-2xl pointer-events-auto overflow-hidden resize"
         style={{
           resize: 'both',
-          background: 'rgba(20, 22, 28, 0.92)',
-          backdropFilter: 'blur(40px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.04)'
+          background: '#0d0f14',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px rgba(16, 185, 129, 0.08)'
         }}
       >
-        {/* Glass inner glow overlay - Subtle */}
+        {/* Subtle top edge highlight */}
         <div
-          className="absolute inset-0 z-[0] rounded-3xl pointer-events-none"
+          className="absolute inset-0 z-[0] rounded-2xl pointer-events-none"
           style={{
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, transparent 40%)',
+            background: 'linear-gradient(180deg, rgba(16, 185, 129, 0.03) 0%, transparent 15%)',
           }}
         />
 
-        {/* Subtle noise texture for glass effect */}
+        {/* Noise texture overlay for matte finish */}
         <div
-          className="absolute inset-0 z-[0] rounded-3xl pointer-events-none opacity-[0.015]"
+          className="absolute inset-0 z-[0] rounded-2xl pointer-events-none opacity-[0.04]"
           style={{
-            backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.8\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\'/%3E%3C/svg%3E")',
+            backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\'/%3E%3C/svg%3E")',
           }}
         />
 
-        {/* Spline Background - Centered, More Visible Through Glass */}
-        <div className="absolute inset-0 z-[1] rounded-3xl overflow-hidden flex items-center justify-center pointer-events-none">
-          <div
-            className="w-full h-full flex items-center justify-center"
-            style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%) scale(0.4)',
-              width: '1600px',
-              height: '1600px'
+        {/* Spline Background - Scales with container, integrated seamlessly */}
+        <div className="absolute inset-0 z-[1] rounded-2xl overflow-hidden pointer-events-none">
+          <iframe
+            src="https://my.spline.design/retrofuturisticcircuitloop-JngSBMetOQh9Jn4XS5OxTiIc/"
+            frameBorder="0"
+            className="w-full h-full opacity-15"
+            title="Background Animation"
+            style={{ 
+              pointerEvents: 'none',
+              transform: 'scale(1.2)',
+              transformOrigin: 'center center'
             }}
-          >
-            <iframe
-              src="https://my.spline.design/retrofuturisticcircuitloop-JngSBMetOQh9Jn4XS5OxTiIc/"
-              frameBorder="0"
-              width="100%"
-              height="100%"
-              className="opacity-20"
-              title="Background Animation"
-              style={{ pointerEvents: 'none' }}
-            />
-          </div>
+          />
         </div>
 
-        {/* Header - Drag region with darker glass effect */}
+        {/* Header - Dark console style */}
         <div
-          className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-white/8 drag-region cursor-move"
+          className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-[#1a1f2e] drag-region cursor-move"
           style={{
-            background: 'rgba(22, 24, 30, 0.85)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
+            background: '#0a0c10',
           }}
         >
           <div className="flex items-center gap-2">
@@ -874,15 +860,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           </div>
         </div>
 
-        {/* MCP Config Errors Banner - Enhanced glass effect */}
+        {/* MCP Config Errors Banner - Dark console style */}
         {mcpConfigErrors.length > 0 && (
           <div
-            className="relative z-[10] px-3.5 py-2.5 border-b border-red-400/25"
+            className="relative z-[10] px-3.5 py-2.5 border-b border-red-900/40"
             style={{
-              background: 'rgba(239, 68, 68, 0.08)',
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
-              boxShadow: 'inset 0 1px 0 rgba(239, 68, 68, 0.1)'
+              background: 'rgba(127, 29, 29, 0.15)',
             }}
           >
             <div className="flex items-start gap-2">
@@ -907,26 +890,22 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           </div>
         )}
 
-        {/* Active MCPs Indicator - Enhanced glass effect */}
+        {/* Active MCPs Indicator - Dark console style */}
         {activeMCPs.length > 0 && !showToolsPanel && (
           <div
-            className="relative z-[10] px-3.5 py-2 border-b border-white/10 flex items-center gap-2"
+            className="relative z-[10] px-3.5 py-2 border-b border-[#1a1f2e] flex items-center gap-2"
             style={{
-              background: 'rgba(139, 92, 246, 0.05)',
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
+              background: '#0a0c10',
             }}
           >
-            <Zap className="w-3 h-3 text-purple-400" />
+            <Zap className="w-3 h-3 text-emerald-400" />
             <div className="flex items-center gap-1.5 flex-wrap">
               {activeMCPs.slice(0, 3).map((mcp, idx) => (
                 <span
                   key={idx}
-                  className="px-2 py-0.5 text-[9px] text-purple-300 rounded-lg border border-purple-400/25"
+                  className="px-2 py-0.5 text-[9px] text-emerald-300 rounded-md border border-emerald-500/20"
                   style={{
-                    background: 'rgba(139, 92, 246, 0.12)',
-                    backdropFilter: 'blur(8px)',
-                    WebkitBackdropFilter: 'blur(8px)',
+                    background: 'rgba(16, 185, 129, 0.1)',
                   }}
                 >
                   {mcp}
@@ -939,28 +918,26 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           </div>
         )}
 
-        {/* Tools Panel - Enhanced glass effect */}
+        {/* Tools Panel - Dark console style */}
         {showToolsPanel && (
           <div
-            className="relative z-[10] border-b border-white/15 max-h-[200px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/10"
+            className="relative z-[10] border-b border-[#1a1f2e] max-h-[200px] overflow-y-auto scrollbar-thin scrollbar-thumb-emerald-900/30"
             style={{
-              background: 'linear-gradient(to bottom, rgba(59, 130, 246, 0.06) 0%, rgba(59, 130, 246, 0.02) 100%)',
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
+              background: '#0a0c10',
             }}
           >
             <div className="px-3 py-2">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-1.5">
-                  <Wrench className="w-3 h-3 text-blue-400" />
+                  <Wrench className="w-3 h-3 text-emerald-400" />
                   <span className="text-[10px] font-medium text-white/80">Available Tools</span>
-                  <span className="text-[9px] text-white/40">({totalToolsCount})</span>
+                  <span className="text-[9px] text-emerald-400/60">({totalToolsCount})</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={handleRefreshTools}
                     disabled={isRefreshingTools}
-                    className="p-0.5 text-white/40 hover:text-blue-400 disabled:opacity-50"
+                    className="p-0.5 text-white/40 hover:text-emerald-400 disabled:opacity-50"
                     title="Refresh tools"
                   >
                     <RefreshCw className={`w-3 h-3 ${isRefreshingTools ? 'animate-spin' : ''}`} />
@@ -979,7 +956,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                   <p className="text-[10px] text-white/40">No MCP servers connected</p>
                   <button
                     onClick={handleOpenPowerHub}
-                    className="text-[9px] text-blue-400 hover:text-blue-300 mt-1"
+                    className="text-[9px] text-emerald-400 hover:text-emerald-300 mt-1"
                   >
                     Install from PowerHub →
                   </button>
@@ -989,11 +966,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                   {availableTools.map((server) => (
                     <div
                       key={server.serverId}
-                      className="rounded-xl p-2.5 border border-white/10"
+                      className="rounded-lg p-2.5 border border-[#1a1f2e]"
                       style={{
-                        background: 'rgba(255, 255, 255, 0.04)',
-                        backdropFilter: 'blur(12px)',
-                        WebkitBackdropFilter: 'blur(12px)',
+                        background: '#12151c',
                       }}
                     >
                       <div className="flex items-center gap-1.5 mb-1.5">
@@ -1005,10 +980,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                         {server.tools?.slice(0, 8).map((tool: any, idx: number) => (
                           <span
                             key={idx}
-                            className="px-2 py-0.5 text-[8px] text-blue-300 rounded-lg cursor-help border border-blue-400/20"
+                            className="px-2 py-0.5 text-[8px] text-emerald-300 rounded-md cursor-help border border-emerald-500/20"
                             title={tool.description || tool.name}
                             style={{
-                              background: 'rgba(59, 130, 246, 0.12)',
+                              background: 'rgba(16, 185, 129, 0.1)',
                             }}
                           >
                             {tool.name}
@@ -1028,28 +1003,24 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           </div>
         )}
 
-        {/* Messages with ultra-glass bubbles */}
-        <div className="relative z-[10] flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent min-h-[200px] max-h-[420px]">
+        {/* Messages area - dark console style with flex scaling */}
+        <div className="relative z-[10] flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-emerald-900/30 scrollbar-track-transparent">
           {messages.map((message, index) => (
             <div
               key={index}
               className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-[90%] rounded-2xl px-4 py-3 ${message.role === "user"
-                  ? "text-white border border-white/20"
-                  : "text-white/95 border border-white/15"
+                className={`max-w-[90%] rounded-xl px-4 py-3 ${message.role === "user"
+                  ? "text-white border border-emerald-500/20"
+                  : "text-white/95 border border-[#1a1f2e]"
                   }`}
                 style={message.role === "user" ? {
-                  background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.45) 0%, rgba(99, 102, 241, 0.45) 100%)',
-                  backdropFilter: 'blur(20px)',
-                  WebkitBackdropFilter: 'blur(20px)',
-                  boxShadow: '0 8px 32px rgba(59, 130, 246, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15)'
+                  background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.25) 100%)',
+                  boxShadow: '0 4px 16px rgba(16, 185, 129, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08)'
                 } : {
-                  background: 'rgba(30, 32, 40, 0.85)',
-                  backdropFilter: 'blur(24px)',
-                  WebkitBackdropFilter: 'blur(24px)',
-                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05)'
+                  background: '#12151c',
+                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.02)'
                 }}
               >
                 {message.role === "user" ? (
@@ -1072,45 +1043,40 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           {isLoading && (
             <div className="flex justify-start">
               <div
-                className="text-white/95 rounded-2xl px-4 py-3 flex items-center gap-2 border border-white/15"
+                className="text-white/95 rounded-xl px-4 py-3 flex items-center gap-2 border border-emerald-500/20"
                 style={{
-                  background: 'rgba(26, 26, 36, 0.45)',
-                  backdropFilter: 'blur(24px)',
-                  WebkitBackdropFilter: 'blur(24px)',
-                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.08)'
+                  background: '#12151c',
+                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)'
                 }}
               >
                 {isTerminalExecuting ? (
                   <>
                     <Monitor className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                    <span className="text-[10px] text-white/70">Processing via System Console...</span>
+                    <span className="text-[10px] text-emerald-300/70">Processing via System Console...</span>
                   </>
                 ) : (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400" />
-                    <span className="text-[10px] text-white/70">Thinking...</span>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                    <span className="text-[10px] text-emerald-300/70">Thinking...</span>
                   </>
                 )}
               </div>
             </div>
           )}
 
-          {/* Inline PowerHub Activity Log - Enhanced glass effect */}
+          {/* Inline PowerHub Activity Log - Dark console style */}
           {showInlineLogs && mcpLogs.length > 0 && (
             <div
-              className="mt-2 mx-1.5 p-3 border border-purple-400/25 rounded-2xl"
+              className="mt-2 mx-1.5 p-3 border border-[#1a1f2e] rounded-lg"
               style={{
-                background: 'rgba(139, 92, 246, 0.06)',
-                backdropFilter: 'blur(20px)',
-                WebkitBackdropFilter: 'blur(20px)',
-                boxShadow: '0 4px 24px rgba(139, 92, 246, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.06)'
+                background: '#12151c',
               }}
             >
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-1.5">
-                  <Terminal className="w-3 h-3 text-purple-400" />
-                  <span className="text-[9px] font-medium text-purple-300">PowerHub Activity</span>
-                  <span className="text-[8px] text-white/40">({mcpLogs.length})</span>
+                  <Terminal className="w-3 h-3 text-emerald-400" />
+                  <span className="text-[9px] font-medium text-emerald-300">PowerHub Activity</span>
+                  <span className="text-[8px] text-emerald-400/50">({mcpLogs.length})</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
@@ -1118,7 +1084,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                       window.electronAPI?.consoleOpen?.('mcp')
                       setMcpConsoleVisible(true)
                     }}
-                    className="text-[8px] text-purple-400 hover:text-purple-300"
+                    className="text-[8px] text-emerald-400 hover:text-emerald-300"
                   >
                     Open Window
                   </button>
@@ -1134,10 +1100,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                 {mcpLogs.slice(-5).map((log) => (
                   <div
                     key={log.id}
-                    className={`flex items-start gap-1.5 text-[9px] ${log.type === 'error' ? 'text-red-300' :
-                      log.type === 'success' || log.type === 'tool_result' ? 'text-green-300' :
-                        log.type === 'warning' ? 'text-yellow-300' :
-                          log.type === 'action' || log.type === 'tool_call' ? 'text-blue-300' :
+                    className={`flex items-start gap-1.5 text-[9px] ${log.type === 'error' ? 'text-red-400' :
+                      log.type === 'success' || log.type === 'tool_result' ? 'text-emerald-400' :
+                        log.type === 'warning' ? 'text-amber-400' :
+                          log.type === 'action' || log.type === 'tool_call' ? 'text-cyan-400' :
                             'text-white/60'
                       }`}
                   >
@@ -1147,8 +1113,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                     {(log.type === 'action' || log.type === 'tool_call') && <Play className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
                     {log.type === 'info' && <Terminal className="w-2.5 h-2.5 flex-shrink-0 mt-0.5" />}
                     <span className="truncate">
-                      <span className="text-purple-400">[{log.mcpName}]</span>{' '}
-                      {log.toolName && <span className="text-blue-400">{log.toolName}: </span>}
+                      <span className="text-emerald-400">[{log.mcpName}]</span>{' '}
+                      {log.toolName && <span className="text-cyan-400">{log.toolName}: </span>}
                       {log.message}
                     </span>
                   </div>
@@ -1160,43 +1126,52 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input with darker glass effect */}
+        {/* Input area - dark console style with green accent */}
         <div
-          className="relative z-[10] flex gap-2.5 p-3.5 border-t border-white/8"
+          className="relative z-[10] flex gap-2.5 p-3.5 border-t border-[#1a1f2e]"
           style={{
-            background: 'rgba(22, 24, 30, 0.9)',
-            backdropFilter: 'blur(24px)',
-            WebkitBackdropFilter: 'blur(24px)',
+            background: '#0a0c10',
           }}
         >
+          {/* Noise texture for input area */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-[0.03]"
+            style={{
+              backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\'/%3E%3C/svg%3E")',
+            }}
+          />
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="what can i do for you?"
             disabled={isLoading}
-            className="flex-1 h-10 px-4 py-1 text-[11px] rounded-2xl text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-blue-400/30 transition-all duration-200 disabled:opacity-50"
+            className="relative flex-1 h-10 px-4 py-1 text-[11px] rounded-xl text-white placeholder:text-emerald-300/30 focus:outline-none focus:ring-1 focus:ring-emerald-500/40 transition-all duration-200 disabled:opacity-50"
             style={{
-              background: 'rgba(30, 32, 40, 0.8)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)'
+              background: '#12151c',
+              border: '1px solid rgba(16, 185, 129, 0.15)',
+              boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.3)'
             }}
           />
           {isProcessing ? (
             <Button
               onClick={handleStop}
               size="sm"
-              className="text-white h-10 px-4 min-w-[110px] flex items-center gap-1.5 rounded-2xl hover:brightness-110 transition-all border border-white/20"
+              className="relative text-white h-10 px-4 min-w-[110px] flex items-center gap-1.5 rounded-xl hover:brightness-110 transition-all overflow-hidden"
               title="Click to stop processing"
               style={{
-                background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.5) 0%, rgba(139, 92, 246, 0.5) 100%)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                boxShadow: '0 4px 20px rgba(99, 102, 241, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15)'
+                background: '#059669',
+                border: '1px solid rgba(16, 185, 129, 0.4)',
+                boxShadow: '0 4px 16px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
               }}
             >
+              {/* Noise texture for matte finish */}
+              <div
+                className="absolute inset-0 pointer-events-none opacity-[0.15]"
+                style={{
+                  backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.8\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\'/%3E%3C/svg%3E")',
+                }}
+              />
               <div className="relative flex items-center gap-1.5">
                 <Loader2 className="w-3 h-3 animate-spin text-white/90" />
                 <span className="text-[10px] font-medium text-white/95">Processing</span>
@@ -1208,15 +1183,21 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               onClick={handleSend}
               disabled={!input.trim()}
               size="icon-sm"
-              className="text-white h-10 w-10 rounded-2xl border border-white/20 hover:border-white/30 transition-all disabled:opacity-40"
+              className="relative text-white h-10 w-10 rounded-xl transition-all disabled:opacity-40 overflow-hidden hover:brightness-110"
               style={{
-                background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.5) 0%, rgba(99, 102, 241, 0.5) 100%)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                boxShadow: '0 4px 20px rgba(59, 130, 246, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.15)'
+                background: '#059669',
+                border: '1px solid rgba(16, 185, 129, 0.4)',
+                boxShadow: '0 4px 16px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
               }}
             >
-              <Send className="w-3.5 h-3.5" />
+              {/* Noise texture for matte finish */}
+              <div
+                className="absolute inset-0 pointer-events-none opacity-[0.15]"
+                style={{
+                  backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.8\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\'/%3E%3C/svg%3E")',
+                }}
+              />
+              <Send className="relative w-3.5 h-3.5" />
             </Button>
           )}
         </div>
