@@ -596,22 +596,22 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
 
   return (
     <>
-      {/* Glassmorphism Chat Window Container - Enhanced Ultra Glass Effect */}
+      {/* Glassmorphism Chat Window Container - Darker PowerHub Style */}
       <div
-        className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col rounded-3xl border border-white/25 shadow-2xl pointer-events-auto overflow-hidden resize"
+        className="relative w-[680px] max-h-[1080px] min-w-[480px] min-h-[400px] flex flex-col rounded-3xl border border-white/10 shadow-2xl pointer-events-auto overflow-hidden resize"
         style={{
           resize: 'both',
-          background: 'rgba(10, 10, 15, 0.35)',
-          backdropFilter: 'blur(40px) saturate(200%)',
-          WebkitBackdropFilter: 'blur(40px) saturate(200%)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 80px -20px rgba(99, 102, 241, 0.15)'
+          background: 'rgba(20, 22, 28, 0.92)',
+          backdropFilter: 'blur(40px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(40px) saturate(180%)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.04)'
         }}
       >
-        {/* Glass inner glow overlay - Enhanced */}
+        {/* Glass inner glow overlay - Subtle */}
         <div
           className="absolute inset-0 z-[0] rounded-3xl pointer-events-none"
           style={{
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, transparent 40%, rgba(255, 255, 255, 0.03) 100%)',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, transparent 40%)',
           }}
         />
 
@@ -648,11 +648,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           </div>
         </div>
 
-        {/* Header - Drag region with enhanced glass effect */}
+        {/* Header - Drag region with darker glass effect */}
         <div
-          className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-white/15 drag-region cursor-move"
+          className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-white/8 drag-region cursor-move"
           style={{
-            background: 'rgba(13, 13, 18, 0.4)',
+            background: 'rgba(22, 24, 30, 0.85)',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
           }}
@@ -1041,15 +1041,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
                   : "text-white/95 border border-white/15"
                   }`}
                 style={message.role === "user" ? {
-                  background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.55) 0%, rgba(99, 102, 241, 0.55) 100%)',
+                  background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.45) 0%, rgba(99, 102, 241, 0.45) 100%)',
                   backdropFilter: 'blur(20px)',
                   WebkitBackdropFilter: 'blur(20px)',
-                  boxShadow: '0 8px 32px rgba(59, 130, 246, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)'
+                  boxShadow: '0 8px 32px rgba(59, 130, 246, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15)'
                 } : {
-                  background: 'rgba(26, 26, 36, 0.45)',
+                  background: 'rgba(30, 32, 40, 0.85)',
                   backdropFilter: 'blur(24px)',
                   WebkitBackdropFilter: 'blur(24px)',
-                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.05)'
+                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05)'
                 }}
               >
                 {message.role === "user" ? (
@@ -1160,11 +1160,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input with enhanced glass effect */}
+        {/* Input with darker glass effect */}
         <div
-          className="relative z-[10] flex gap-2.5 p-3.5 border-t border-white/15"
+          className="relative z-[10] flex gap-2.5 p-3.5 border-t border-white/8"
           style={{
-            background: 'rgba(15, 15, 20, 0.35)',
+            background: 'rgba(22, 24, 30, 0.9)',
             backdropFilter: 'blur(24px)',
             WebkitBackdropFilter: 'blur(24px)',
           }}
@@ -1175,13 +1175,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             onKeyPress={handleKeyPress}
             placeholder="what can i do for you?"
             disabled={isLoading}
-            className="flex-1 h-10 px-4 py-1 text-[11px] rounded-2xl text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-blue-400/40 transition-all duration-200 disabled:opacity-50"
+            className="flex-1 h-10 px-4 py-1 text-[11px] rounded-2xl text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-blue-400/30 transition-all duration-200 disabled:opacity-50"
             style={{
-              background: 'rgba(255, 255, 255, 0.06)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
+              background: 'rgba(30, 32, 40, 0.8)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
               backdropFilter: 'blur(16px)',
               WebkitBackdropFilter: 'blur(16px)',
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)'
             }}
           />
           {isProcessing ? (

@@ -1081,6 +1081,73 @@ ipcRenderer.on("restore-focus", () => {
 })
 
 // ============================================================================
+// Autonomous Agent API - AI-Powered System Agent
+// ============================================================================
+contextBridge.exposeInMainWorld("autonomousAgentAPI", {
+  // Initialization
+  initialize: (aiConfig: { provider: string; apiKey: string; model: string; maxTokens?: number; temperature?: number }) =>
+    ipcRenderer.invoke("autonomous-agent:initialize", aiConfig),
+  isInitialized: () => ipcRenderer.invoke("autonomous-agent:is-initialized"),
+
+  // Main Request Processing
+  processRequest: (userMessage: string) =>
+    ipcRenderer.invoke("autonomous-agent:process-request", userMessage),
+  approveAndExecute: (taskId?: string, approvedActionIds?: string[]) =>
+    ipcRenderer.invoke("autonomous-agent:approve-and-execute", taskId, approvedActionIds),
+  rejectPending: (taskId?: string) =>
+    ipcRenderer.invoke("autonomous-agent:reject-pending", taskId),
+
+  // Task Control
+  pause: () => ipcRenderer.invoke("autonomous-agent:pause"),
+  resume: () => ipcRenderer.invoke("autonomous-agent:resume"),
+  cancel: () => ipcRenderer.invoke("autonomous-agent:cancel"),
+  rollback: (taskId: string, checkpointId?: string) =>
+    ipcRenderer.invoke("autonomous-agent:rollback", taskId, checkpointId),
+
+  // State & History
+  getCurrentTask: () => ipcRenderer.invoke("autonomous-agent:get-current-task"),
+  getTaskHistory: () => ipcRenderer.invoke("autonomous-agent:get-task-history"),
+  getConversationHistory: () => ipcRenderer.invoke("autonomous-agent:get-conversation-history"),
+  clearConversation: () => ipcRenderer.invoke("autonomous-agent:clear-conversation"),
+  getWorkingMemory: () => ipcRenderer.invoke("autonomous-agent:get-working-memory"),
+  isRunning: () => ipcRenderer.invoke("autonomous-agent:is-running"),
+
+  // Configuration
+  getConfig: () => ipcRenderer.invoke("autonomous-agent:get-config"),
+  updateConfig: (config: any) => ipcRenderer.invoke("autonomous-agent:update-config", config),
+
+  // System Context
+  getSystemSnapshot: (forceRefresh?: boolean) =>
+    ipcRenderer.invoke("autonomous-agent:get-system-snapshot", forceRefresh),
+  getQuickContext: () => ipcRenderer.invoke("autonomous-agent:get-quick-context"),
+  getGitStatus: (directory: string) =>
+    ipcRenderer.invoke("autonomous-agent:get-git-status", directory),
+
+  // Tool Orchestrator
+  getAvailableTools: () => ipcRenderer.invoke("autonomous-agent:get-available-tools"),
+  executeTool: (toolName: string, params: Record<string, unknown>) =>
+    ipcRenderer.invoke("autonomous-agent:execute-tool", toolName, params),
+  analyzeCommandSecurity: (command: string) =>
+    ipcRenderer.invoke("autonomous-agent:analyze-command-security", command),
+
+  // Reasoning Engine
+  classifyIntent: (message: string) =>
+    ipcRenderer.invoke("autonomous-agent:classify-intent", message),
+  getReasoningHistory: () => ipcRenderer.invoke("autonomous-agent:get-reasoning-history"),
+
+  // Observations
+  addObservation: (type: string, content: string, importance?: string) =>
+    ipcRenderer.invoke("autonomous-agent:add-observation", type, content, importance),
+
+  // Event Listeners
+  onEvent: (callback: (event: any) => void) => {
+    const handler = (_: any, event: any) => callback(event)
+    ipcRenderer.on("autonomous-agent:event", handler)
+    return () => ipcRenderer.removeListener("autonomous-agent:event", handler)
+  },
+})
+
+// ============================================================================
 // Model Registry API - Unified Model Loading Layer
 // ============================================================================
 contextBridge.exposeInMainWorld("modelRegistryAPI", {

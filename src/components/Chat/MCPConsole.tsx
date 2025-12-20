@@ -257,19 +257,19 @@ const MCPConsole: React.FC<MCPConsolePropsExtended> = ({
       onMouseDown={handleMouseDown}
     >
       <div
-        className="rounded-2xl border border-white/20 overflow-hidden h-full flex flex-col relative"
+        className="rounded-2xl border border-white/10 overflow-hidden h-full flex flex-col relative"
         style={{
-          background: 'rgba(10, 10, 15, 0.75)',
+          background: 'rgba(20, 22, 28, 0.95)',
           backdropFilter: 'blur(40px) saturate(180%)',
           WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 60px -15px rgba(139, 92, 246, 0.2)'
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04)'
         }}
       >
-        {/* Glass inner glow */}
+        {/* Glass inner glow - Subtle */}
         <div
           className="absolute inset-0 pointer-events-none rounded-2xl"
           style={{
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, transparent 50%)',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, transparent 50%)',
           }}
         />
         {/* Resize handles */}
@@ -287,11 +287,11 @@ const MCPConsole: React.FC<MCPConsolePropsExtended> = ({
             <div className="resize-handle absolute bottom-0 right-0 w-3 h-3 cursor-se-resize hover:bg-purple-500/30 transition-colors rounded-br-2xl z-10" data-direction="se" />
           </>
         )}
-        {/* Header - Glass effect */}
+        {/* Header - Darker Glass effect */}
         <div
-          className="console-header relative z-10 flex items-center justify-between px-3 py-2.5 border-b border-white/15 cursor-grab active:cursor-grabbing"
+          className="console-header relative z-10 flex items-center justify-between px-3 py-2.5 border-b border-white/8 cursor-grab active:cursor-grabbing"
           style={{
-            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)',
+            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, rgba(59, 130, 246, 0.08) 100%)',
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
           }}
