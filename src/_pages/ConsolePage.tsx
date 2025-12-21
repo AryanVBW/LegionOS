@@ -65,6 +65,9 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
   // Track completed commands by their commandId
   const [completedCommands, setCompletedCommands] = useState<Set<string>>(new Set())
 
+  // Track the current running command ID for cancellation
+  const [currentCommandId, setCurrentCommandId] = useState<string | null>(null)
+
   // Initialize click-through behavior for ghost mode
   useClickThrough()
 
@@ -179,8 +182,13 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
         setLogs(prev => [...prev, log])
         if (log.type === 'command') {
           setIsExecuting(true)
+          // Track the current command ID for cancellation
+          if (log.commandId) {
+            setCurrentCommandId(log.commandId)
+          }
         } else if (log.type === 'success' || log.type === 'error') {
           setIsExecuting(false)
+          setCurrentCommandId(null)
           // Track completed commands by their commandId
           if (log.commandId) {
             setCompletedCommands(prev => new Set([...prev, log.commandId!]))
@@ -613,12 +621,19 @@ const ConsolePage: React.FC<ConsolePageProps> = ({ type }) => {
         {!isMCP && isExecuting && (
           <button
             onClick={async () => {
-              const history = await window.electronAPI?.terminalGetCommandHistory?.()
-              const runningCmd = history?.find((cmd: any) => cmd.status === 'running')
-              if (runningCmd) {
-                await window.electronAPI?.terminalCancelCommand?.(runningCmd.id)
+              // Use the tracked currentCommandId for faster cancellation
+              if (currentCommandId) {
+                await window.electronAPI?.terminalCancelCommand?.(currentCommandId)
+              } else {
+                // Fallback: query command history if currentCommandId is not set
+                const history = await window.electronAPI?.terminalGetCommandHistory?.()
+                const runningCmd = history?.find((cmd: any) => cmd.status === 'running')
+                if (runningCmd) {
+                  await window.electronAPI?.terminalCancelCommand?.(runningCmd.id)
+                }
               }
               setIsExecuting(false)
+              setCurrentCommandId(null)
             }}
             className="text-[9px] text-red-400 hover:text-red-300 flex items-center gap-1"
           >

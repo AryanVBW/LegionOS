@@ -286,6 +286,25 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
     }
   }, [])
 
+  // Listen for terminal log events to track execution state accurately
+  useEffect(() => {
+    const unsubTerminalLog = window.electronAPI?.onTerminalLog?.((log: TerminalLogEntry) => {
+      // Add log to terminal logs
+      setTerminalLogs(prev => [...prev, log])
+
+      // Track execution state based on log type
+      if (log.type === 'command') {
+        setIsTerminalExecuting(true)
+      } else if (log.type === 'success' || log.type === 'error') {
+        setIsTerminalExecuting(false)
+      }
+    })
+
+    return () => {
+      unsubTerminalLog?.()
+    }
+  }, [])
+
   // MCP keyword detection for showing console
   const MCP_KEYWORDS: Record<string, string[]> = {
     'figma': ['figma', 'design', 'ui design', 'mockup', 'prototype'],
@@ -630,7 +649,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
             frameBorder="0"
             className="w-full h-full opacity-15"
             title="Background Animation"
-            style={{ 
+            style={{
               pointerEvents: 'none',
               transform: 'scale(1.2)',
               transformOrigin: 'center center'
