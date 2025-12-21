@@ -638,11 +638,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           />
         </div>
 
-        {/* Header - Semi-transparent */}
+        {/* Header - Blended with main container */}
         <div
-          className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-[#1a1f2e]/60 drag-region cursor-move"
+          className="relative z-[10] flex items-center justify-between px-3 py-2 border-b border-white/5 drag-region cursor-move"
           style={{
-            background: 'rgba(10, 12, 16, 0.9)',
+            background: 'transparent',
           }}
         >
           <div className="flex items-center gap-2">
@@ -1128,11 +1128,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input area - semi-transparent with green accent */}
+        {/* Input area - blended with main container */}
         <div
-          className="relative z-[10] flex gap-2.5 p-3.5 border-t border-[#1a1f2e]/60"
+          className="relative z-[10] flex gap-2.5 p-3.5 border-t border-white/5"
           style={{
-            background: 'rgba(10, 12, 16, 0.9)',
+            background: 'rgba(10, 12, 16, 0.5)',
           }}
         >
           {/* Noise texture for input area */}
@@ -1163,8 +1163,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               title="Click to stop processing"
               style={{
                 background: '#059669',
-                border: '1px solid rgba(16, 185, 129, 0.4)',
-                boxShadow: '0 4px 16px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+                border: '1px solid rgba(16, 185, 129, 0.3)',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.1)'
               }}
             >
               {/* Noise texture for matte finish */}
@@ -1188,8 +1188,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose, onOpenPowerHub }) => {
               className="relative text-white h-10 w-10 rounded-xl transition-all disabled:opacity-40 overflow-hidden hover:brightness-110"
               style={{
                 background: '#059669',
-                border: '1px solid rgba(16, 185, 129, 0.4)',
-                boxShadow: '0 4px 16px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+                border: '1px solid rgba(16, 185, 129, 0.3)',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.1)'
               }}
             >
               {/* Noise texture for matte finish */}

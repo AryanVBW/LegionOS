@@ -397,7 +397,7 @@ export function initializeIpcHandlers(appState: AppState): void {
   ipcMain.handle("fetch-ai-models", async (_event, provider: AIProvider, apiKey: string) => {
     try {
       let models: string[] = []
-      
+
       switch (provider) {
         case 'openai': {
           const openaiResponse = await axios.get('https://api.openai.com/v1/models', {
@@ -430,7 +430,7 @@ export function initializeIpcHandlers(appState: AppState): void {
                 'Content-Type': 'application/json'
               }
             })
-            
+
             if (anthropicResponse.data?.data && Array.isArray(anthropicResponse.data.data)) {
               models = anthropicResponse.data.data
                 .filter((model: any) => model.id.includes('claude'))
@@ -440,7 +440,7 @@ export function initializeIpcHandlers(appState: AppState): void {
                   return dateB - dateA
                 })
                 .map((model: any) => model.id)
-              
+
               if (models.length > 0) {
                 console.log('Fetched Claude models from API:', models)
                 break
@@ -449,7 +449,7 @@ export function initializeIpcHandlers(appState: AppState): void {
           } catch (apiError) {
             console.log('Could not fetch models from Anthropic API, using known models list')
           }
-          
+
           // Fallback to known models list (updated with latest models)
           models = [
             'claude-sonnet-4-20250514',
@@ -469,14 +469,14 @@ export function initializeIpcHandlers(appState: AppState): void {
           throw new Error(`Unsupported provider: ${provider}`)
         }
       }
-      
+
       return models
     } catch (error: any) {
       console.error(`Error fetching models for ${provider}:`, error.message)
       throw new Error(`Failed to fetch models: ${error.response?.data?.error?.message || error.message}`)
     }
   })
-  
+
   // Chat functionality
   ipcMain.handle("send-chat-message", async (_event, message: string) => {
     try {
@@ -977,18 +977,18 @@ export function initializeIpcHandlers(appState: AppState): void {
       if (!switched) {
         return { success: false, error: 'Session not found' }
       }
-      
+
       // Reload ChatHelper with the session context
       await appState.chatHelper.reloadFromCurrentSession()
-      
+
       // Return the session messages
       const messages = chatHistoryManager.getSessionMessages(sessionId)
       const session = chatHistoryManager.getCurrentSession()
-      
-      return { 
-        success: true, 
+
+      return {
+        success: true,
         session,
-        messages 
+        messages
       }
     } catch (error: any) {
       console.error("Error reloading session:", error)
@@ -999,15 +999,15 @@ export function initializeIpcHandlers(appState: AppState): void {
   ipcMain.handle("chat-start-new-session-on-launch", async () => {
     try {
       const { chatHistoryManager } = await import('./ChatHistoryManager')
-      
+
       // Create a new session for this launch
       const sessionId = chatHistoryManager.createNewSession(`Chat ${new Date().toLocaleString()}`)
-      
+
       // Reset ChatHelper for the new session
       await appState.chatHelper.resetForNewSession()
-      
-      return { 
-        success: true, 
+
+      return {
+        success: true,
         sessionId,
         session: chatHistoryManager.getCurrentSession()
       }
@@ -1075,12 +1075,15 @@ export function initializeIpcHandlers(appState: AppState): void {
   ipcMain.handle("mcp-get-all-tools", async () => {
     try {
       const { getAllMCPTools } = await import('./MCPManager')
-      const toolsMap = getAllMCPTools()
+      const toolsMap = await getAllMCPTools()
       // Convert Map to object for IPC serialization
       const result: Record<string, any[]> = {}
-      toolsMap.forEach((tools, serverId) => {
-        result[serverId] = tools
-      })
+      // Defensive check to ensure toolsMap is a Map before iterating
+      if (toolsMap instanceof Map) {
+        toolsMap.forEach((tools, serverId) => {
+          result[serverId] = tools
+        })
+      }
       return result
     } catch (error: any) {
       console.error("Error getting all MCP tools:", error)
@@ -1113,10 +1116,10 @@ export function initializeIpcHandlers(appState: AppState): void {
       const fs = await import('fs')
       const path = await import('path')
       const { app } = await import('electron')
-      
+
       const userDataPath = app.getPath('userData')
       const configPath = path.join(userDataPath, 'mcp_config.json')
-      
+
       fs.writeFileSync(configPath, JSON.stringify(config, null, 2))
       return { success: true }
     } catch (error: any) {
@@ -1129,7 +1132,7 @@ export function initializeIpcHandlers(appState: AppState): void {
     try {
       const path = await import('path')
       const { app } = await import('electron')
-      
+
       const userDataPath = app.getPath('userData')
       return path.join(userDataPath, 'mcp_config.json')
     } catch (error: any) {
@@ -1763,10 +1766,10 @@ export function initializeIpcHandlers(appState: AppState): void {
     try {
       const { getConnectedMCPServers } = await import('./MCPManager')
       const { getConnectedRemoteServers } = await import('./RemoteMCPManager')
-      
-      const localServers = getConnectedMCPServers().map(s => ({ ...s, isRemote: false }))
+
+      const localServers = (await getConnectedMCPServers()).map(s => ({ ...s, isRemote: false }))
       const remoteServers = getConnectedRemoteServers()
-      
+
       return [...localServers, ...remoteServers]
     } catch (error: any) {
       console.error("Error getting all connected MCP servers:", error)
@@ -1779,19 +1782,19 @@ export function initializeIpcHandlers(appState: AppState): void {
       // First try to find in local servers
       const { mcpClient } = await import('./MCPClient')
       const localServer = mcpClient.findToolServer(toolName)
-      
+
       if (localServer) {
         return await mcpClient.callTool(localServer.serverId, toolName, args)
       }
-      
+
       // Then try remote servers
       const { findRemoteToolServer, callRemoteTool } = await import('./RemoteMCPManager')
       const remoteServer = findRemoteToolServer(toolName)
-      
+
       if (remoteServer) {
         return await callRemoteTool(remoteServer.serverId, toolName, args)
       }
-      
+
       return { success: false, error: `Tool not found: ${toolName}`, toolName, executionTime: 0 }
     } catch (error: any) {
       console.error("Error calling MCP tool:", error)
@@ -1927,7 +1930,7 @@ export function initializeIpcHandlers(appState: AppState): void {
   // Connect MCP and Terminal log events to ConsoleWindowManager
   // This ensures logs are forwarded to console windows in real-time
   // ============================================================================
-  
+
   // Connect MCPClient log events to ConsoleWindowManager
   import('./MCPClient').then(({ mcpClient }) => {
     mcpClient.on('log', (log: any) => {
