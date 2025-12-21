@@ -561,6 +561,90 @@ You are an autonomous agent. Act like one.`
   }
 
   /**
+   * Parse XML-formatted function calls that some AI models output
+   * Converts <invoke name="bash"><parameter name="command">cmd</parameter></invoke> to commands
+   */
+  private parseXMLFunctionCalls(response: string): string[] {
+    const commands: string[] = [];
+
+    // Pattern 1: Match <invoke name="bash"><parameter name="command">...</parameter></invoke>
+    const bashPattern = /<invoke\s+name=["'](?:bash|shell|terminal)["'][^>]*>[\s\S]*?<parameter\s+name=["'](?:command|cmd|CommandLine)["'][^>]*>([\s\S]*?)<\/parameter>[\s\S]*?<\/invoke>/gi;
+
+    // Pattern 2: Match <invoke name="run_command">...<parameter name="CommandLine">...</parameter>
+    const runCommandPattern = /<invoke\s+name=["']run_command["'][^>]*>[\s\S]*?<parameter\s+name=["']CommandLine["'][^>]*>([\s\S]*?)<\/parameter>[\s\S]*?<\/invoke>/gi;
+
+    // Pattern 3: Match standalone <parameter name="command">...</parameter>
+    const standaloneParamPattern = /<parameter\s+name=["'](?:command|cmd|CommandLine)["'][^>]*>([\s\S]*?)<\/parameter>/gi;
+
+    let match;
+
+    // Check all patterns
+    while ((match = bashPattern.exec(response)) !== null) {
+      const command = match[1].trim();
+      if (command && !commands.includes(command)) {
+        commands.push(command);
+      }
+    }
+
+    while ((match = runCommandPattern.exec(response)) !== null) {
+      const command = match[1].trim();
+      if (command && !commands.includes(command)) {
+        commands.push(command);
+      }
+    }
+
+    // Only use standalone pattern if no commands found from invoke patterns
+    if (commands.length === 0) {
+      while ((match = standaloneParamPattern.exec(response)) !== null) {
+        const command = match[1].trim();
+        if (command && !commands.includes(command)) {
+          commands.push(command);
+        }
+      }
+    }
+
+    if (LOG_ENABLED && commands.length > 0) {
+      console.log(`Parsed ${commands.length} commands from XML format`);
+    }
+
+    return commands;
+  }
+
+  /**
+   * Sanitize AI response by removing raw XML function call markup
+   * This cleans up malformed responses that show internal tool-calling syntax
+   */
+  private sanitizeAIResponse(response: string): string {
+    let sanitized = response;
+
+    // Remove <function_calls>...</function_calls> blocks completely
+    sanitized = sanitized.replace(/<function_calls>[\s\S]*?<\/function_calls>/gi, '');
+
+    // Remove unclosed <function_calls> blocks (take everything after it)
+    sanitized = sanitized.replace(/<function_calls>[\s\S]*/gi, '');
+
+    // Remove <invoke>...</invoke> blocks
+    sanitized = sanitized.replace(/<invoke[^>]*>[\s\S]*?<\/invoke>/gi, '');
+
+    // Remove <*> style blocks (Claude's internal format)
+    sanitized = sanitized.replace(/<[^>]*>[\s\S]*?<\/antml:[^>]*>/gi, '');
+
+    // Remove standalone <parameter> blocks
+    sanitized = sanitized.replace(/<parameter[^>]*>[\s\S]*?<\/parameter>/gi, '');
+
+    // Remove echo statements that are part of the raw output (from the screenshot)
+    sanitized = sanitized.replace(/echo\s*["'][\s\S]*?["']\s*&&\s*echo\s*["']/gi, '');
+
+    // Clean up excessive whitespace that might be left over
+    sanitized = sanitized.replace(/\n{3,}/g, '\n\n');
+
+    // Trim the result
+    sanitized = sanitized.trim();
+
+    return sanitized;
+  }
+
+  /**
    * AI-Driven Message Processing
    * The LLM autonomously decides what commands to execute - no hardcoded detection
    */
@@ -618,7 +702,24 @@ You are an autonomous agent. Act like one.`
       }
 
       // Parse AI response for commands and apps to execute
-      const commandsToExecute = this.parseExecuteCommands(assistantMessage);
+      let commandsToExecute = this.parseExecuteCommands(assistantMessage);
+
+      // If no [EXECUTE:] commands found, check for XML-formatted function calls
+      // This handles cases where AI outputs <function_calls><invoke>... format
+      if (commandsToExecute.length === 0) {
+        const xmlCommands = this.parseXMLFunctionCalls(assistantMessage);
+        if (xmlCommands.length > 0) {
+          if (LOG_ENABLED) console.log('Found XML-formatted commands, converting to execution:', xmlCommands);
+          commandsToExecute = xmlCommands;
+          // Sanitize the assistant message to remove the raw XML
+          assistantMessage = this.sanitizeAIResponse(assistantMessage);
+          // If the message is now empty or too short, provide a processing message
+          if (!assistantMessage || assistantMessage.length < 20) {
+            assistantMessage = 'Executing commands...';
+          }
+        }
+      }
+
       const appsToOpen = this.parseOpenAppCommands(assistantMessage);
 
       // Handle app opening requests
@@ -943,6 +1044,9 @@ You are an autonomous agent. Act like one.`
         role: 'assistant',
         content: assistantMessage
       });
+
+      // Final sanitization to ensure no XML markup leaks to the UI
+      assistantMessage = this.sanitizeAIResponse(assistantMessage);
 
       // Save assistant message to persistent history
       chatHistoryManager.addMessage('assistant', assistantMessage, mcpUsed.length > 0 ? mcpUsed : undefined);
