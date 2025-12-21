@@ -488,6 +488,11 @@ async function initializeApp() {
       const { registerAutonomousAgentHandlers } = await import('./autonomous-agent/autonomousAgentHandlers')
       registerAutonomousAgentHandlers(mainWindow)
       console.log('[Main] Autonomous Agent handlers registered')
+
+      // Initialize Google ADK Integration
+      const { registerAdkHandlers } = await import('./adk/adkHandlers')
+      registerAdkHandlers()
+      console.log('[Main] Google ADK handlers registered')
     }
   })
 

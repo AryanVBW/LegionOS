@@ -1,6 +1,6 @@
 {
   "name": "nexus-v",
-  "version": "1.0.18",
+  "version": "1.0.19",
   "main": "./dist-electron/main.js",
   "scripts": {
     "test": "vitest",
@@ -200,6 +200,7 @@
   },
   "dependencies": {
     "@google-cloud/speech": "^7.2.0",
+    "@google/adk": "^0.2.1",
     "@radix-ui/react-dialog": "^1.1.2",
     "@radix-ui/react-label": "^2.1.0",
     "@radix-ui/react-slot": "^1.1.0",
@@ -234,6 +235,7 @@
     "sharp": "^0.33.5",
     "tailwind-merge": "^2.6.0",
     "uuid": "^11.0.3",
-    "ws": "^8.18.3"
+    "ws": "^8.18.3",
+    "zod": "^4.2.1"
   }
 }
