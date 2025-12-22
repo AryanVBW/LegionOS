@@ -425,9 +425,9 @@ const Shortcuts: React.FC<ShortcutsProps> = ({ onNavigateBack }) => {
     }
 
     return (
-        <div className="bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto inline-block w-[500px] overflow-visible">
+        <div className="bg-black/85 backdrop-blur-xl grain-overlay rounded-lg border border-white/15 shadow-2xl pointer-events-auto inline-block w-[500px] overflow-visible">
             {/* Header with Back Button - Drag region for window movement */}
-            <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10 drag-region cursor-move">
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10 drag-region cursor-move grainy">
                 <button
                     onClick={onNavigateBack}
                     className="flex items-center gap-1 px-2 py-1 text-white/80 hover:text-white bg-white/8 hover:bg-white/15 rounded-md border border-white/10 transition-all duration-200 group no-drag"
