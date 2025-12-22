@@ -2121,4 +2121,58 @@ export function initializeIpcHandlers(appState: AppState): void {
       return { success: false, error: error.message }
     }
   })
+
+  // ============================================================================
+  // Keyboard Shortcuts IPC Handlers
+  // ============================================================================
+
+  ipcMain.handle("get-shortcuts", async () => {
+    try {
+      const shortcutManager = appState.shortcutsHelper.getManager()
+      return shortcutManager.getShortcuts()
+    } catch (error: any) {
+      console.error("Error getting shortcuts:", error)
+      return []
+    }
+  })
+
+  ipcMain.handle("get-shortcuts-by-category", async () => {
+    try {
+      const shortcutManager = appState.shortcutsHelper.getManager()
+      return shortcutManager.getShortcutsByCategory()
+    } catch (error: any) {
+      console.error("Error getting shortcuts by category:", error)
+      return { primary: [], navigation: [], window: [], system: [] }
+    }
+  })
+
+  ipcMain.handle("save-shortcuts", async (_event, shortcuts: Record<string, string>) => {
+    try {
+      const shortcutManager = appState.shortcutsHelper.getManager()
+      return shortcutManager.saveShortcuts(shortcuts)
+    } catch (error: any) {
+      console.error("Error saving shortcuts:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("reset-shortcuts", async () => {
+    try {
+      const shortcutManager = appState.shortcutsHelper.getManager()
+      return shortcutManager.resetToDefaults()
+    } catch (error: any) {
+      console.error("Error resetting shortcuts:", error)
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle("validate-shortcut", async (_event, id: string, accelerator: string) => {
+    try {
+      const shortcutManager = appState.shortcutsHelper.getManager()
+      return shortcutManager.validateShortcut(id, accelerator)
+    } catch (error: any) {
+      console.error("Error validating shortcut:", error)
+      return { valid: false, error: error.message }
+    }
+  })
 }

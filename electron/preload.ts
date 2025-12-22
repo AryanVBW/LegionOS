@@ -333,6 +333,14 @@ interface ElectronAPI {
 
   // Window bounds methods
   getWindowBounds: () => Promise<{ x: number; y: number; width: number; height: number } | null>
+
+  // Keyboard Shortcuts methods
+  getShortcuts: () => Promise<any[]>
+  getShortcutsByCategory: () => Promise<{ primary: any[]; navigation: any[]; window: any[]; system: any[] }>
+  saveShortcuts: (shortcuts: Record<string, string>) => Promise<{ success: boolean; error?: string }>
+  resetShortcuts: () => Promise<{ success: boolean; error?: string }>
+  validateShortcut: (id: string, accelerator: string) => Promise<{ valid: boolean; error?: string; conflictWith?: string }>
+  onShortcutsUpdated: (callback: (shortcuts: any[]) => void) => () => void
 }
 
 export const PROCESSING_EVENTS = {
@@ -508,6 +516,20 @@ contextBridge.exposeInMainWorld("electronAPI", {
   getAISettings: () => ipcRenderer.invoke("get-ai-settings"),
   saveAISettings: (settings: any) => ipcRenderer.invoke("save-ai-settings", settings),
   fetchAIModels: (provider: string, apiKey: string) => ipcRenderer.invoke("fetch-ai-models", provider, apiKey),
+
+  // Keyboard Shortcuts methods (moved earlier to ensure proper bundling)
+  getShortcuts: () => ipcRenderer.invoke("get-shortcuts"),
+  getShortcutsByCategory: () => ipcRenderer.invoke("get-shortcuts-by-category"),
+  saveShortcuts: (shortcuts: Record<string, string>) => ipcRenderer.invoke("save-shortcuts", shortcuts),
+  resetShortcuts: () => ipcRenderer.invoke("reset-shortcuts"),
+  validateShortcut: (id: string, accelerator: string) => ipcRenderer.invoke("validate-shortcut", id, accelerator),
+  onShortcutsUpdated: (callback: (shortcuts: any[]) => void) => {
+    const subscription = (_: any, shortcuts: any[]) => callback(shortcuts)
+    ipcRenderer.on("shortcuts-updated", subscription)
+    return () => {
+      ipcRenderer.removeListener("shortcuts-updated", subscription)
+    }
+  },
 
   // Click-through control methods
   setClickThrough: (enable: boolean) => ipcRenderer.invoke("set-click-through", enable),
