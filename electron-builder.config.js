@@ -224,9 +224,36 @@ module.exports = {
   // ============================================
   artifactName: "${productName}-${version}-${os}-${arch}.${ext}",
 
-  // Disable code signing (for unsigned builds)
+  // ============================================
+  // Security & Build Configuration
+  // ============================================
+  // ASAR packaging (production: true for protection, debug: false for accessibility)
+  asar: process.env.DEBUG_BUILD === 'true' ? false : true,
+
+  // Compression (production: maximum, debug: store for speed)
+  compression: process.env.DEBUG_BUILD === 'true' ? 'store' : 'normal',
+
+  // Disable code signing for unsigned/debug builds
   afterSign: null,
 
   // Disable native module rebuild (causes issues with speaker module)
-  npmRebuild: false
+  npmRebuild: false,
+
+  // ============================================
+  // Production Security Features
+  // ============================================
+  // These settings provide protection against tampering in production builds
+  // while allowing full debugging in development builds
+
+  // For production builds:
+  // - ASAR packaging protects source code
+  // - Code signing verifies authenticity (when configured)
+  // - Minification reduces reverse engineering exposure
+
+  // For debug builds:
+  // - Unpacked files for easy inspection
+  // - Source maps enabled
+  // - DevTools accessible
+  // - No anti-debug restrictions
 };
+

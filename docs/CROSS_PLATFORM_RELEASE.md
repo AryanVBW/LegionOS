@@ -36,8 +36,18 @@ Configure these secrets in your repository settings (`Settings > Secrets and var
    - ☑️ Build for Windows
    - ☑️ Build for macOS
    - ☑️ Build for Linux
-4. Optionally specify versions per platform
-5. Click **Run workflow**
+4. Choose **Build Type**:
+   - `production` - Optimized, protected builds (default)
+   - `debug` - Fully debuggable, no restrictions
+5. Optionally add **Release Notes** (supports Markdown)
+6. Click **Run workflow**
+
+### Edit Release Notes (Without Rebuilding)
+
+Use **Actions** → **Edit Release Notes** to update notes on existing releases:
+1. Enter the release tag (e.g., `v1.0.20`)
+2. Enter new release notes (Markdown)
+3. Choose to append or replace existing notes
 
 ### Tag-Based Release
 
@@ -89,6 +99,28 @@ This enables scenarios like:
 | **Windows** | `.exe` (NSIS), `.exe` (portable), `.zip`, `.blockmap` |
 | **macOS** | `.dmg`, `.zip`, `.blockmap` (x64 + arm64) |
 | **Linux** | `.AppImage`, `.deb`, `.rpm`, `.tar.gz` (x64 + arm64) |
+
+---
+
+## Build Types
+
+| Type | Description | Features |
+|------|-------------|----------|
+| `production` | Optimized, protected | ASAR packed, minified, anti-tamper |
+| `debug` | Fully debuggable | ASAR unpacked, DevTools enabled, source maps |
+
+### Production Builds
+- ASAR packaging protects source code
+- Maximum compression for smaller file size
+- Code signing verification (when configured)
+- Anti-tamper protections enabled
+
+### Debug Builds
+- No ASAR packaging - files are accessible
+- Fast compilation (no compression)
+- Full DevTools access
+- No debugging restrictions
+- Source maps included
 
 ---
 

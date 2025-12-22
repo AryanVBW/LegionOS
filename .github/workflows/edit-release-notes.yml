@@ -1,0 +1,87 @@
+name: Edit Release Notes
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to edit (e.g., v1.0.20)'
+        required: true
+        type: string
+      release_notes:
+        description: '📝 New Release Notes (Markdown)'
+        required: true
+        type: string
+      append:
+        description: 'Append to existing notes (vs replace)'
+        type: boolean
+        default: false
+
+jobs:
+  edit-release:
+    name: 📝 Edit Release Notes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Get existing release
+        id: get_release
+        run: |
+          # Get release ID from tag
+          RELEASE_INFO=$(gh release view "${{ github.event.inputs.tag }}" --json id,body,name 2>/dev/null || echo "")
+          
+          if [[ -z "$RELEASE_INFO" ]]; then
+            echo "❌ Release with tag ${{ github.event.inputs.tag }} not found"
+            exit 1
+          fi
+          
+          RELEASE_ID=$(echo "$RELEASE_INFO" | jq -r '.id')
+          RELEASE_NAME=$(echo "$RELEASE_INFO" | jq -r '.name')
+          EXISTING_BODY=$(echo "$RELEASE_INFO" | jq -r '.body')
+          
+          echo "release_id=$RELEASE_ID" >> $GITHUB_OUTPUT
+          echo "release_name=$RELEASE_NAME" >> $GITHUB_OUTPUT
+          echo "$EXISTING_BODY" > existing_notes.md
+          
+          echo "✅ Found release: $RELEASE_NAME"
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+      
+      - name: Prepare new release notes
+        run: |
+          if [[ "${{ github.event.inputs.append }}" == "true" ]]; then
+            echo "Appending to existing notes..."
+            cat existing_notes.md > new_notes.md
+            echo "" >> new_notes.md
+            echo "---" >> new_notes.md
+            echo "" >> new_notes.md
+            echo "## Update ($(date '+%Y-%m-%d'))" >> new_notes.md
+            echo "" >> new_notes.md
+            echo "${{ github.event.inputs.release_notes }}" >> new_notes.md
+          else
+            echo "Replacing release notes..."
+            echo "${{ github.event.inputs.release_notes }}" > new_notes.md
+          fi
+          
+          echo "New release notes:"
+          cat new_notes.md
+      
+      - name: Update release
+        run: |
+          gh release edit "${{ github.event.inputs.tag }}" \
+            --notes-file new_notes.md
+          
+          echo "✅ Release notes updated for ${{ github.event.inputs.tag }}"
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+      
+      - name: Summary
+        run: |
+          echo "## ✅ Release Notes Updated" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Tag**: ${{ github.event.inputs.tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Release**: ${{ steps.get_release.outputs.release_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Mode**: ${{ github.event.inputs.append == 'true' && 'Appended' || 'Replaced' }}" >> $GITHUB_STEP_SUMMARY

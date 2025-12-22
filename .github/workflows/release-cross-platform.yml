@@ -32,6 +32,21 @@ on:
         type: string
         default: ''
       
+      # Build Type Selection
+      build_type:
+        description: 'Build Type'
+        type: choice
+        options:
+          - production
+          - debug
+        default: 'production'
+      
+      # Release Notes (Markdown)
+      release_notes:
+        description: '📝 Release Notes (Markdown supported)'
+        type: string
+        default: ''
+      
       # Release Options
       prerelease:
         description: 'Mark as pre-release'
@@ -55,6 +70,9 @@ concurrency:
 env:
   NODE_VERSION: '20'
   ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
+  # Build type determines security features
+  BUILD_TYPE: ${{ github.event.inputs.build_type || 'production' }}
+
 
 jobs:
   # ============================================
@@ -207,6 +225,7 @@ jobs:
       - name: Build Windows installer
         run: npx electron-builder --win --config electron-builder.config.js --publish never
         env:
+          DEBUG_BUILD: ${{ github.event.inputs.build_type == 'debug' && 'true' || 'false' }}
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
@@ -274,6 +293,7 @@ jobs:
       - name: Build macOS app
         run: npx electron-builder --mac --config electron-builder.config.js --publish never
         env:
+          DEBUG_BUILD: ${{ github.event.inputs.build_type == 'debug' && 'true' || 'false' }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
           NOTARIZE: ${{ secrets.APPLE_ID != '' && 'true' || 'false' }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -338,6 +358,8 @@ jobs:
       
       - name: Build Linux packages
         run: npx electron-builder --linux --config electron-builder.config.js --publish never
+        env:
+          DEBUG_BUILD: ${{ github.event.inputs.build_type == 'debug' && 'true' || 'false' }}
       
       - name: List artifacts
         run: |
@@ -430,61 +452,97 @@ jobs:
       - name: Generate release notes
         id: release_notes
         run: |
-          # Build platform sections based on what was built
-          NOTES="# ${{ needs.prepare.outputs.release_name }}
+          # Check if custom release notes were provided
+          CUSTOM_NOTES="${{ github.event.inputs.release_notes }}"
+          BUILD_TYPE="${{ github.event.inputs.build_type || 'production' }}"
+          
+          if [[ -n "$CUSTOM_NOTES" ]]; then
+            echo "Using custom release notes..."
+            cat > release_notes.md << 'CUSTOM_EOF'
+          # ${{ needs.prepare.outputs.release_name }}
 
-          AI-powered desktop assistant. Complexity ends here.
+          ${{ github.event.inputs.release_notes }}
 
-          ## 📦 Included Platforms
-          "
-          
-          if [[ "${{ needs.build-windows.result }}" == "success" ]]; then
-            NOTES="${NOTES}
-          ### 🪟 Windows (v${{ needs.prepare.outputs.version_windows }})
-          | File | Description |
-          |------|-------------|
-          | \`.exe\` (NSIS) | Installer with customizable options |
-          | \`.exe\` (Portable) | No installation required |
-          | \`.zip\` | Archive for manual installation |
-          "
-          fi
-          
-          if [[ "${{ needs.build-macos.result }}" == "success" ]]; then
-            NOTES="${NOTES}
-          ### 🍎 macOS (v${{ needs.prepare.outputs.version_macos }})
-          | File | Description |
-          |------|-------------|
-          | \`.dmg\` (arm64) | Apple Silicon (M1/M2/M3/M4) |
-          | \`.dmg\` (x64) | Intel Macs |
-          | \`.zip\` | Auto-updater archive |
+          ---
 
-          > **Note**: If blocked by Gatekeeper, run: \`xattr -cr /Applications/Nexus-V.app\`
-          "
-          fi
-          
-          if [[ "${{ needs.build-linux.result }}" == "success" ]]; then
-            NOTES="${NOTES}
-          ### 🐧 Linux (v${{ needs.prepare.outputs.version_linux }})
-          | File | Description |
-          |------|-------------|
-          | \`.AppImage\` | Universal, no installation required |
-          | \`.deb\` | Debian/Ubuntu package |
-          | \`.rpm\` | Fedora/RHEL package |
-          | \`.tar.gz\` | Manual installation archive |
-          "
-          fi
-          
-          NOTES="${NOTES}
-          ## 🔄 Auto-Updates
-          - \`.blockmap\` files enable differential updates (only changed parts are downloaded)
-          - \`latest-*.yml\` files contain update metadata
+          ## 📦 Build Information
+
+          | Platform | Version | Status |
+          |----------|---------|--------|
+          | 🪟 Windows | ${{ needs.prepare.outputs.version_windows }} | ${{ needs.build-windows.result }} |
+          | 🍎 macOS | ${{ needs.prepare.outputs.version_macos }} | ${{ needs.build-macos.result }} |
+          | 🐧 Linux | ${{ needs.prepare.outputs.version_linux }} | ${{ needs.build-linux.result }} |
+
+          **Build Type**: ${BUILD_TYPE}
 
           ---
           Built and Produced by The-Nexus-V and AryanVBW
-          "
+          CUSTOM_EOF
+          else
+            echo "Generating automatic release notes..."
+            # Build platform sections based on what was built
+            cat > release_notes.md << 'AUTO_EOF'
+          # ${{ needs.prepare.outputs.release_name }}
+
+          AI-powered desktop assistant. Complexity ends here.
+
+          **Build Type**: ${BUILD_TYPE}
+
+          ## 📦 Included Platforms
+          AUTO_EOF
+            
+            if [[ "${{ needs.build-windows.result }}" == "success" ]]; then
+              cat >> release_notes.md << 'WIN_EOF'
+
+          ### 🪟 Windows (v${{ needs.prepare.outputs.version_windows }})
+          | File | Description |
+          |------|-------------|
+          | `.exe` (NSIS) | Installer with customizable options |
+          | `.exe` (Portable) | No installation required |
+          | `.zip` | Archive for manual installation |
+          WIN_EOF
+            fi
+            
+            if [[ "${{ needs.build-macos.result }}" == "success" ]]; then
+              cat >> release_notes.md << 'MAC_EOF'
+
+          ### 🍎 macOS (v${{ needs.prepare.outputs.version_macos }})
+          | File | Description |
+          |------|-------------|
+          | `.dmg` (arm64) | Apple Silicon (M1/M2/M3/M4) |
+          | `.dmg` (x64) | Intel Macs |
+          | `.zip` | Auto-updater archive |
+
+          > **Note**: If blocked by Gatekeeper, run: `xattr -cr /Applications/Nexus-V.app`
+          MAC_EOF
+            fi
+            
+            if [[ "${{ needs.build-linux.result }}" == "success" ]]; then
+              cat >> release_notes.md << 'LINUX_EOF'
+
+          ### 🐧 Linux (v${{ needs.prepare.outputs.version_linux }})
+          | File | Description |
+          |------|-------------|
+          | `.AppImage` | Universal, no installation required |
+          | `.deb` | Debian/Ubuntu package |
+          | `.rpm` | Fedora/RHEL package |
+          | `.tar.gz` | Manual installation archive |
+          LINUX_EOF
+            fi
+            
+            cat >> release_notes.md << 'FOOTER_EOF'
+
+          ## 🔄 Auto-Updates
+          - `.blockmap` files enable differential updates (only changed parts are downloaded)
+          - `latest-*.yml` files contain update metadata
+
+          ---
+          Built and Produced by The-Nexus-V and AryanVBW
+          FOOTER_EOF
+          fi
           
-          echo "$NOTES" > release_notes.md
-          echo "Release notes generated"
+          echo "Release notes generated:"
+          cat release_notes.md
       
       - name: Create tag if not exists
         run: |
