@@ -48,7 +48,7 @@ export interface StoredMCPLogEntry {
 }
 
 // System Environment types for CLI tool detection and caching
-export type CLIToolCategory = 
+export type CLIToolCategory =
   | 'package_manager'
   | 'shell'
   | 'version_control'
@@ -102,40 +102,40 @@ export interface StoredSystemEnvironment {
   tempDir: string;
   shell: string;
   termProgram: string | null;
-  
+
   // Hardware
   cpuModel: string;
   cpuCores: number;
   totalMemoryGB: number;
   freeMemoryGB: number;
-  
+
   // macOS Specific
   macOSVersion: string | null;
   macOSBuild: string | null;
   xcodeCLTInstalled: boolean;
   rosettaInstalled: boolean;
   sipEnabled: boolean | null;
-  
+
   // Environment
   pathDirs: string[];
   envVars: Record<string, string>;
-  
+
   // Shells
   shells: StoredShellInfo[];
   defaultShell: string;
-  
+
   // Package Managers
   packageManagers: StoredPackageManagerInfo[];
-  
+
   // CLI Tools
   cliTools: StoredCLITool[];
-  
+
   // Detailed tool categorization
   availableTools: StoredCLITool[];
   unavailableTools: StoredCLITool[];
   essentialTools: StoredCLITool[];
   missingEssentialTools: StoredCLITool[];
-  
+
   // Statistics
   stats: {
     totalTools: number;
@@ -147,7 +147,7 @@ export interface StoredSystemEnvironment {
     shellCount: number;
     scanDurationMs: number;
   };
-  
+
   // Timestamps
   lastFullScan: number;
   lastQuickCheck: number;
@@ -181,6 +181,8 @@ interface StoreSchema {
   mcpLogsMaxEntries: number;
   // System environment persistence
   systemEnvironment: StoredSystemEnvironment | null;
+  // Keyboard shortcuts persistence
+  keyboardShortcuts: Record<string, string> | null;
 }
 
 // Function to attempt to clear corrupted store data
@@ -189,7 +191,7 @@ function resetStoreIfCorrupted() {
     // Get user data path where electron-store saves files
     const userDataPath = app.getPath('userData');
     const storePath = path.join(userDataPath, 'config.json');
-    
+
     // Check if the file exists before attempting to delete it
     if (fs.existsSync(storePath)) {
       // Try to read the file to see if it's corrupted
@@ -244,7 +246,9 @@ try {
       mcpLogs: [],
       mcpLogsMaxEntries: 1000,
       // System environment defaults
-      systemEnvironment: null
+      systemEnvironment: null,
+      // Keyboard shortcuts defaults
+      keyboardShortcuts: null
     },
     // Don't use encryption to avoid potential corruption issues
     // encryptionKey: "your-encryption-key"
@@ -253,7 +257,7 @@ try {
 } catch (error) {
   if (LOG_ENABLED) console.error('Error initializing store, falling back to memory store:', error);
   // Create an in-memory fallback store
-  const memoryStore: { [key: string]: any } = { 
+  const memoryStore: { [key: string]: any } = {
     openaiApiKey: null,
     userData: null,
     chatSettings: {
@@ -281,8 +285,8 @@ try {
     size: 0,
     path: '',
     openInEditor: () => Promise.resolve(),
-    onDidAnyChange: () => { return { unsubscribe: () => {} }; },
-    onDidChange: () => { return { unsubscribe: () => {} }; },
+    onDidAnyChange: () => { return { unsubscribe: () => { } }; },
+    onDidChange: () => { return { unsubscribe: () => { } }; },
   } as unknown as Store<StoreSchema>;
 }
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react"
 import { useToast } from "../App"
-import { ChevronDown, Bot, Mic, Zap, Scale, Target, Command, Monitor, Terminal } from "lucide-react"
+import { ChevronDown, Bot, Mic, Zap, Scale, Target, Command, Monitor, Terminal, Keyboard } from "lucide-react"
 
 type AIProvider = 'openai' | 'google' | 'anthropic'
 
@@ -16,6 +16,7 @@ interface ProviderConfig {
 
 interface SettingsProps {
   onNavigateToQueue: () => void
+  onNavigateToShortcuts?: () => void
 }
 
 type SettingsTab = 'ai' | 'audio'
@@ -27,7 +28,7 @@ interface AudioConfig {
   format: string
 }
 
-const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
+const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue, onNavigateToShortcuts }) => {
   const { showToast } = useToast()
   const contentRef = useRef<HTMLDivElement>(null)
   const audioSettingsScrollRef = useRef<HTMLDivElement>(null)
@@ -238,7 +239,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
   const currentProvider = providers[selectedProvider]
 
   return (
-    <div ref={contentRef} className="bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto inline-block w-80 overflow-visible">
+    <div ref={contentRef} className="bg-black/85 backdrop-blur-xl rounded-lg border border-white/15 shadow-2xl pointer-events-auto inline-block w-[500px] overflow-visible">
       {/* Header with Back Button - Drag region for window movement */}
       <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10 drag-region cursor-move">
         <button
@@ -253,7 +254,7 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
         <h1 className="text-sm font-semibold text-white">Settings</h1>
       </div>
 
-        {/* Tab Navigation */}
+      {/* Tab Navigation */}
       <div className="px-3 py-2 border-b border-white/10">
         <div className="flex gap-1">
           <button
@@ -276,433 +277,442 @@ const Settings: React.FC<SettingsProps> = ({ onNavigateToQueue }) => {
             <Mic className="w-3.5 h-3.5" />
             Audio
           </button>
+          {onNavigateToShortcuts && (
+            <button
+              onClick={onNavigateToShortcuts}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-medium text-[11px] transition-all duration-200 bg-white/8 text-white/60 hover:bg-white/15 hover:text-white border border-white/10"
+            >
+              <Keyboard className="w-3.5 h-3.5" />
+              Shortcuts
+            </button>
+          )}
         </div>
       </div>
 
-        {/* AI Provider Settings Tab */}
-        {activeTab === 'ai' && (
-          <div className="p-3 space-y-3 max-h-[400px] overflow-y-auto scrollbar-thin">
-            {/* Provider Selection */}
-            <div className="space-y-2">
-              <div>
-                <h2 className="text-xs font-semibold text-white">AI Provider</h2>
-                <p className="text-[10px] text-white/50 mt-0.5">Select your preferred AI service</p>
-              </div>
-              <div className="flex gap-1.5">
-                {Object.entries(providers).map(([key, config]) => (
-                  <button
-                    key={key}
-                    onClick={() => setSelectedProvider(key as AIProvider)}
-                    className={`px-2.5 py-1.5 rounded-md border transition-all duration-200 text-[11px] font-medium ${selectedProvider === key
-                      ? 'bg-blue-500 text-white border-blue-500 shadow-md'
-                      : 'bg-white/8 text-white/70 border-white/15 hover:bg-white/15 hover:text-white'
-                      }`}
-                  >
-                    {config.name}
-                  </button>
-                ))}
-              </div>
+      {/* AI Provider Settings Tab */}
+      {activeTab === 'ai' && (
+        <div className="p-3 space-y-3 max-h-[650px] overflow-y-auto scrollbar-thin">
+          {/* Provider Selection */}
+          <div className="space-y-2">
+            <div>
+              <h2 className="text-xs font-semibold text-white">AI Provider</h2>
+              <p className="text-[10px] text-white/50 mt-0.5">Select your preferred AI service</p>
             </div>
-
-            {/* Provider Configuration */}
-            <div className="space-y-2 p-2.5 bg-white/5 rounded-lg border border-white/10">
-              <h3 className="text-[11px] font-medium text-white/80">{currentProvider.name} API Key</h3>
-              <div className="flex gap-1.5">
-                <input
-                  id="apiKey"
-                  type="password"
-                  placeholder={`Enter API key`}
-                  value={currentProvider.apiKey}
-                  onChange={(e) => handleApiKeyChange(selectedProvider, e.target.value)}
-                  className="flex-1 px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-[11px] transition-all"
-                />
+            <div className="flex gap-1.5">
+              {Object.entries(providers).map(([key, config]) => (
                 <button
-                  onClick={() => fetchModels(selectedProvider)}
-                  disabled={!currentProvider.apiKey.trim() || currentProvider.isLoading}
-                  className="px-2.5 py-1.5 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-md transition-colors text-[10px] font-medium"
+                  key={key}
+                  onClick={() => setSelectedProvider(key as AIProvider)}
+                  className={`px-2.5 py-1.5 rounded-md border transition-all duration-200 text-[11px] font-medium ${selectedProvider === key
+                    ? 'bg-blue-500 text-white border-blue-500 shadow-md'
+                    : 'bg-white/8 text-white/70 border-white/15 hover:bg-white/15 hover:text-white'
+                    }`}
                 >
-                  {currentProvider.isLoading ? '...' : 'Fetch'}
+                  {config.name}
                 </button>
-              </div>
-
-              {/* Model Selection */}
-              {currentProvider.models.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-white/10">
-                  <div className="space-y-1">
-                    <label htmlFor="chatModel" className="text-[10px] font-medium text-white/70">Chat Model</label>
-                    <select
-                      id="chatModel"
-                      value={currentProvider.selectedChatModel}
-                      onChange={(e) => handleChatModelSelect(selectedProvider, e.target.value)}
-                      className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
-                    >
-                      <option value="" className="bg-gray-800">Select chat model...</option>
-                      {currentProvider.models.map((model) => (
-                        <option key={model} value={model} className="bg-gray-800">{model}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label htmlFor="screenshotModel" className="text-[10px] font-medium text-white/70">Screenshot Model</label>
-                    <select
-                      id="screenshotModel"
-                      value={currentProvider.selectedScreenshotModel}
-                      onChange={(e) => handleScreenshotModelSelect(selectedProvider, e.target.value)}
-                      className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
-                    >
-                      <option value="" className="bg-gray-800">Select screenshot model...</option>
-                      {currentProvider.models.map((model) => (
-                        <option key={model} value={model} className="bg-gray-800">{model}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
-
-              {/* Current Selection Display */}
-              {(currentProvider.selectedChatModel || currentProvider.selectedScreenshotModel) && (
-                <div className="p-2 bg-green-500/15 border border-green-500/25 rounded-md text-[10px]">
-                  {currentProvider.selectedChatModel && (
-                    <p className="text-green-300"><strong>Chat:</strong> {currentProvider.selectedChatModel}</p>
-                  )}
-                  {currentProvider.selectedScreenshotModel && (
-                    <p className="text-green-300"><strong>Screenshot:</strong> {currentProvider.selectedScreenshotModel}</p>
-                  )}
-                </div>
-              )}
+              ))}
             </div>
           </div>
-        )}
 
-        {/* Audio Settings Tab */}
-        {activeTab === 'audio' && (
-          <>
-            {/* Audio Settings Header with Scroll Button */}
-            <div className="mb-2 bg-black/50 rounded-xl border border-white/15 shadow-lg backdrop-blur-md">
-              <div className="p-2 border-b border-white/10">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-sm font-bold text-white mb-0.5 flex items-center gap-1.5">
-                      <Mic className="w-4 h-4" />
-                      Audio Settings
-                    </h2>
-                    <p className="text-xs text-white/70">Configure audio capture and speech settings</p>
-                  </div>
-                  <button
-                    onClick={scrollToBottomAudioSettings}
-                    className="flex items-center gap-1.5 px-2 py-1 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/30 rounded-lg text-purple-200 hover:text-purple-100 transition-all duration-200"
-                    title="Scroll to bottom"
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                    <span className="text-xs">Bottom</span>
-                  </button>
-                </div>
-              </div>
+          {/* Provider Configuration */}
+          <div className="space-y-2 p-2.5 bg-white/5 rounded-lg border border-white/10">
+            <h3 className="text-[11px] font-medium text-white/80">{currentProvider.name} API Key</h3>
+            <div className="flex gap-1.5">
+              <input
+                id="apiKey"
+                type="password"
+                placeholder={`Enter API key`}
+                value={currentProvider.apiKey}
+                onChange={(e) => handleApiKeyChange(selectedProvider, e.target.value)}
+                className="flex-1 px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-[11px] transition-all"
+              />
+              <button
+                onClick={() => fetchModels(selectedProvider)}
+                disabled={!currentProvider.apiKey.trim() || currentProvider.isLoading}
+                className="px-2.5 py-1.5 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-md transition-colors text-[10px] font-medium"
+              >
+                {currentProvider.isLoading ? '...' : 'Fetch'}
+              </button>
             </div>
 
-            {/* Scrollable Audio Settings Container */}
-            <div
-              ref={audioSettingsScrollRef}
-              className="max-h-[450px] overflow-y-auto space-y-2 scrollbar-thin scrollbar-thumb-purple-400 scrollbar-track-purple-100/10 hover:scrollbar-thumb-purple-500"
-            >
-              {/* Audio Settings */}
-              <div className="mb-2 bg-black/60 rounded-xl border border-white/20 shadow-xl backdrop-blur-lg">
-                <div className="p-2">
-                  <h2 className="text-sm font-semibold text-white mb-1">Audio Assistant Configuration</h2>
-                  <p className="text-xs text-white/70 mb-2">
-                    Configure audio capture settings for real-time meeting assistance
-                  </p>
+            {/* Model Selection */}
+            {currentProvider.models.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-white/10">
+                <div className="space-y-1">
+                  <label htmlFor="chatModel" className="text-[10px] font-medium text-white/70">Chat Model</label>
+                  <select
+                    id="chatModel"
+                    value={currentProvider.selectedChatModel}
+                    onChange={(e) => handleChatModelSelect(selectedProvider, e.target.value)}
+                    className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
+                  >
+                    <option value="" className="bg-gray-800">Select chat model...</option>
+                    {currentProvider.models.map((model) => (
+                      <option key={model} value={model} className="bg-gray-800">{model}</option>
+                    ))}
+                  </select>
+                </div>
 
-                  {/* Audio Status and Control */}
-                  <div className="mb-2 p-2 bg-white/5 rounded-lg border border-white/10">
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2">
-                        <div className={`w-3 h-3 rounded-full ${isAudioActive ? 'bg-red-500 animate-pulse' : 'bg-gray-400'}`} />
-                        <span className="text-white font-medium">
-                          Audio Capture: {isAudioActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </div>
-                      <button
-                        onClick={toggleAudioCapture}
-                        className={`px-2.5 py-1.5 rounded-md text-sm font-medium transition-colors ${isAudioActive
-                          ? 'bg-red-500 hover:bg-red-600 text-white'
-                          : 'bg-green-500 hover:bg-green-600 text-white'
-                          }`}
-                      >
-                        {isAudioActive ? 'Stop Capture' : 'Start Capture'}
-                      </button>
+                <div className="space-y-1">
+                  <label htmlFor="screenshotModel" className="text-[10px] font-medium text-white/70">Screenshot Model</label>
+                  <select
+                    id="screenshotModel"
+                    value={currentProvider.selectedScreenshotModel}
+                    onChange={(e) => handleScreenshotModelSelect(selectedProvider, e.target.value)}
+                    className="w-full px-2 py-1.5 bg-black/40 border border-white/15 rounded-md text-white text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
+                  >
+                    <option value="" className="bg-gray-800">Select screenshot model...</option>
+                    {currentProvider.models.map((model) => (
+                      <option key={model} value={model} className="bg-gray-800">{model}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {/* Current Selection Display */}
+            {(currentProvider.selectedChatModel || currentProvider.selectedScreenshotModel) && (
+              <div className="p-2 bg-green-500/15 border border-green-500/25 rounded-md text-[10px]">
+                {currentProvider.selectedChatModel && (
+                  <p className="text-green-300"><strong>Chat:</strong> {currentProvider.selectedChatModel}</p>
+                )}
+                {currentProvider.selectedScreenshotModel && (
+                  <p className="text-green-300"><strong>Screenshot:</strong> {currentProvider.selectedScreenshotModel}</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Audio Settings Tab */}
+      {activeTab === 'audio' && (
+        <>
+          {/* Audio Settings Header with Scroll Button */}
+          <div className="mb-2 bg-black/50 rounded-xl border border-white/15 shadow-lg backdrop-blur-md">
+            <div className="p-2 border-b border-white/10">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-bold text-white mb-0.5 flex items-center gap-1.5">
+                    <Mic className="w-4 h-4" />
+                    Audio Settings
+                  </h2>
+                  <p className="text-xs text-white/70">Configure audio capture and speech settings</p>
+                </div>
+                <button
+                  onClick={scrollToBottomAudioSettings}
+                  className="flex items-center gap-1.5 px-2 py-1 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/30 rounded-lg text-purple-200 hover:text-purple-100 transition-all duration-200"
+                  title="Scroll to bottom"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                  <span className="text-xs">Bottom</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Scrollable Audio Settings Container */}
+          <div
+            ref={audioSettingsScrollRef}
+            className="max-h-[650px] overflow-y-auto space-y-2 scrollbar-thin scrollbar-thumb-purple-400 scrollbar-track-purple-100/10 hover:scrollbar-thumb-purple-500"
+          >
+            {/* Audio Settings */}
+            <div className="mb-2 bg-black/60 rounded-xl border border-white/20 shadow-xl backdrop-blur-lg">
+              <div className="p-2">
+                <h2 className="text-sm font-semibold text-white mb-1">Audio Assistant Configuration</h2>
+                <p className="text-xs text-white/70 mb-2">
+                  Configure audio capture settings for real-time meeting assistance
+                </p>
+
+                {/* Audio Status and Control */}
+                <div className="mb-2 p-2 bg-white/5 rounded-lg border border-white/10">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-3 h-3 rounded-full ${isAudioActive ? 'bg-red-500 animate-pulse' : 'bg-gray-400'}`} />
+                      <span className="text-white font-medium">
+                        Audio Capture: {isAudioActive ? 'Active' : 'Inactive'}
+                      </span>
                     </div>
-                    <p className="text-xs text-white/60">
-                      {isAudioActive
-                        ? 'Currently monitoring audio for questions and generating real-time suggestions'
-                        : 'Audio capture is stopped. Start to enable meeting assistance features'
-                      }
+                    <button
+                      onClick={toggleAudioCapture}
+                      className={`px-2.5 py-1.5 rounded-md text-sm font-medium transition-colors ${isAudioActive
+                        ? 'bg-red-500 hover:bg-red-600 text-white'
+                        : 'bg-green-500 hover:bg-green-600 text-white'
+                        }`}
+                    >
+                      {isAudioActive ? 'Stop Capture' : 'Start Capture'}
+                    </button>
+                  </div>
+                  <p className="text-xs text-white/60">
+                    {isAudioActive
+                      ? 'Currently monitoring audio for questions and generating real-time suggestions'
+                      : 'Audio capture is stopped. Start to enable meeting assistance features'
+                    }
+                  </p>
+                </div>
+
+                {/* Audio Configuration */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                  <div>
+                    <label htmlFor="sampleRate" className="block text-sm font-medium text-white/90 mb-1">
+                      Sample Rate
+                    </label>
+                    <input
+                      type="number"
+                      id="sampleRate"
+                      value={audioConfig.sampleRate}
+                      onChange={(e) => updateAudioConfig({ sampleRate: parseInt(e.target.value) })}
+                      className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
+                      placeholder="16000"
+                    />
+                    <p className="text-xs text-white/50 mt-1">Hz (recommended: 16000)</p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="channels" className="block text-sm font-medium text-white/90 mb-1">
+                      Channels
+                    </label>
+                    <input
+                      type="number"
+                      id="channels"
+                      value={audioConfig.channels}
+                      onChange={(e) => updateAudioConfig({ channels: parseInt(e.target.value) })}
+                      className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
+                      placeholder="1"
+                      min="1"
+                      max="2"
+                    />
+                    <p className="text-xs text-white/50 mt-1">Mono/Stereo (1 or 2)</p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="bitRate" className="block text-sm font-medium text-white/90 mb-1">
+                      Bit Rate
+                    </label>
+                    <input
+                      type="number"
+                      id="bitRate"
+                      value={audioConfig.bitRate}
+                      onChange={(e) => updateAudioConfig({ bitRate: parseInt(e.target.value) })}
+                      className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
+                      placeholder="128"
+                    />
+                    <p className="text-xs text-white/50 mt-1">kbps (recommended: 128)</p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="format" className="block text-sm font-medium text-white/90 mb-1">
+                      Format
+                    </label>
+                    <select
+                      id="format"
+                      value={audioConfig.format}
+                      onChange={(e) => updateAudioConfig({ format: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
+                    >
+                      <option value="wav" className="bg-gray-800 text-white">WAV</option>
+                      <option value="mp3" className="bg-gray-800 text-white">MP3</option>
+                      <option value="flac" className="bg-gray-800 text-white">FLAC</option>
+                    </select>
+                    <p className="text-xs text-white/50 mt-1">Audio format</p>
+                  </div>
+                </div>
+
+                {/* Setup Instructions */}
+                <div className="mt-2 p-2 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                  <h3 className="text-sm font-medium text-blue-300 mb-1.5">Setup Instructions</h3>
+                  <div className="space-y-1.5 text-xs text-blue-200/80">
+                    <p>
+                      <strong>macOS:</strong> Install BlackHole for system audio capture: <code className="bg-black/30 px-1 rounded">brew install blackhole-2ch</code>
+                    </p>
+                    <p>
+                      <strong>Windows:</strong> Enable "Stereo Mix" in sound settings, or use VB-Audio Virtual Cable
+                    </p>
+                    <p>
+                      <strong>Linux:</strong> Configure PulseAudio loopback module for system audio monitoring
+                    </p>
+                    <p className="mt-2 text-blue-300">
+                      Once configured, this feature will automatically detect questions during meetings and provide AI-generated suggestions.
                     </p>
                   </div>
-
-                  {/* Audio Configuration */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                    <div>
-                      <label htmlFor="sampleRate" className="block text-sm font-medium text-white/90 mb-1">
-                        Sample Rate
-                      </label>
-                      <input
-                        type="number"
-                        id="sampleRate"
-                        value={audioConfig.sampleRate}
-                        onChange={(e) => updateAudioConfig({ sampleRate: parseInt(e.target.value) })}
-                        className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
-                        placeholder="16000"
-                      />
-                      <p className="text-xs text-white/50 mt-1">Hz (recommended: 16000)</p>
-                    </div>
-
-                    <div>
-                      <label htmlFor="channels" className="block text-sm font-medium text-white/90 mb-1">
-                        Channels
-                      </label>
-                      <input
-                        type="number"
-                        id="channels"
-                        value={audioConfig.channels}
-                        onChange={(e) => updateAudioConfig({ channels: parseInt(e.target.value) })}
-                        className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
-                        placeholder="1"
-                        min="1"
-                        max="2"
-                      />
-                      <p className="text-xs text-white/50 mt-1">Mono/Stereo (1 or 2)</p>
-                    </div>
-
-                    <div>
-                      <label htmlFor="bitRate" className="block text-sm font-medium text-white/90 mb-1">
-                        Bit Rate
-                      </label>
-                      <input
-                        type="number"
-                        id="bitRate"
-                        value={audioConfig.bitRate}
-                        onChange={(e) => updateAudioConfig({ bitRate: parseInt(e.target.value) })}
-                        className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all"
-                        placeholder="128"
-                      />
-                      <p className="text-xs text-white/50 mt-1">kbps (recommended: 128)</p>
-                    </div>
-
-                    <div>
-                      <label htmlFor="format" className="block text-sm font-medium text-white/90 mb-1">
-                        Format
-                      </label>
-                      <select
-                        id="format"
-                        value={audioConfig.format}
-                        onChange={(e) => updateAudioConfig({ format: e.target.value })}
-                        className="w-full px-2.5 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm transition-all appearance-none cursor-pointer"
-                      >
-                        <option value="wav" className="bg-gray-800 text-white">WAV</option>
-                        <option value="mp3" className="bg-gray-800 text-white">MP3</option>
-                        <option value="flac" className="bg-gray-800 text-white">FLAC</option>
-                      </select>
-                      <p className="text-xs text-white/50 mt-1">Audio format</p>
-                    </div>
-                  </div>
-
-                  {/* Setup Instructions */}
-                  <div className="mt-2 p-2 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-                    <h3 className="text-sm font-medium text-blue-300 mb-1.5">Setup Instructions</h3>
-                    <div className="space-y-1.5 text-xs text-blue-200/80">
-                      <p>
-                        <strong>macOS:</strong> Install BlackHole for system audio capture: <code className="bg-black/30 px-1 rounded">brew install blackhole-2ch</code>
-                      </p>
-                      <p>
-                        <strong>Windows:</strong> Enable "Stereo Mix" in sound settings, or use VB-Audio Virtual Cable
-                      </p>
-                      <p>
-                        <strong>Linux:</strong> Configure PulseAudio loopback module for system audio monitoring
-                      </p>
-                      <p className="mt-2 text-blue-300">
-                        Once configured, this feature will automatically detect questions during meetings and provide AI-generated suggestions.
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </div>
+            </div>
 
-              {/* Advanced Audio Settings */}
-              <div className="mb-2 bg-black/60 rounded-xl border border-white/20 shadow-xl backdrop-blur-lg">
-                <div className="p-2">
-                  <h2 className="text-sm font-semibold text-white mb-1 flex items-center gap-1.5">
-                    <Mic className="w-4 h-4" />
-                    Advanced Audio Settings
-                  </h2>
-                  <p className="text-xs text-white/70 mb-2">
-                    Configure transcription providers and advanced audio processing options
-                  </p>
+            {/* Advanced Audio Settings */}
+            <div className="mb-2 bg-black/60 rounded-xl border border-white/20 shadow-xl backdrop-blur-lg">
+              <div className="p-2">
+                <h2 className="text-sm font-semibold text-white mb-1 flex items-center gap-1.5">
+                  <Mic className="w-4 h-4" />
+                  Advanced Audio Settings
+                </h2>
+                <p className="text-xs text-white/70 mb-2">
+                  Configure transcription providers and advanced audio processing options
+                </p>
 
-                  {/* Transcription Provider Selection */}
-                  <div className="space-y-3">
-                    <div>
-                      <h3 className="text-sm font-medium text-white/90 mb-1">Transcription Provider</h3>
-                      <p className="text-xs text-white/60 mb-2">Choose which AI service to use for speech-to-text conversion</p>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                        {Object.entries(providers).map(([key, config]) => (
-                          <div
-                            key={key}
-                            className={`p-2 border rounded-lg transition-all cursor-pointer ${selectedProvider === key
-                              ? 'border-purple-400 bg-purple-500/10'
-                              : 'border-white/20 bg-white/5 hover:bg-white/10'
-                              }`}
-                            onClick={() => setSelectedProvider(key as AIProvider)}
-                          >
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="text-sm font-medium text-white">{config.name}</span>
-                              <div className={`w-2 h-2 rounded-full ${config.apiKey ? 'bg-green-400' : 'bg-red-400'}`} />
-                            </div>
-                            <p className="text-xs text-white/60">
-                              {key === 'openai' && 'Whisper API - High accuracy'}
-                              {key === 'google' && 'Speech-to-Text - Fast processing'}
-                              {key === 'anthropic' && 'Future integration'}
-                            </p>
-                            <div className="mt-2 text-xs">
-                              <span className={`px-2 py-1 rounded-full ${config.apiKey ? 'bg-green-400/20 text-green-200' : 'bg-red-400/20 text-red-200'}`}>
-                                {config.apiKey ? 'Configured' : 'API Key Required'}
-                              </span>
-                            </div>
+                {/* Transcription Provider Selection */}
+                <div className="space-y-3">
+                  <div>
+                    <h3 className="text-sm font-medium text-white/90 mb-1">Transcription Provider</h3>
+                    <p className="text-xs text-white/60 mb-2">Choose which AI service to use for speech-to-text conversion</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      {Object.entries(providers).map(([key, config]) => (
+                        <div
+                          key={key}
+                          className={`p-2 border rounded-lg transition-all cursor-pointer ${selectedProvider === key
+                            ? 'border-purple-400 bg-purple-500/10'
+                            : 'border-white/20 bg-white/5 hover:bg-white/10'
+                            }`}
+                          onClick={() => setSelectedProvider(key as AIProvider)}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-sm font-medium text-white">{config.name}</span>
+                            <div className={`w-2 h-2 rounded-full ${config.apiKey ? 'bg-green-400' : 'bg-red-400'}`} />
                           </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Audio Driver Status & Setup */}
-                    <div className="border-t border-white/10 pt-3">
-                      <h3 className="text-sm font-medium text-white/90 mb-1">Audio Driver Status</h3>
-                      <p className="text-xs text-white/60 mb-2">System audio capture configuration for meeting assistance</p>
-
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between p-2 bg-white/5 rounded-lg border border-white/10">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="text-sm text-white">System Audio Capture</span>
-                              <div className={`w-2 h-2 rounded-full ${isAudioActive ? 'bg-green-400' : 'bg-gray-400'}`} />
-                            </div>
-                            <p className="text-xs text-white/60">
-                              {isAudioActive
-                                ? 'Ready to capture system audio and microphone input'
-                                : 'Configure audio drivers to enable system audio capture'
-                              }
-                            </p>
-                          </div>
-                          <button
-                            onClick={async () => {
-                              try {
-                                const result = await window.electronAPI.setupAudioDriver();
-                                if (result.success) {
-                                  showToast('Setup Complete', 'Audio driver setup completed successfully', 'success');
-                                } else {
-                                  showToast('Setup Required', result.message || 'Audio driver setup needs attention', 'error');
-                                }
-                              } catch (error) {
-                                console.error('Audio driver setup failed:', error);
-                                showToast('Setup Failed', 'Audio driver setup encountered an error', 'error');
-                              }
-                            }}
-                            className="px-2.5 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-xs rounded-md transition-colors"
-                          >
-                            Setup Driver
-                          </button>
-                        </div>
-
-                        {/* Platform-specific instructions */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
-                          <div className="p-2 bg-blue-500/5 border border-blue-500/20 rounded-lg">
-                            <h4 className="text-blue-300 font-medium mb-1 flex items-center gap-1.5">
-                              <Command className="w-3.5 h-3.5" />
-                              macOS
-                            </h4>
-                            <p className="text-blue-200/70">Install BlackHole 2ch via Homebrew for system audio capture</p>
-                            <code className="block mt-2 p-2 bg-black/30 rounded text-blue-200 text-xs">
-                              brew install blackhole-2ch
-                            </code>
-                          </div>
-                          <div className="p-2 bg-green-500/5 border border-green-500/20 rounded-lg">
-                            <h4 className="text-green-300 font-medium mb-1 flex items-center gap-1.5">
-                              <Monitor className="w-3.5 h-3.5" />
-                              Windows
-                            </h4>
-                            <p className="text-green-200/70">Enable Stereo Mix or install VB-Audio Virtual Cable</p>
-                            <p className="mt-2 text-green-200/50 text-xs">Right-click sound → Recording → Enable Stereo Mix</p>
-                          </div>
-                          <div className="p-2 bg-purple-500/5 border border-purple-500/20 rounded-lg">
-                            <h4 className="text-purple-300 font-medium mb-1 flex items-center gap-1.5">
-                              <Terminal className="w-3.5 h-3.5" />
-                              Linux
-                            </h4>
-                            <p className="text-purple-200/70">Configure PulseAudio loopback module</p>
-                            <code className="block mt-2 p-2 bg-black/30 rounded text-purple-200 text-xs">
-                              pactl load-module module-loopback
-                            </code>
+                          <p className="text-xs text-white/60">
+                            {key === 'openai' && 'Whisper API - High accuracy'}
+                            {key === 'google' && 'Speech-to-Text - Fast processing'}
+                            {key === 'anthropic' && 'Future integration'}
+                          </p>
+                          <div className="mt-2 text-xs">
+                            <span className={`px-2 py-1 rounded-full ${config.apiKey ? 'bg-green-400/20 text-green-200' : 'bg-red-400/20 text-red-200'}`}>
+                              {config.apiKey ? 'Configured' : 'API Key Required'}
+                            </span>
                           </div>
                         </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Audio Driver Status & Setup */}
+                  <div className="border-t border-white/10 pt-3">
+                    <h3 className="text-sm font-medium text-white/90 mb-1">Audio Driver Status</h3>
+                    <p className="text-xs text-white/60 mb-2">System audio capture configuration for meeting assistance</p>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between p-2 bg-white/5 rounded-lg border border-white/10">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-sm text-white">System Audio Capture</span>
+                            <div className={`w-2 h-2 rounded-full ${isAudioActive ? 'bg-green-400' : 'bg-gray-400'}`} />
+                          </div>
+                          <p className="text-xs text-white/60">
+                            {isAudioActive
+                              ? 'Ready to capture system audio and microphone input'
+                              : 'Configure audio drivers to enable system audio capture'
+                            }
+                          </p>
+                        </div>
+                        <button
+                          onClick={async () => {
+                            try {
+                              const result = await window.electronAPI.setupAudioDriver();
+                              if (result.success) {
+                                showToast('Setup Complete', 'Audio driver setup completed successfully', 'success');
+                              } else {
+                                showToast('Setup Required', result.message || 'Audio driver setup needs attention', 'error');
+                              }
+                            } catch (error) {
+                              console.error('Audio driver setup failed:', error);
+                              showToast('Setup Failed', 'Audio driver setup encountered an error', 'error');
+                            }
+                          }}
+                          className="px-2.5 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-xs rounded-md transition-colors"
+                        >
+                          Setup Driver
+                        </button>
+                      </div>
+
+                      {/* Platform-specific instructions */}
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+                        <div className="p-2 bg-blue-500/5 border border-blue-500/20 rounded-lg">
+                          <h4 className="text-blue-300 font-medium mb-1 flex items-center gap-1.5">
+                            <Command className="w-3.5 h-3.5" />
+                            macOS
+                          </h4>
+                          <p className="text-blue-200/70">Install BlackHole 2ch via Homebrew for system audio capture</p>
+                          <code className="block mt-2 p-2 bg-black/30 rounded text-blue-200 text-xs">
+                            brew install blackhole-2ch
+                          </code>
+                        </div>
+                        <div className="p-2 bg-green-500/5 border border-green-500/20 rounded-lg">
+                          <h4 className="text-green-300 font-medium mb-1 flex items-center gap-1.5">
+                            <Monitor className="w-3.5 h-3.5" />
+                            Windows
+                          </h4>
+                          <p className="text-green-200/70">Enable Stereo Mix or install VB-Audio Virtual Cable</p>
+                          <p className="mt-2 text-green-200/50 text-xs">Right-click sound → Recording → Enable Stereo Mix</p>
+                        </div>
+                        <div className="p-2 bg-purple-500/5 border border-purple-500/20 rounded-lg">
+                          <h4 className="text-purple-300 font-medium mb-1 flex items-center gap-1.5">
+                            <Terminal className="w-3.5 h-3.5" />
+                            Linux
+                          </h4>
+                          <p className="text-purple-200/70">Configure PulseAudio loopback module</p>
+                          <code className="block mt-2 p-2 bg-black/30 rounded text-purple-200 text-xs">
+                            pactl load-module module-loopback
+                          </code>
+                        </div>
                       </div>
                     </div>
+                  </div>
 
-                    {/* Audio Quality Presets */}
-                    <div className="border-t border-white/10 pt-3">
-                      <h3 className="text-sm font-medium text-white/90 mb-1">Quality Presets</h3>
-                      <p className="text-xs text-white/60 mb-2">Quick configuration presets for different use cases</p>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                        <button
-                          onClick={() => updateAudioConfig({ sampleRate: 8000, channels: 1, bitRate: 64, format: 'wav' })}
-                          className="p-2 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
-                        >
-                          <div className="text-sm text-white mb-1 flex items-center gap-1.5">
-                            <Zap className="w-3.5 h-3.5" />
-                            Performance
-                          </div>
-                          <div className="text-xs text-white/60">Low CPU usage, basic quality</div>
-                          <div className="text-xs text-white/40 mt-1">8kHz, Mono, 64kbps</div>
-                        </button>
-                        <button
-                          onClick={() => updateAudioConfig({ sampleRate: 16000, channels: 1, bitRate: 128, format: 'wav' })}
-                          className="p-2 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
-                        >
-                          <div className="text-sm text-white mb-1 flex items-center gap-1.5">
-                            <Scale className="w-3.5 h-3.5" />
-                            Balanced
-                          </div>
-                          <div className="text-xs text-white/60">Good quality and performance</div>
-                          <div className="text-xs text-white/40 mt-1">16kHz, Mono, 128kbps</div>
-                        </button>
-                        <button
-                          onClick={() => updateAudioConfig({ sampleRate: 44100, channels: 2, bitRate: 320, format: 'wav' })}
-                          className="p-2 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
-                        >
-                          <div className="text-sm text-white mb-1 flex items-center gap-1.5">
-                            <Target className="w-3.5 h-3.5" />
-                            High Quality
-                          </div>
-                          <div className="text-xs text-white/60">Maximum quality for critical use</div>
-                          <div className="text-xs text-white/40 mt-1">44.1kHz, Stereo, 320kbps</div>
-                        </button>
-                      </div>
+                  {/* Audio Quality Presets */}
+                  <div className="border-t border-white/10 pt-3">
+                    <h3 className="text-sm font-medium text-white/90 mb-1">Quality Presets</h3>
+                    <p className="text-xs text-white/60 mb-2">Quick configuration presets for different use cases</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      <button
+                        onClick={() => updateAudioConfig({ sampleRate: 8000, channels: 1, bitRate: 64, format: 'wav' })}
+                        className="p-2 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
+                      >
+                        <div className="text-sm text-white mb-1 flex items-center gap-1.5">
+                          <Zap className="w-3.5 h-3.5" />
+                          Performance
+                        </div>
+                        <div className="text-xs text-white/60">Low CPU usage, basic quality</div>
+                        <div className="text-xs text-white/40 mt-1">8kHz, Mono, 64kbps</div>
+                      </button>
+                      <button
+                        onClick={() => updateAudioConfig({ sampleRate: 16000, channels: 1, bitRate: 128, format: 'wav' })}
+                        className="p-2 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
+                      >
+                        <div className="text-sm text-white mb-1 flex items-center gap-1.5">
+                          <Scale className="w-3.5 h-3.5" />
+                          Balanced
+                        </div>
+                        <div className="text-xs text-white/60">Good quality and performance</div>
+                        <div className="text-xs text-white/40 mt-1">16kHz, Mono, 128kbps</div>
+                      </button>
+                      <button
+                        onClick={() => updateAudioConfig({ sampleRate: 44100, channels: 2, bitRate: 320, format: 'wav' })}
+                        className="p-2 bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg text-left transition-colors"
+                      >
+                        <div className="text-sm text-white mb-1 flex items-center gap-1.5">
+                          <Target className="w-3.5 h-3.5" />
+                          High Quality
+                        </div>
+                        <div className="text-xs text-white/60">Maximum quality for critical use</div>
+                        <div className="text-xs text-white/40 mt-1">44.1kHz, Stereo, 320kbps</div>
+                      </button>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </>
-        )}
+          </div>
+        </>
+      )}
 
-        {/* Save Button */}
-        <div className="flex justify-end px-3 py-2 border-t border-white/10">
-          <button
-            onClick={saveSettings}
-            className="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors text-[11px] font-medium shadow-md"
-          >
-            Save Settings
-          </button>
-        </div>
+      {/* Save Button */}
+      <div className="flex justify-end px-3 py-2 border-t border-white/10">
+        <button
+          onClick={saveSettings}
+          className="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors text-[11px] font-medium shadow-md"
+        >
+          Save Settings
+        </button>
+      </div>
     </div>
   )
 }

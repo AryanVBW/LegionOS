@@ -15,6 +15,7 @@ import MCPStore from "./_pages/MCPStore"
 import ConsolePage from "./_pages/ConsolePage"
 import History from "./_pages/History"
 import AccountPage from "./_pages/Account"
+import Shortcuts from "./_pages/Shortcuts"
 import { QueryClient, QueryClientProvider } from "react-query"
 import ChatWindow from "./components/Chat/ChatWindow"
 import { useClickThrough } from "./hooks/useClickThrough"
@@ -70,7 +71,7 @@ const App: React.FC = () => {
     )
   }
 
-  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store" | "history" | "auth" | "account">("queue")
+  const [view, setView] = useState<"queue" | "settings" | "chat" | "audio" | "mcp-store" | "history" | "auth" | "account" | "shortcuts">("queue")
   const containerRef = useRef<HTMLDivElement>(null)
   const [toastOpen, setToastOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<ToastMessage>({
@@ -161,6 +162,10 @@ const App: React.FC = () => {
 
   const handleNavigateToAccount = () => {
     setView("account")
+  }
+
+  const handleNavigateToShortcuts = () => {
+    setView("shortcuts")
   }
 
   const showToast = (
@@ -326,7 +331,9 @@ const App: React.FC = () => {
                         />
                       )
                     case "settings":
-                      return <Settings onNavigateToQueue={handleNavigateToQueue} />
+                      return <Settings onNavigateToQueue={handleNavigateToQueue} onNavigateToShortcuts={handleNavigateToShortcuts} />
+                    case "shortcuts":
+                      return <Shortcuts onNavigateBack={handleNavigateToSettings} />
                     case "audio":
                       return <Audio onNavigateToSettings={handleNavigateToSettings} onNavigateBack={handleNavigateToQueue} />
                     case "mcp-store":

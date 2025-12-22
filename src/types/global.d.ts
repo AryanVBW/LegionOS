@@ -301,6 +301,14 @@ interface Window {
     onUpdateError: (callback: (data: { error: string }) => void) => () => void
     onUpdateChecking: (callback: () => void) => () => void
     onAdditionalFileProgress: (callback: (data: { fileName: string; percent: number; transferred: number; total: number }) => void) => () => void
+
+    // Keyboard Shortcuts methods
+    getShortcuts: () => Promise<any[]>
+    getShortcutsByCategory: () => Promise<{ primary: any[]; navigation: any[]; window: any[]; system: any[] }>
+    saveShortcuts: (shortcuts: Record<string, string>) => Promise<{ success: boolean; error?: string }>
+    resetShortcuts: () => Promise<{ success: boolean; error?: string }>
+    validateShortcut: (id: string, accelerator: string) => Promise<{ valid: boolean; error?: string; conflictWith?: string }>
+    onShortcutsUpdated: (callback: (shortcuts: any[]) => void) => () => void
   }
   authAPI: {
     requestPair: (deviceLabel?: string) => Promise<{ success: boolean; id?: string; code?: string; expires_at?: string; error?: string }>
