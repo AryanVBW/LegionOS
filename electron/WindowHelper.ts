@@ -26,7 +26,7 @@ export class WindowHelper {
 
   // Add this property to track focus
   private wasFocused: boolean = false
-  
+
   // Ghost mode state (content protection) - Default to Visible Mode (false)
   private ghostModeEnabled: boolean = false
 
@@ -99,11 +99,11 @@ export class WindowHelper {
 
     this.mainWindow = new BrowserWindow(windowSettings)
     // this.mainWindow.webContents.openDevTools()
-    
+
     // Default to Visible Mode: no content protection, no click-through
     this.mainWindow.setContentProtection(false)
     this.mainWindow.setHiddenInMissionControl(false)
-    
+
     // Disable click-through by default (Visible Mode = solid window)
     this.setClickThrough(false)
 
@@ -114,7 +114,7 @@ export class WindowHelper {
       // Fix the deprecated textured window type by using floating level
       // instead of textured type (which is the default on macOS)
       this.mainWindow.setAlwaysOnTop(true, "floating")
-      
+
       // Remove the textured window type property which is causing the deprecation warning
       if (this.mainWindow.setWindowButtonVisibility) {
         // This is a macOS-specific method
@@ -281,7 +281,7 @@ export class WindowHelper {
   // Click-through control methods
   public setClickThrough(enable: boolean): void {
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return
-    
+
     this.mainWindow.setIgnoreMouseEvents(enable, { forward: true })
   }
 
@@ -298,10 +298,10 @@ export class WindowHelper {
   // Ghost Mode OFF (Visible): visible to screen capture + solid window (no click-through)
   public setGhostMode(enable: boolean): void {
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return
-    
+
     this.mainWindow.setContentProtection(enable)
     this.ghostModeEnabled = enable
-    
+
     // In Ghost Mode, enable click-through by default (will be temporarily disabled on interactive elements)
     // In Visible Mode, disable click-through completely (solid window)
     if (enable) {

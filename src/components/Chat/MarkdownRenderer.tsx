@@ -3,8 +3,8 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { 
-  CheckCircle, XCircle, AlertTriangle, Info, Wrench, StopCircle, Key, Settings, 
+import {
+  CheckCircle, XCircle, AlertTriangle, Info, Wrench, StopCircle, Key, Settings,
   FileText, Trash2, File, Folder, FolderOpen, ExternalLink, Copy, Check,
   Image, Video, Music, FileCode, Archive, Database, HardDrive, ChevronDown, ChevronRight
 } from 'lucide-react';
@@ -108,13 +108,13 @@ const FILE_TYPE_CONFIG: Record<string, { extensions: string[]; icon: React.Eleme
 // Get file type info based on extension
 const getFileTypeInfo = (filename: string) => {
   const ext = filename.split('.').pop()?.toLowerCase() || '';
-  
+
   for (const [type, config] of Object.entries(FILE_TYPE_CONFIG)) {
     if (config.extensions.includes(ext)) {
       return { type, ...config };
     }
   }
-  
+
   return {
     type: 'file',
     icon: File,
@@ -158,16 +158,16 @@ interface FileInfo {
 const detectFilePathsFromText = (text: string): { files: FileInfo[]; groups: Map<string, FileInfo[]> } => {
   const files: FileInfo[] = [];
   const groups = new Map<string, FileInfo[]>();
-  
+
   // Pattern to match file paths with optional size (handles ranges like "186MB - 302MB")
   const pathPattern = /(?:^|\s|•|\*)((?:\/[^\s\-•*]+)+)(?:\s*[-–]\s*([\d.]+\s*(?:B|KB|MB|GB|TB))(?:\s*[-–]\s*([\d.]+\s*(?:B|KB|MB|GB|TB)))?)?/gim;
-  
+
   let match;
   while ((match = pathPattern.exec(text)) !== null) {
     const path = match[1].trim();
     const size1 = match[2];
     const size2 = match[3];
-    
+
     // Filter out false positives
     if (
       path.length > 5 &&
@@ -184,7 +184,7 @@ const detectFilePathsFromText = (text: string): { files: FileInfo[]; groups: Map
       files.push(fileInfo);
     }
   }
-  
+
   return { files, groups };
 };
 
@@ -246,11 +246,11 @@ const processChildren = (children: React.ReactNode, keyPrefix: string = ''): Rea
     const parts = replaceEmojisWithIcons(children, keyPrefix);
     return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : <>{parts}</>;
   }
-  
+
   if (Array.isArray(children)) {
     return children.map((child, index) => processChildren(child, `${keyPrefix}${index}-`));
   }
-  
+
   if (React.isValidElement(children)) {
     const element = children as React.ReactElement<{ children?: React.ReactNode }>;
     if (element.props.children) {
@@ -260,7 +260,7 @@ const processChildren = (children: React.ReactNode, keyPrefix: string = ''): Rea
       });
     }
   }
-  
+
   return children;
 };
 
@@ -268,12 +268,12 @@ const processChildren = (children: React.ReactNode, keyPrefix: string = ''): Rea
 const ClickableFilePath: React.FC<{ path: string; size?: string; sizeRange?: string }> = memo(({ path, size, sizeRange }) => {
   const [copied, setCopied] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  
+
   const filename = getFilename(path);
   const directory = getDirectory(path);
   const fileTypeInfo = getFileTypeInfo(filename);
   const IconComponent = fileTypeInfo.icon;
-  
+
   const handleOpenFile = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -283,7 +283,7 @@ const ClickableFilePath: React.FC<{ path: string; size?: string; sizeRange?: str
       console.error('Failed to open file:', error);
     }
   };
-  
+
   const handleShowInFolder = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -293,7 +293,7 @@ const ClickableFilePath: React.FC<{ path: string; size?: string; sizeRange?: str
       console.error('Failed to show in folder:', error);
     }
   };
-  
+
   const handleCopyPath = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -318,19 +318,19 @@ const ClickableFilePath: React.FC<{ path: string; size?: string; sizeRange?: str
       <span className={`flex-shrink-0 p-0.5 rounded ${fileTypeInfo.bgColor}`}>
         <IconComponent className={`w-3 h-3 ${fileTypeInfo.color}`} />
       </span>
-      
+
       {/* File Name */}
       <span className="text-[10px] font-medium text-white/90 truncate max-w-[200px]">
         {filename}
       </span>
-      
+
       {/* Size Badge */}
       {(sizeRange || size) && (
         <span className="text-[9px] font-mono text-white/50 bg-white/[0.06] px-1.5 py-0.5 rounded">
           {sizeRange || size}
         </span>
       )}
-      
+
       {/* Action Buttons - Show on hover */}
       <span className={`flex items-center gap-0.5 transition-opacity duration-200 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
         <button
@@ -363,16 +363,16 @@ interface FileGroupCardProps {
   defaultExpanded?: boolean;
 }
 
-const FileGroupCard: React.FC<FileGroupCardProps> = memo(({ 
-  title, 
-  files, 
+const FileGroupCard: React.FC<FileGroupCardProps> = memo(({
+  title,
+  files,
   icon: GroupIcon = Folder,
   isHighlighted = false,
   defaultExpanded = true,
 }) => {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  
+
   if (files.length === 0) return null;
 
   const handleOpenFile = async (path: string) => {
@@ -382,7 +382,7 @@ const FileGroupCard: React.FC<FileGroupCardProps> = memo(({
       console.error('Failed to open file:', error);
     }
   };
-  
+
   const handleShowInFolder = (path: string) => {
     try {
       window.electronAPI?.showItemInFolder(path);
@@ -390,7 +390,7 @@ const FileGroupCard: React.FC<FileGroupCardProps> = memo(({
       console.error('Failed to show in folder:', error);
     }
   };
-  
+
   const handleCopyPath = async (path: string, index: number) => {
     try {
       await navigator.clipboard.writeText(path);
@@ -404,8 +404,8 @@ const FileGroupCard: React.FC<FileGroupCardProps> = memo(({
   return (
     <div className={`
       rounded-lg overflow-hidden my-2
-      ${isHighlighted 
-        ? 'bg-amber-500/5 border border-amber-500/20' 
+      ${isHighlighted
+        ? 'bg-amber-500/5 border border-amber-500/20'
         : 'bg-white/[0.02] border border-white/[0.06]'
       }
     `}>
@@ -429,7 +429,7 @@ const FileGroupCard: React.FC<FileGroupCardProps> = memo(({
           </span>
         </div>
       </button>
-      
+
       {/* Group Content */}
       {isExpanded && (
         <div className="px-2 pb-2 space-y-1">
@@ -437,7 +437,7 @@ const FileGroupCard: React.FC<FileGroupCardProps> = memo(({
             const filename = getFilename(file.path);
             const fileTypeInfo = getFileTypeInfo(filename);
             const IconComponent = fileTypeInfo.icon;
-            
+
             return (
               <div
                 key={`${file.path}-${index}`}
@@ -447,7 +447,7 @@ const FileGroupCard: React.FC<FileGroupCardProps> = memo(({
                 <div className={`flex-shrink-0 p-1.5 rounded-md ${fileTypeInfo.bgColor}`}>
                   <IconComponent className={`w-3.5 h-3.5 ${fileTypeInfo.color}`} />
                 </div>
-                
+
                 {/* File Info */}
                 <div className="flex-1 min-w-0">
                   <button
@@ -466,14 +466,14 @@ const FileGroupCard: React.FC<FileGroupCardProps> = memo(({
                     <span className="truncate max-w-[180px]">{getDirectory(file.path)}</span>
                   </button>
                 </div>
-                
+
                 {/* Size */}
                 {(file.sizeRange || file.size) && (
                   <span className="text-[9px] font-mono text-white/50 bg-white/[0.04] px-1.5 py-0.5 rounded flex-shrink-0">
                     {file.sizeRange || file.size}
                   </span>
                 )}
-                
+
                 {/* Action Buttons */}
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                   <button
@@ -512,26 +512,26 @@ FileGroupCard.displayName = 'FileGroupCard';
 // Parse content to extract file groups from markdown structure
 const parseFileGroups = (content: string): { title: string; files: FileInfo[]; icon: React.ElementType }[] => {
   const groups: { title: string; files: FileInfo[]; icon: React.ElementType }[] = [];
-  
+
   // Split by headers (bold text followed by colon or markdown headers)
   const sections = content.split(/(?=\*\*[^*]+:\*\*|(?:^|\n)#{1,4}\s+[^\n]+)/gm);
-  
+
   sections.forEach(section => {
     // Extract header
     const headerMatch = section.match(/^\*\*([^*]+):\*\*|^#{1,4}\s+([^\n]+)/m);
     if (!headerMatch) return;
-    
+
     const title = (headerMatch[1] || headerMatch[2] || '').trim();
     if (!title) return;
-    
+
     // Extract files from this section
     const { files } = detectFilePathsFromText(section);
-    
+
     if (files.length > 0) {
       // Determine icon based on title
       let icon: React.ElementType = Folder;
       const lowerTitle = title.toLowerCase();
-      
+
       if (lowerTitle.includes('video')) icon = Video;
       else if (lowerTitle.includes('image') || lowerTitle.includes('picture')) icon = Image;
       else if (lowerTitle.includes('audio') || lowerTitle.includes('music')) icon = Music;
@@ -543,11 +543,11 @@ const parseFileGroups = (content: string): { title: string; files: FileInfo[]; i
       else if (lowerTitle.includes('sdk') || lowerTitle.includes('android')) icon = HardDrive;
       else if (lowerTitle.includes('chromium') || lowerTitle.includes('framework')) icon = Archive;
       else if (lowerTitle.includes('plugin') || lowerTitle.includes('extension')) icon = Wrench;
-      
+
       groups.push({ title, files, icon });
     }
   });
-  
+
   return groups;
 };
 
@@ -555,13 +555,13 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, class
   // Detect if this content has file analysis results
   const hasFileContent = useMemo(() => hasFileAnalysisContent(content), [content]);
   const fileGroups = useMemo(() => hasFileContent ? parseFileGroups(content) : [], [content, hasFileContent]);
-  
+
   // If we have file groups, render them with the enhanced UI
   if (fileGroups.length > 0) {
     // Extract the intro text (before the first file group)
     const introMatch = content.match(/^([\s\S]*?)(?=\*\*[^*]+:\*\*|#{1,4}\s+[^\n]*(?:file|Files))/i);
     const introText = introMatch ? introMatch[1].trim() : '';
-    
+
     return (
       <div className={`markdown-content ${className}`}>
         {/* Render intro text with standard markdown */}
@@ -584,7 +584,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, class
             {introText}
           </ReactMarkdown>
         )}
-        
+
         {/* Render file groups with enhanced UI */}
         <div className="space-y-2 mt-2">
           {fileGroups.map((group, index) => (
@@ -600,195 +600,195 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = memo(({ content, class
       </div>
     );
   }
-  
+
   return (
     <div className={`markdown-content ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-      components={{
-        // Code blocks with syntax highlighting
-        code({ node, inline, className, children, ...props }: any) {
-          const match = /language-(\w+)/.exec(className || '');
-          const language = match ? match[1] : '';
-          
-          if (!inline && language) {
-            return (
-              <div className="relative group my-2">
-                <div className="absolute top-0 right-0 px-2 py-0.5 text-[9px] text-white/40 bg-white/5 rounded-bl font-mono">
-                  {language}
+        components={{
+          // Code blocks with syntax highlighting
+          code({ node, inline, className, children, ...props }: any) {
+            const match = /language-(\w+)/.exec(className || '');
+            const language = match ? match[1] : '';
+
+            if (!inline && language) {
+              return (
+                <div className="relative group my-2">
+                  <div className="absolute top-0 right-0 px-2 py-0.5 text-[9px] text-white/40 bg-white/5 rounded-bl font-mono">
+                    {language}
+                  </div>
+                  <SyntaxHighlighter
+                    style={oneDark as any}
+                    language={language}
+                    PreTag="div"
+                    customStyle={{
+                      margin: 0,
+                      padding: '12px',
+                      paddingTop: '20px',
+                      borderRadius: '6px',
+                      fontSize: '10px',
+                      lineHeight: '1.4',
+                      background: 'rgba(0, 0, 0, 0.4)',
+                    }}
+                    {...props}
+                  >
+                    {String(children).replace(/\n$/, '')}
+                  </SyntaxHighlighter>
                 </div>
-                <SyntaxHighlighter
-                  style={oneDark as any}
-                  language={language}
-                  PreTag="div"
-                  customStyle={{
-                    margin: 0,
-                    padding: '12px',
-                    paddingTop: '20px',
-                    borderRadius: '6px',
-                    fontSize: '10px',
-                    lineHeight: '1.4',
-                    background: 'rgba(0, 0, 0, 0.4)',
-                  }}
-                  {...props}
-                >
-                  {String(children).replace(/\n$/, '')}
-                </SyntaxHighlighter>
-              </div>
-            );
-          }
-          
-          // Inline code or code without language
-          if (!inline) {
+              );
+            }
+
+            // Inline code or code without language
+            if (!inline) {
+              return (
+                <pre className="bg-black/40 rounded-md p-2 my-2 overflow-x-auto text-[10px]">
+                  <code className="text-white/90 font-mono" {...props}>
+                    {children}
+                  </code>
+                </pre>
+              );
+            }
+
             return (
-              <pre className="bg-black/40 rounded-md p-2 my-2 overflow-x-auto text-[10px]">
-                <code className="text-white/90 font-mono" {...props}>
-                  {children}
-                </code>
-              </pre>
+              <code
+                className="bg-white/10 text-blue-300 px-1 py-0.5 rounded text-[10px] font-mono"
+                {...props}
+              >
+                {children}
+              </code>
             );
-          }
-          
-          return (
-            <code 
-              className="bg-white/10 text-blue-300 px-1 py-0.5 rounded text-[10px] font-mono" 
-              {...props}
+          },
+
+          // Headings
+          h1: ({ children }) => (
+            <h1 className="text-sm font-bold text-white mt-3 mb-1.5 border-b border-white/10 pb-1">
+              {children}
+            </h1>
+          ),
+          h2: ({ children }) => (
+            <h2 className="text-[12px] font-bold text-white mt-2.5 mb-1">
+              {children}
+            </h2>
+          ),
+          h3: ({ children }) => (
+            <h3 className="text-[11px] font-semibold text-white mt-2 mb-1">
+              {children}
+            </h3>
+          ),
+          h4: ({ children }) => (
+            <h4 className="text-[11px] font-medium text-white/90 mt-1.5 mb-0.5">
+              {children}
+            </h4>
+          ),
+
+          // Paragraphs with emoji replacement
+          p: ({ children }) => (
+            <p className="text-[11px] leading-relaxed text-white/90 my-1">
+              {processChildren(children)}
+            </p>
+          ),
+
+          // Lists
+          ul: ({ children }) => (
+            <ul className="list-disc list-inside my-1.5 space-y-0.5 text-[11px] text-white/90 pl-1">
+              {children}
+            </ul>
+          ),
+          ol: ({ children }) => (
+            <ol className="list-decimal list-inside my-1.5 space-y-0.5 text-[11px] text-white/90 pl-1">
+              {children}
+            </ol>
+          ),
+          li: ({ children }) => (
+            <li className="text-[11px] leading-relaxed">
+              {processChildren(children)}
+            </li>
+          ),
+
+          // Links
+          a: ({ href, children }) => (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-400 hover:text-blue-300 underline underline-offset-2"
+              onClick={(e) => {
+                e.preventDefault();
+                if (href) window.electronAPI?.openExternal(href);
+              }}
             >
               {children}
-            </code>
-          );
-        },
-        
-        // Headings
-        h1: ({ children }) => (
-          <h1 className="text-sm font-bold text-white mt-3 mb-1.5 border-b border-white/10 pb-1">
-            {children}
-          </h1>
-        ),
-        h2: ({ children }) => (
-          <h2 className="text-[12px] font-bold text-white mt-2.5 mb-1">
-            {children}
-          </h2>
-        ),
-        h3: ({ children }) => (
-          <h3 className="text-[11px] font-semibold text-white mt-2 mb-1">
-            {children}
-          </h3>
-        ),
-        h4: ({ children }) => (
-          <h4 className="text-[11px] font-medium text-white/90 mt-1.5 mb-0.5">
-            {children}
-          </h4>
-        ),
-        
-        // Paragraphs with emoji replacement
-        p: ({ children }) => (
-          <p className="text-[11px] leading-relaxed text-white/90 my-1">
-            {processChildren(children)}
-          </p>
-        ),
-        
-        // Lists
-        ul: ({ children }) => (
-          <ul className="list-disc list-inside my-1.5 space-y-0.5 text-[11px] text-white/90 pl-1">
-            {children}
-          </ul>
-        ),
-        ol: ({ children }) => (
-          <ol className="list-decimal list-inside my-1.5 space-y-0.5 text-[11px] text-white/90 pl-1">
-            {children}
-          </ol>
-        ),
-        li: ({ children }) => (
-          <li className="text-[11px] leading-relaxed">
-            {processChildren(children)}
-          </li>
-        ),
-        
-        // Links
-        a: ({ href, children }) => (
-          <a 
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-400 hover:text-blue-300 underline underline-offset-2"
-            onClick={(e) => {
-              e.preventDefault();
-              if (href) window.electronAPI?.openExternal(href);
-            }}
-          >
-            {children}
-          </a>
-        ),
-        
-        // Blockquotes
-        blockquote: ({ children }) => (
-          <blockquote className="border-l-2 border-blue-500/50 pl-2 my-1.5 text-white/70 italic text-[10px]">
-            {children}
-          </blockquote>
-        ),
-        
-        // Tables
-        table: ({ children }) => (
-          <div className="overflow-x-auto my-2">
-            <table className="min-w-full text-[10px] border-collapse">
+            </a>
+          ),
+
+          // Blockquotes
+          blockquote: ({ children }) => (
+            <blockquote className="border-l-2 border-blue-500/50 pl-2 my-1.5 text-white/70 italic text-[10px]">
               {children}
-            </table>
-          </div>
-        ),
-        thead: ({ children }) => (
-          <thead className="bg-white/5">
-            {children}
-          </thead>
-        ),
-        th: ({ children }) => (
-          <th className="px-2 py-1 text-left font-semibold text-white/90 border-b border-white/10">
-            {children}
-          </th>
-        ),
-        td: ({ children }) => (
-          <td className="px-2 py-1 text-white/80 border-b border-white/5">
-            {children}
-          </td>
-        ),
-        
-        // Horizontal rule
-        hr: () => (
-          <hr className="border-white/10 my-2" />
-        ),
-        
-        // Strong/Bold with emoji replacement
-        strong: ({ children }) => (
-          <strong className="font-semibold text-white">
-            {processChildren(children)}
-          </strong>
-        ),
-        
-        // Emphasis/Italic with emoji replacement
-        em: ({ children }) => (
-          <em className="italic text-white/90">
-            {processChildren(children)}
-          </em>
-        ),
-        
-        // Strikethrough
-        del: ({ children }) => (
-          <del className="line-through text-white/50">
-            {children}
-          </del>
-        ),
-        
-        // Images
-        img: ({ src, alt }) => (
-          <img 
-            src={src} 
-            alt={alt || ''} 
-            className="max-w-full h-auto rounded my-1.5"
-            loading="lazy"
-          />
-        ),
-      }}
-    >
+            </blockquote>
+          ),
+
+          // Tables
+          table: ({ children }) => (
+            <div className="overflow-x-auto my-2">
+              <table className="min-w-full text-[10px] border-collapse">
+                {children}
+              </table>
+            </div>
+          ),
+          thead: ({ children }) => (
+            <thead className="bg-white/5">
+              {children}
+            </thead>
+          ),
+          th: ({ children }) => (
+            <th className="px-2 py-1 text-left font-semibold text-white/90 border-b border-white/10">
+              {children}
+            </th>
+          ),
+          td: ({ children }) => (
+            <td className="px-2 py-1 text-white/80 border-b border-white/5">
+              {children}
+            </td>
+          ),
+
+          // Horizontal rule
+          hr: () => (
+            <hr className="border-white/10 my-2" />
+          ),
+
+          // Strong/Bold with emoji replacement
+          strong: ({ children }) => (
+            <strong className="font-semibold text-white">
+              {processChildren(children)}
+            </strong>
+          ),
+
+          // Emphasis/Italic with emoji replacement
+          em: ({ children }) => (
+            <em className="italic text-white/90">
+              {processChildren(children)}
+            </em>
+          ),
+
+          // Strikethrough
+          del: ({ children }) => (
+            <del className="line-through text-white/50">
+              {children}
+            </del>
+          ),
+
+          // Images
+          img: ({ src, alt }) => (
+            <img
+              src={src}
+              alt={alt || ''}
+              className="max-w-full h-auto rounded my-1.5"
+              loading="lazy"
+            />
+          ),
+        }}
+      >
         {content}
       </ReactMarkdown>
     </div>

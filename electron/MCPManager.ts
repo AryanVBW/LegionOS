@@ -104,7 +104,7 @@ function notifyStateChange(): void {
       console.error('Error in MCP state change listener:', error);
     }
   });
-  
+
   // Also send to all renderer windows
   BrowserWindow.getAllWindows().forEach(win => {
     if (!win.isDestroyed()) {
@@ -239,10 +239,10 @@ The server only allows access to explicitly configured directories, preventing u
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'GITHUB_TOKEN', 
-        description: 'GitHub Personal Access Token', 
-        isSecret: true, 
+      {
+        name: 'GITHUB_TOKEN',
+        description: 'GitHub Personal Access Token',
+        isSecret: true,
         example: 'ghp_xxxxxxxxxxxx',
         tokenUrl: 'https://github.com/settings/tokens/new',
         tokenUrlLabel: 'Create GitHub Token'
@@ -442,9 +442,9 @@ The server only allows access to explicitly configured directories, preventing u
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'BRAVE_API_KEY', 
-        description: 'Brave Search API Key', 
+      {
+        name: 'BRAVE_API_KEY',
+        description: 'Brave Search API Key',
         isSecret: true,
         tokenUrl: 'https://brave.com/search/api/',
         tokenUrlLabel: 'Get Brave API Key'
@@ -526,9 +526,9 @@ npx @supabase/mcp-server-supabase --access-token YOUR_TOKEN
     ],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'SUPABASE_ACCESS_TOKEN', 
-        description: 'Supabase access token from dashboard', 
+      {
+        name: 'SUPABASE_ACCESS_TOKEN',
+        description: 'Supabase access token from dashboard',
         isSecret: true,
         tokenUrl: 'https://supabase.com/dashboard/account/tokens',
         tokenUrlLabel: 'Get Supabase Token'
@@ -608,9 +608,9 @@ npx @notionhq/notion-mcp-server
     ],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'NOTION_API_KEY', 
-        description: 'Notion Integration Token from notion.so/my-integrations', 
+      {
+        name: 'NOTION_API_KEY',
+        description: 'Notion Integration Token from notion.so/my-integrations',
         isSecret: true,
         tokenUrl: 'https://www.notion.so/my-integrations',
         tokenUrlLabel: 'Create Notion Integration'
@@ -1002,9 +1002,9 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'LINEAR_API_KEY', 
-        description: 'Linear API key', 
+      {
+        name: 'LINEAR_API_KEY',
+        description: 'Linear API key',
         isSecret: true,
         tokenUrl: 'https://linear.app/settings/api',
         tokenUrlLabel: 'Get Linear API Key'
@@ -1130,9 +1130,9 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'STRIPE_SECRET_KEY', 
-        description: 'Stripe secret API key', 
+      {
+        name: 'STRIPE_SECRET_KEY',
+        description: 'Stripe secret API key',
         isSecret: true,
         tokenUrl: 'https://dashboard.stripe.com/apikeys',
         tokenUrlLabel: 'Get Stripe API Key'
@@ -1197,9 +1197,9 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'VERCEL_TOKEN', 
-        description: 'Vercel API token', 
+      {
+        name: 'VERCEL_TOKEN',
+        description: 'Vercel API token',
         isSecret: true,
         tokenUrl: 'https://vercel.com/account/tokens',
         tokenUrlLabel: 'Get Vercel Token'
@@ -1264,9 +1264,9 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'SENTRY_AUTH_TOKEN', 
-        description: 'Sentry auth token', 
+      {
+        name: 'SENTRY_AUTH_TOKEN',
+        description: 'Sentry auth token',
         isSecret: true,
         tokenUrl: 'https://sentry.io/settings/account/api/auth-tokens/',
         tokenUrlLabel: 'Get Sentry Token'
@@ -1336,9 +1336,9 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     ],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'MONGODB_URI', 
-        description: 'MongoDB connection string', 
+      {
+        name: 'MONGODB_URI',
+        description: 'MongoDB connection string',
         isSecret: true,
         tokenUrl: 'https://cloud.mongodb.com/',
         tokenUrlLabel: 'MongoDB Atlas Dashboard'
@@ -1407,9 +1407,9 @@ Exposes browser content to MCP clients. Avoid sharing sensitive information.`,
     resources: [],
     prompts: [],
     requiredEnvVars: [
-      { 
-        name: 'GITLAB_TOKEN', 
-        description: 'GitLab personal access token', 
+      {
+        name: 'GITLAB_TOKEN',
+        description: 'GitLab personal access token',
         isSecret: true,
         tokenUrl: 'https://gitlab.com/-/user_settings/personal_access_tokens',
         tokenUrlLabel: 'Get GitLab Token'
@@ -1657,7 +1657,7 @@ export async function uninstallServer(serverId: string): Promise<boolean> {
 
     const installedServers = mcpStore.get('installedServers') || [];
     const serverIndex = installedServers.findIndex(s => s.id === serverId);
-    
+
     if (serverIndex === -1) {
       return false;
     }
@@ -1877,7 +1877,7 @@ export async function startServer(serverId: string): Promise<boolean> {
     server.lastStarted = new Date().toISOString();
     server.lastError = undefined;
     mcpStore.set('installedServers', installedServers);
-    
+
     // Notify state change
     notifyStateChange();
 
@@ -1960,7 +1960,7 @@ export async function restartServer(serverId: string): Promise<boolean> {
 async function handleServerCrash(serverId: string): Promise<void> {
   const installedServers = mcpStore.get('installedServers') || [];
   const server = installedServers.find(s => s.id === serverId);
-  
+
   if (!server || !server.settings.restartOnCrash) {
     return;
   }
@@ -1977,7 +1977,7 @@ async function handleServerCrash(serverId: string): Promise<void> {
   }
 
   running.restartCount++;
-  
+
   setTimeout(async () => {
     console.log(`Restarting MCP Server ${serverId} (attempt ${running.restartCount})`);
     await startServer(serverId);
@@ -1994,7 +1994,7 @@ function updateServerStatus(
 ): void {
   const installedServers = mcpStore.get('installedServers') || [];
   const server = installedServers.find(s => s.id === serverId);
-  
+
   if (server) {
     server.status = status;
     if (error) {
@@ -2030,7 +2030,7 @@ export function updateServerConfig(
   }
 
   const server = installedServers[serverIndex];
-  
+
   if (updates.enabled !== undefined) {
     server.enabled = updates.enabled;
   }
@@ -2046,7 +2046,7 @@ export function updateServerConfig(
 
   mcpStore.set('installedServers', installedServers);
   updateMCPConfigFile();
-  
+
   return true;
 }
 
@@ -2055,7 +2055,7 @@ export function updateServerConfig(
  */
 export async function toggleServer(serverId: string, enabled: boolean): Promise<boolean> {
   const success = updateServerConfig(serverId, { enabled });
-  
+
   if (success) {
     if (enabled) {
       const installedServers = mcpStore.get('installedServers') || [];
@@ -2068,7 +2068,7 @@ export async function toggleServer(serverId: string, enabled: boolean): Promise<
     // Notify state change
     notifyStateChange();
   }
-  
+
   return success;
 }
 
@@ -2145,7 +2145,7 @@ export async function getConnectedMCPServers(): Promise<Array<{ serverId: string
 async function updateMCPConfigFile(): Promise<void> {
   const configPath = getMCPConfigPath();
   const installedServers = getInstalledServers();
-  
+
   const mcpConfig: MCPConfigFile = {
     mcpServers: {},
   };
@@ -2187,7 +2187,7 @@ function getMCPConfigPath(): string {
  */
 export function loadMCPConfig(): MCPConfigFile {
   const configPath = getMCPConfigPath();
-  
+
   if (fs.existsSync(configPath)) {
     try {
       const content = fs.readFileSync(configPath, 'utf-8');
@@ -2196,7 +2196,7 @@ export function loadMCPConfig(): MCPConfigFile {
       console.error('Failed to load MCP config:', error);
     }
   }
-  
+
   return { mcpServers: {} };
 }
 
@@ -2250,7 +2250,7 @@ export async function checkForUpdates(): Promise<Map<string, string>> {
     const registry = registryServers.find(s => s.id === installed.registryId);
     if (registry && registry.version !== installed.version) {
       updates.set(installed.id, registry.version);
-      
+
       // Update the server entry
       const allServers = mcpStore.get('installedServers') || [];
       const server = allServers.find(s => s.id === installed.id);
@@ -2273,11 +2273,11 @@ export async function checkForUpdates(): Promise<Map<string, string>> {
  */
 export async function stopAllServers(): Promise<void> {
   const promises: Promise<boolean>[] = [];
-  
+
   for (const serverId of runningServers.keys()) {
     promises.push(stopServer(serverId));
   }
-  
+
   await Promise.all(promises);
 }
 
@@ -2286,7 +2286,7 @@ export async function stopAllServers(): Promise<void> {
  */
 export async function startAutoStartServers(): Promise<void> {
   const installedServers = getInstalledServers();
-  
+
   for (const server of installedServers) {
     if (server.enabled && server.settings.autoStart) {
       await startServer(server.id);

@@ -273,7 +273,7 @@ export const deviceTokens = {
 
     // Generate a secure random token
     const tokenValue = crypto.randomUUID() + '-' + crypto.randomUUID()
-    
+
     // Set expiration to 30 days from now
     const expiresAt = new Date()
     expiresAt.setDate(expiresAt.getDate() + 30)

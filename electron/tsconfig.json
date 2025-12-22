@@ -13,5 +13,8 @@
     "moduleResolution": "node",
     "resolveJsonModule": true
   },
-  "include": ["*.ts", "../src/**/*"]
+  "include": [
+    "*.ts",
+    "../src/**/*"
+  ]
 }

@@ -68,13 +68,13 @@ const FILE_TYPE_CONFIG: Record<string, { extensions: string[]; icon: React.Eleme
 // Get file type info based on extension
 const getFileTypeInfo = (filename: string) => {
   const ext = filename.split('.').pop()?.toLowerCase() || '';
-  
+
   for (const [type, config] of Object.entries(FILE_TYPE_CONFIG)) {
     if (config.extensions.includes(ext)) {
       return { type, ...config };
     }
   }
-  
+
   return {
     type: 'file',
     icon: File,
@@ -88,16 +88,16 @@ const getFileTypeInfo = (filename: string) => {
 const formatFileSize = (bytes: number | string): string => {
   const size = typeof bytes === 'string' ? parseFloat(bytes) : bytes;
   if (isNaN(size)) return '';
-  
+
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let unitIndex = 0;
   let formattedSize = size;
-  
+
   while (formattedSize >= 1024 && unitIndex < units.length - 1) {
     formattedSize /= 1024;
     unitIndex++;
   }
-  
+
   return `${formattedSize.toFixed(unitIndex > 0 ? 1 : 0)} ${units[unitIndex]}`;
 };
 
@@ -115,30 +115,30 @@ const truncatePath = (path: string, maxLength: number = 50): { display: string; 
   if (path.length <= maxLength) {
     return { display: path, isTruncated: false };
   }
-  
+
   const parts = path.split('/');
   const filename = parts.pop() || '';
-  
+
   if (filename.length >= maxLength - 10) {
-    return { 
-      display: '.../' + filename.slice(-(maxLength - 4)), 
-      isTruncated: true 
+    return {
+      display: '.../' + filename.slice(-(maxLength - 4)),
+      isTruncated: true
     };
   }
-  
+
   const remaining = maxLength - filename.length - 4;
   const prefix = parts.slice(0, 2).join('/');
-  
+
   if (prefix.length < remaining) {
-    return { 
-      display: prefix + '/.../' + filename, 
-      isTruncated: true 
+    return {
+      display: prefix + '/.../' + filename,
+      isTruncated: true
     };
   }
-  
-  return { 
-    display: '.../' + filename, 
-    isTruncated: true 
+
+  return {
+    display: '.../' + filename,
+    isTruncated: true
   };
 };
 
@@ -171,13 +171,13 @@ interface FileItemProps {
 const FileItem: React.FC<FileItemProps> = memo(({ file, isCompact = false }) => {
   const [copied, setCopied] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  
+
   const filename = getFilename(file.path);
   const directory = getDirectory(file.path);
   const fileTypeInfo = getFileTypeInfo(filename);
   const IconComponent = fileTypeInfo.icon;
   const { display: truncatedPath, isTruncated } = truncatePath(file.path, isCompact ? 40 : 60);
-  
+
   const handleOpenFile = async () => {
     try {
       await window.electronAPI?.openPath(file.path);
@@ -185,7 +185,7 @@ const FileItem: React.FC<FileItemProps> = memo(({ file, isCompact = false }) => 
       console.error('Failed to open file:', error);
     }
   };
-  
+
   const handleShowInFolder = () => {
     try {
       window.electronAPI?.showItemInFolder(file.path);
@@ -193,7 +193,7 @@ const FileItem: React.FC<FileItemProps> = memo(({ file, isCompact = false }) => 
       console.error('Failed to show in folder:', error);
     }
   };
-  
+
   const handleCopyPath = async () => {
     try {
       await navigator.clipboard.writeText(file.path);
@@ -203,8 +203,8 @@ const FileItem: React.FC<FileItemProps> = memo(({ file, isCompact = false }) => 
       console.error('Failed to copy path:', error);
     }
   };
-  
-  const sizeDisplay = file.size 
+
+  const sizeDisplay = file.size
     ? (typeof file.size === 'number' ? formatFileSize(file.size) : parseSizeString(file.size))
     : null;
 
@@ -212,8 +212,8 @@ const FileItem: React.FC<FileItemProps> = memo(({ file, isCompact = false }) => 
     <div
       className={`
         group relative flex items-center gap-2 p-2 rounded-lg transition-all duration-200
-        ${file.isHighlighted 
-          ? 'bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/15' 
+        ${file.isHighlighted
+          ? 'bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/15'
           : 'bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] hover:border-white/[0.1]'
         }
       `}
@@ -224,7 +224,7 @@ const FileItem: React.FC<FileItemProps> = memo(({ file, isCompact = false }) => 
       <div className={`flex-shrink-0 p-1.5 rounded-md ${fileTypeInfo.bgColor}`}>
         <IconComponent className={`w-3.5 h-3.5 ${fileTypeInfo.color}`} />
       </div>
-      
+
       {/* File Info */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
@@ -239,7 +239,7 @@ const FileItem: React.FC<FileItemProps> = memo(({ file, isCompact = false }) => 
             {filename}
           </button>
         </div>
-        
+
         {!isCompact && (
           <div className="flex items-center gap-2 mt-0.5">
             <button
@@ -252,12 +252,12 @@ const FileItem: React.FC<FileItemProps> = memo(({ file, isCompact = false }) => 
             </button>
           </div>
         )}
-        
+
         {file.description && (
           <p className="text-[9px] text-white/50 mt-0.5 truncate">{file.description}</p>
         )}
       </div>
-      
+
       {/* Metadata */}
       <div className="flex items-center gap-2 flex-shrink-0">
         {sizeDisplay && (
@@ -265,14 +265,14 @@ const FileItem: React.FC<FileItemProps> = memo(({ file, isCompact = false }) => 
             {sizeDisplay}
           </span>
         )}
-        
+
         {file.type && (
           <span className="text-[9px] text-white/40 uppercase tracking-wider">
             {file.type}
           </span>
         )}
       </div>
-      
+
       {/* Action Buttons - Show on hover */}
       <div className={`
         flex items-center gap-1 transition-opacity duration-200
@@ -314,17 +314,17 @@ interface FileGroupProps {
   isHighlighted?: boolean;
 }
 
-const FileGroup: React.FC<FileGroupProps> = memo(({ 
-  title, 
-  files, 
+const FileGroup: React.FC<FileGroupProps> = memo(({
+  title,
+  files,
   icon: GroupIcon = Folder,
   defaultExpanded = true,
   isHighlighted = false,
 }) => {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-  
+
   if (files.length === 0) return null;
-  
+
   const totalSize = files.reduce((acc, file) => {
     if (typeof file.size === 'number') return acc + file.size;
     return acc;
@@ -333,8 +333,8 @@ const FileGroup: React.FC<FileGroupProps> = memo(({
   return (
     <div className={`
       rounded-lg overflow-hidden
-      ${isHighlighted 
-        ? 'bg-amber-500/5 border border-amber-500/20' 
+      ${isHighlighted
+        ? 'bg-amber-500/5 border border-amber-500/20'
         : 'bg-white/[0.02] border border-white/[0.05]'
       }
     `}>
@@ -363,7 +363,7 @@ const FileGroup: React.FC<FileGroupProps> = memo(({
           </span>
         )}
       </button>
-      
+
       {/* Group Content */}
       {isExpanded && (
         <div className="p-2 pt-0 space-y-1.5">
@@ -400,7 +400,7 @@ const FileOutputCard: React.FC<FileOutputCardProps> = memo(({
   const allFiles = [...files, ...groups.flatMap(g => g.files)];
   const totalCount = allFiles.length;
   const highlightedCount = allFiles.filter(f => f.isHighlighted).length;
-  
+
   const totalSize = allFiles.reduce((acc, file) => {
     if (typeof file.size === 'number') return acc + file.size;
     return acc;
@@ -411,9 +411,9 @@ const FileOutputCard: React.FC<FileOutputCardProps> = memo(({
   return (
     <div className={`
       rounded-xl overflow-hidden my-2
-      ${isSuccess 
-        ? 'bg-emerald-500/5 border border-emerald-500/20' 
-        : isWarning 
+      ${isSuccess
+        ? 'bg-emerald-500/5 border border-emerald-500/20'
+        : isWarning
           ? 'bg-amber-500/5 border border-amber-500/20'
           : 'bg-white/[0.02] border border-white/[0.06]'
       }
@@ -434,7 +434,7 @@ const FileOutputCard: React.FC<FileOutputCardProps> = memo(({
               )}
             </div>
           </div>
-          
+
           {showSummary && (
             <div className="flex items-center gap-3 text-[9px] text-white/50">
               <span>{totalCount} file{totalCount !== 1 ? 's' : ''}</span>
@@ -451,7 +451,7 @@ const FileOutputCard: React.FC<FileOutputCardProps> = memo(({
           )}
         </div>
       )}
-      
+
       {/* Content */}
       <div className="p-2 space-y-2">
         {/* Ungrouped files */}
@@ -462,7 +462,7 @@ const FileOutputCard: React.FC<FileOutputCardProps> = memo(({
             ))}
           </div>
         )}
-        
+
         {/* Grouped files */}
         {groups.map((group, index) => (
           <FileGroup
@@ -483,16 +483,16 @@ FileOutputCard.displayName = 'FileOutputCard';
 // Utility function to detect and parse file paths from text
 export const detectFilePaths = (text: string): FileInfo[] => {
   const files: FileInfo[] = [];
-  
+
   // Pattern to match Unix-style absolute paths with optional size
   // Matches: /path/to/file - 100MB or /path/to/file (100MB) or just /path/to/file
   const pathPattern = /(?:^|\s)(\/(?:[^\s\-\(\)]+\/)*[^\s\-\(\)]+)(?:\s*[-–]\s*([\d.]+\s*(?:B|KB|MB|GB|TB)))?(?:\s*\(([\d.]+\s*(?:B|KB|MB|GB|TB))\))?/gim;
-  
+
   let match;
   while ((match = pathPattern.exec(text)) !== null) {
     const path = match[1].trim();
     const size = match[2] || match[3];
-    
+
     // Filter out common false positives
     if (
       path.length > 3 &&
@@ -506,25 +506,25 @@ export const detectFilePaths = (text: string): FileInfo[] => {
       });
     }
   }
-  
+
   return files;
 };
 
 // Utility to group files by category
 export const groupFilesByCategory = (files: FileInfo[]): { title: string; files: FileInfo[]; icon: React.ElementType }[] => {
   const groups: Record<string, FileInfo[]> = {};
-  
+
   files.forEach(file => {
     const filename = getFilename(file.path);
     const typeInfo = getFileTypeInfo(filename);
     const category = file.category || typeInfo.type;
-    
+
     if (!groups[category]) {
       groups[category] = [];
     }
     groups[category].push(file);
   });
-  
+
   const categoryConfig: Record<string, { title: string; icon: React.ElementType }> = {
     image: { title: 'Images', icon: Image },
     video: { title: 'Videos', icon: Video },
@@ -535,7 +535,7 @@ export const groupFilesByCategory = (files: FileInfo[]): { title: string; files:
     database: { title: 'Databases', icon: Database },
     file: { title: 'Other Files', icon: File },
   };
-  
+
   return Object.entries(groups).map(([category, categoryFiles]) => ({
     title: categoryConfig[category]?.title || category,
     files: categoryFiles,

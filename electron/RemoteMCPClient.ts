@@ -293,10 +293,10 @@ class RemoteMCPClient extends EventEmitter {
     }
 
     (store as any).set('mcpLogs', logs);
-    
+
     // Emit event for real-time UI updates
     this.emit('log', fullEntry);
-    
+
     if (LOG_ENABLED) {
       console.log(`[Remote MCP Log] ${entry.type}: ${entry.mcpName} - ${entry.message}`);
     }
@@ -342,7 +342,7 @@ class RemoteMCPClient extends EventEmitter {
    */
   private async refreshOAuthToken(config: RemoteMCPServerConfig): Promise<boolean> {
     const auth = config.auth;
-    
+
     if (auth.type !== 'oauth' || !auth.refreshToken || !auth.oauthTokenUrl) {
       return false;
     }
@@ -708,7 +708,7 @@ class RemoteMCPClient extends EventEmitter {
       try {
         while (true) {
           const { done, value } = await reader.read();
-          
+
           if (done) {
             reject(new Error('SSE stream ended without response'));
             return;
@@ -726,14 +726,14 @@ class RemoteMCPClient extends EventEmitter {
               if (data) {
                 try {
                   const message = JSON.parse(data);
-                  
+
                   // Check if this is our response
                   if ('id' in message && message.id === expectedId) {
                     reader.cancel();
                     resolve(message as JsonRpcResponse);
                     return;
                   }
-                  
+
                   // Handle notifications/requests from server
                   this.handleServerMessage(connection, message);
                 } catch (e) {
@@ -842,7 +842,7 @@ class RemoteMCPClient extends EventEmitter {
 
         while (true) {
           const { done, value } = await reader.read();
-          
+
           if (done) {
             // Connection closed - attempt reconnect
             const retryInterval = (connection as any).retryInterval || 3000;
@@ -879,7 +879,7 @@ class RemoteMCPClient extends EventEmitter {
           return; // Intentional disconnect
         }
         if (LOG_ENABLED) console.error(`[${config.name}] SSE error:`, error);
-        
+
         // Attempt reconnect after delay
         const retryInterval = (connection as any).retryInterval || 5000;
         setTimeout(() => {
@@ -1142,7 +1142,7 @@ class RemoteMCPClient extends EventEmitter {
   public async listTools(serverId: string): Promise<MCPTool[]> {
     const connection = this.connections.get(serverId);
     const config = this.configs.get(serverId);
-    
+
     if (!connection || !config) {
       throw new Error(`Not connected to server: ${serverId}`);
     }
@@ -1156,7 +1156,7 @@ class RemoteMCPClient extends EventEmitter {
       };
 
       const response = await this.sendHttpRequest(config, connection, request);
-      
+
       if (response.error) {
         throw new Error(response.error.message);
       }
@@ -1175,7 +1175,7 @@ class RemoteMCPClient extends EventEmitter {
   public async listResources(serverId: string): Promise<any[]> {
     const connection = this.connections.get(serverId);
     const config = this.configs.get(serverId);
-    
+
     if (!connection || !config) {
       throw new Error(`Not connected to server: ${serverId}`);
     }
@@ -1189,7 +1189,7 @@ class RemoteMCPClient extends EventEmitter {
       };
 
       const response = await this.sendHttpRequest(config, connection, request);
-      
+
       if (response.error) {
         // Resources might not be supported
         return [];
@@ -1209,7 +1209,7 @@ class RemoteMCPClient extends EventEmitter {
   public async listPrompts(serverId: string): Promise<any[]> {
     const connection = this.connections.get(serverId);
     const config = this.configs.get(serverId);
-    
+
     if (!connection || !config) {
       throw new Error(`Not connected to server: ${serverId}`);
     }
@@ -1223,7 +1223,7 @@ class RemoteMCPClient extends EventEmitter {
       };
 
       const response = await this.sendHttpRequest(config, connection, request);
-      
+
       if (response.error) {
         // Prompts might not be supported
         return [];
@@ -1248,7 +1248,7 @@ class RemoteMCPClient extends EventEmitter {
     const startTime = Date.now();
     const connection = this.connections.get(serverId);
     const config = this.configs.get(serverId);
-    
+
     if (!connection || !config) {
       return {
         success: false,
@@ -1357,7 +1357,7 @@ class RemoteMCPClient extends EventEmitter {
   public async readResource(serverId: string, uri: string): Promise<any> {
     const connection = this.connections.get(serverId);
     const config = this.configs.get(serverId);
-    
+
     if (!connection || !config) {
       throw new Error(`Not connected to server: ${serverId}`);
     }
@@ -1370,7 +1370,7 @@ class RemoteMCPClient extends EventEmitter {
     };
 
     const response = await this.sendHttpRequest(config, connection, request);
-    
+
     if (response.error) {
       throw new Error(response.error.message);
     }
@@ -1388,7 +1388,7 @@ class RemoteMCPClient extends EventEmitter {
   ): Promise<any> {
     const connection = this.connections.get(serverId);
     const config = this.configs.get(serverId);
-    
+
     if (!connection || !config) {
       throw new Error(`Not connected to server: ${serverId}`);
     }
@@ -1404,7 +1404,7 @@ class RemoteMCPClient extends EventEmitter {
     };
 
     const response = await this.sendHttpRequest(config, connection, request);
-    
+
     if (response.error) {
       throw new Error(response.error.message);
     }

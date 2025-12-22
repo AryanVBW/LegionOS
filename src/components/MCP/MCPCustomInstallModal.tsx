@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { 
-  X, Download, Package, Plus, AlertTriangle, CheckCircle, 
+import {
+  X, Download, Package, Plus, AlertTriangle, CheckCircle,
   Loader2, Terminal, Key, ChevronDown, ChevronUp, Info
 } from "lucide-react";
 
@@ -53,7 +53,7 @@ const MCPCustomInstallModal: React.FC<MCPCustomInstallModalProps> = ({ onClose, 
   const updateEnvVar = (index: number, field: 'name' | 'value' | 'isSecret', value: string | boolean) => {
     setConfig(prev => ({
       ...prev,
-      envVars: prev.envVars.map((env, i) => 
+      envVars: prev.envVars.map((env, i) =>
         i === index ? { ...env, [field]: value } : env
       )
     }));
@@ -120,7 +120,7 @@ const MCPCustomInstallModal: React.FC<MCPCustomInstallModalProps> = ({ onClose, 
       });
 
       const result = await window.electronAPI?.mcpInstallServer?.(customServer, envVarsObj);
-      
+
       if (result?.success) {
         setSuccess(true);
         setTimeout(() => {
@@ -146,7 +146,7 @@ const MCPCustomInstallModal: React.FC<MCPCustomInstallModalProps> = ({ onClose, 
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onClick={onClose}>
-      <div 
+      <div
         className="bg-black/95 border border-white/20 rounded-xl shadow-2xl w-[520px] max-h-[85vh] overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
@@ -178,11 +178,10 @@ const MCPCustomInstallModal: React.FC<MCPCustomInstallModalProps> = ({ onClose, 
                     installSource: preset.source as any,
                     command: preset.command
                   }))}
-                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors ${
-                    config.installSource === preset.source
+                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors ${config.installSource === preset.source
                       ? 'bg-purple-500/20 border-purple-500/50 text-purple-300'
                       : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10'
-                  }`}
+                    }`}
                 >
                   {preset.name}
                 </button>

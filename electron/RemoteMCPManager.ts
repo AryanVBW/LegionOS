@@ -76,7 +76,7 @@ function notifyStateChange(): void {
       console.error('Error in remote MCP state change listener:', error);
     }
   });
-  
+
   // Also send to all renderer windows
   BrowserWindow.getAllWindows().forEach(win => {
     if (!win.isDestroyed()) {
@@ -501,7 +501,7 @@ export function getRemoteRegistry(): MCPRemoteRegistryServer[] {
   if (cached && cached.length > 0) {
     return cached;
   }
-  
+
   // Return built-in registry
   remoteMCPStore.set('remoteRegistryCache', REMOTE_MCP_REGISTRY);
   remoteMCPStore.set('lastRemoteRegistrySync', new Date().toISOString());
@@ -532,13 +532,13 @@ export function getLastRemoteRegistrySync(): string | null {
 export function addCustomRemoteServer(server: MCPRemoteRegistryServer): void {
   const registry = getRemoteRegistry();
   const existingIndex = registry.findIndex(s => s.id === server.id);
-  
+
   if (existingIndex >= 0) {
     registry[existingIndex] = server;
   } else {
     registry.push(server);
   }
-  
+
   remoteMCPStore.set('remoteRegistryCache', registry);
 }
 
@@ -668,7 +668,7 @@ export async function uninstallRemoteServer(serverId: string): Promise<boolean> 
 
     const installedServers = getInstalledRemoteServers();
     const serverIndex = installedServers.findIndex(s => s.id === serverId);
-    
+
     if (serverIndex === -1) {
       return false;
     }
@@ -699,7 +699,7 @@ export function updateRemoteServerConfig(
   }
 
   const server = installedServers[serverIndex];
-  
+
   if (updates.enabled !== undefined) {
     server.enabled = updates.enabled;
   }
@@ -715,7 +715,7 @@ export function updateRemoteServerConfig(
 
   remoteMCPStore.set('installedRemoteServers', installedServers);
   notifyStateChange();
-  
+
   return true;
 }
 
@@ -842,7 +842,7 @@ export async function disconnectRemoteServer(serverId: string): Promise<boolean>
 
   const installedServers = getInstalledRemoteServers();
   const server = installedServers.find(s => s.id === serverId);
-  
+
   if (server) {
     server.status = 'stopped';
     server.sessionId = undefined;
@@ -858,7 +858,7 @@ export async function disconnectRemoteServer(serverId: string): Promise<boolean>
  */
 export async function toggleRemoteServer(serverId: string, enabled: boolean): Promise<boolean> {
   const success = updateRemoteServerConfig(serverId, { enabled });
-  
+
   if (success) {
     if (enabled) {
       await connectRemoteServer(serverId);
@@ -866,7 +866,7 @@ export async function toggleRemoteServer(serverId: string, enabled: boolean): Pr
       await disconnectRemoteServer(serverId);
     }
   }
-  
+
   return success;
 }
 
@@ -902,7 +902,7 @@ export function getConnectedRemoteServers(): Array<{
 }> {
   const connectedServers = remoteMCPClient.getConnectedServers();
   const allTools = remoteMCPClient.getAllTools();
-  
+
   return connectedServers.map(server => ({
     ...server,
     tools: allTools.get(server.serverId) || [],
@@ -1037,7 +1037,7 @@ export async function connectToFigmaRemoteMCP(): Promise<{ success: boolean; err
  */
 export async function disconnectAllRemoteServers(): Promise<void> {
   remoteMCPClient.disconnectAll();
-  
+
   const installedServers = getInstalledRemoteServers();
   for (const server of installedServers) {
     server.status = 'stopped';
@@ -1088,11 +1088,11 @@ export function checkRemoteServerHealth(serverId: string): {
 export function getRemoteMCPKeywordMappings(): Record<string, string[]> {
   const mappings: Record<string, string[]> = {};
   const registry = getRemoteRegistry();
-  
+
   for (const server of registry) {
     mappings[server.id] = server.keywords;
   }
-  
+
   return mappings;
 }
 
@@ -1103,13 +1103,13 @@ export function detectRelevantRemoteMCPs(message: string): string[] {
   const lowerMessage = message.toLowerCase();
   const relevantMCPs: string[] = [];
   const mappings = getRemoteMCPKeywordMappings();
-  
+
   for (const [mcpId, keywords] of Object.entries(mappings)) {
     if (keywords.some(keyword => lowerMessage.includes(keyword.toLowerCase()))) {
       relevantMCPs.push(mcpId);
     }
   }
-  
+
   return relevantMCPs;
 }
 
@@ -1118,20 +1118,20 @@ export function detectRelevantRemoteMCPs(message: string): string[] {
  */
 export function getAvailableRemoteMCPToolsInfo(): string {
   const connectedServers = getConnectedRemoteServers();
-  
+
   if (connectedServers.length === 0) {
     return '';
   }
-  
+
   let toolsInfo = '\n\n## Available Remote MCP Tools\nYou have access to the following remote MCP (Model Context Protocol) tools:\n\n';
-  
+
   for (const server of connectedServers) {
     toolsInfo += `### ${server.serverName} (🌐 Remote)\n`;
     toolsInfo += `URL: ${server.url}\n`;
     toolsInfo += `Tools: ${server.tools.map(t => t.name).join(', ')}\n\n`;
   }
-  
+
   toolsInfo += `\n**Important**: Use these remote tools when the user's request relates to the connected services.\n`;
-  
+
   return toolsInfo;
 }

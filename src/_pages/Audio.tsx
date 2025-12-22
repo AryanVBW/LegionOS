@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
-import { Mic, MicOff, Volume2, VolumeX, Play, Pause, Copy, MessageSquare, Settings, Headphones, ChevronDown, Users, Lightbulb, HelpCircle, FlaskConical } from 'lucide-react';
+import { Mic, MicOff, Volume2, VolumeX, Play, Pause, Copy, MessageSquare, Settings, Headphones, ChevronDown, Users, Lightbulb, HelpCircle, FlaskConical, Cpu, Cloud } from 'lucide-react';
 
 interface TranscriptionResult {
   text: string;
@@ -56,6 +56,9 @@ export function Audio({ onNavigateToSettings, onNavigateBack }: AudioProps = {})
   // UI state
   const [isLoading, setIsLoading] = useState(false);
   const [showFullTranscript, setShowFullTranscript] = useState(false);
+  const [transcriptionProvider, setTranscriptionProvider] = useState<'whisper-local' | 'google' | 'openai'>('whisper-local');
+  const [isWhisperAvailable, setIsWhisperAvailable] = useState(true);
+  const [modelDownloadProgress, setModelDownloadProgress] = useState<number | null>(null);
 
   useEffect(() => {
     loadInitialData();
@@ -387,6 +390,24 @@ export function Audio({ onNavigateToSettings, onNavigateBack }: AudioProps = {})
             {isAudioActive ? 'Live' : 'Ready'}
           </div>
 
+          {/* Transcription Provider Indicator */}
+          <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium ${isWhisperAvailable
+              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+              : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+            }`}>
+            {isWhisperAvailable ? (
+              <>
+                <Cpu className="w-2.5 h-2.5" />
+                <span>FREE</span>
+              </>
+            ) : (
+              <>
+                <Cloud className="w-2.5 h-2.5" />
+                <span>Cloud</span>
+              </>
+            )}
+          </div>
+
           <Button
             onClick={toggleLiveAnswer}
             size="sm"
@@ -453,7 +474,7 @@ export function Audio({ onNavigateToSettings, onNavigateBack }: AudioProps = {})
             <MessageSquare className="w-3.5 h-3.5 text-blue-400" />
             <span className="text-[11px] font-semibold text-white/90">Question Detected</span>
           </div>
-          
+
           <div className="p-2 bg-blue-500/10 rounded-md border border-blue-500/20 mb-2">
             <p className="text-[10px] text-blue-300 font-medium mb-1">Question:</p>
             <p className="text-[11px] text-white/80">{currentSuggestion.question}</p>

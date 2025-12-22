@@ -5,6 +5,7 @@ import * as os from 'os';
 import { spawn, ChildProcess } from 'child_process';
 import { BlackHoleManager, BlackHoleDevice } from './blackhole/BlackHoleManager';
 import { LiveTranscriptionManager, LiveTranscriptionResult, StreamingConfig } from './LiveTranscriptionManager';
+import { WhisperTranscriptionManager, WhisperTranscriptionResult, WhisperModelType } from './WhisperTranscriptionManager';
 
 // Audio recording interfaces
 const mic = require('mic');
@@ -62,7 +63,10 @@ export class AudioHelper extends EventEmitter {
   private selectedTranscriptionProvider: string = 'openai';
   private blackHoleManager: BlackHoleManager;
   private liveTranscriptionManager: LiveTranscriptionManager;
+  private whisperTranscriptionManager: WhisperTranscriptionManager;
   private isLiveTranscriptionEnabled: boolean = true;
+  private isWhisperEnabled: boolean = true;
+  private isWhisperInitialized: boolean = false;
   private audioDataQueue: Buffer[] = [];
   private processingAudioData: boolean = false;
 
@@ -77,6 +81,7 @@ export class AudioHelper extends EventEmitter {
     this.tempDir = path.join(os.tmpdir(), 'nexus-audio');
     this.blackHoleManager = BlackHoleManager.getInstance();
     this.liveTranscriptionManager = LiveTranscriptionManager.getInstance();
+    this.whisperTranscriptionManager = WhisperTranscriptionManager.getInstance();
     this.initializeAudioSystem();
   }
 
@@ -90,7 +95,10 @@ export class AudioHelper extends EventEmitter {
       // Initialize BlackHole manager
       await this.blackHoleManager.initialize();
 
-      // Initialize live transcription manager
+      // Initialize Whisper.cpp local transcription (FREE & OFFLINE)
+      await this.initializeWhisperTranscription();
+
+      // Initialize live transcription manager (cloud-based fallback)
       await this.initializeLiveTranscription();
 
       // Initialize transcription providers
@@ -107,13 +115,92 @@ export class AudioHelper extends EventEmitter {
     }
   }
 
+  /**
+   * Initialize Whisper.cpp local transcription (FREE & OFFLINE)
+   * This is the primary transcription method - no API keys required!
+   */
+  private async initializeWhisperTranscription(): Promise<void> {
+    try {
+      console.log('🎙️ Initializing Whisper.cpp Local Transcription (FREE & OFFLINE)...');
+
+      // Set up event listeners for Whisper transcription
+      this.whisperTranscriptionManager.on('transcription', (result: WhisperTranscriptionResult) => {
+        console.log(`📝 Whisper transcription: "${result.text}"`);
+
+        // Convert to standard transcription format and emit
+        const transcription: TranscriptionResult = {
+          text: result.text,
+          confidence: result.confidence,
+          isFinal: result.isFinal,
+          timestamp: result.timestamp,
+          speaker: 'microphone', // Default to microphone for Whisper
+          language: result.language || 'en'
+        };
+
+        this.handleTranscription(transcription);
+      });
+
+      this.whisperTranscriptionManager.on('modelDownloadStarted', (data: { modelName: string; estimatedSize: string }) => {
+        console.log(`📥 Downloading Whisper model: ${data.modelName} (${data.estimatedSize})`);
+        this.emit('whisperModelDownloadStarted', data);
+      });
+
+      this.whisperTranscriptionManager.on('modelDownloadProgress', (data: { modelName: string; progress: number }) => {
+        console.log(`📥 Download progress: ${data.progress}%`);
+        this.emit('whisperModelDownloadProgress', data);
+      });
+
+      this.whisperTranscriptionManager.on('modelDownloadCompleted', (data: { modelName: string }) => {
+        console.log(`✅ Whisper model downloaded: ${data.modelName}`);
+        this.emit('whisperModelDownloadCompleted', data);
+      });
+
+      this.whisperTranscriptionManager.on('initializationError', (error: Error) => {
+        console.error('❌ Whisper initialization error:', error);
+        this.emit('whisperInitializationError', error);
+      });
+
+      // Initialize Whisper with 'small' model by default (best balance of accuracy and speed)
+      const initialized = await this.whisperTranscriptionManager.initialize({
+        modelName: 'small',
+        language: 'en',
+        translateToEnglish: false,
+        enableTimestamps: false
+      });
+
+      if (initialized) {
+        this.isWhisperInitialized = true;
+        this.isWhisperEnabled = true;
+        console.log('✅ Whisper.cpp Local Transcription ready!');
+        console.log('🆓 No API keys required - transcription is completely FREE!');
+      } else {
+        console.warn('⚠️ Whisper initialization returned false, using cloud providers as fallback');
+        this.isWhisperInitialized = false;
+        this.isWhisperEnabled = false;
+      }
+
+    } catch (error: any) {
+      console.warn('⚠️ Whisper.cpp Local Transcription failed to initialize:', error?.message || error);
+      console.log('💡 Will use cloud providers (Google/OpenAI) as fallback if available');
+      this.isWhisperInitialized = false;
+      this.isWhisperEnabled = false;
+
+      // Emit event for UI to show fallback message
+      this.emit('whisperNotAvailable', {
+        reason: 'INITIALIZATION_FAILED',
+        message: 'Local Whisper transcription unavailable. Cloud providers will be used as fallback.',
+        error: error?.message || 'Unknown error'
+      });
+    }
+  }
+
   private async initializeLiveTranscription(): Promise<void> {
     try {
       console.log('🎙️ Initializing live transcription...');
-      
+
       // Get API key for the preferred provider
       const googleApiKey = await this.getApiKeyForProvider('google');
-      
+
       if (!googleApiKey) {
         console.warn('⚠️ No Google API key found, live transcription will be disabled');
         console.log('To enable live transcription:');
@@ -123,7 +210,7 @@ export class AudioHelper extends EventEmitter {
         this.isLiveTranscriptionEnabled = false;
         return;
       }
-      
+
       const streamingConfig: Partial<StreamingConfig> = {
         provider: 'google', // Default to Google for best real-time performance
         apiKey: googleApiKey,
@@ -143,17 +230,17 @@ export class AudioHelper extends EventEmitter {
 
       this.liveTranscriptionManager.on('streamingError', (error: Error) => {
         console.error('Live transcription error:', error);
-        
+
         // Handle specific error types
         if (error.message.includes('not enabled') || error.message.includes('PERMISSION_DENIED')) {
           console.error('❌ Google Speech API Error:');
           console.error('The Google Speech-to-Text API is not enabled for your project.');
           console.error('Please visit: https://console.developers.google.com/apis/api/speech.googleapis.com/overview');
           console.error('Enable the API and wait a few minutes for it to propagate.');
-          
+
           // Disable live transcription to prevent repeated errors
           this.isLiveTranscriptionEnabled = false;
-          
+
           this.emit('liveTranscriptionDisabled', {
             reason: 'API_NOT_ENABLED',
             message: 'Google Speech API not enabled. Please enable it in Google Cloud Console.'
@@ -161,7 +248,7 @@ export class AudioHelper extends EventEmitter {
         } else if (error.message.includes('quota exceeded')) {
           console.error('❌ Google Speech API quota exceeded.');
           this.isLiveTranscriptionEnabled = false;
-          
+
           this.emit('liveTranscriptionDisabled', {
             reason: 'QUOTA_EXCEEDED',
             message: 'Google Speech API quota exceeded. Please check your quota limits.'
@@ -174,7 +261,7 @@ export class AudioHelper extends EventEmitter {
       console.log('✅ Live transcription initialized successfully');
     } catch (error) {
       console.warn('⚠️ Live transcription initialization failed:', error.message);
-      
+
       if (error.message.includes('not enabled') || error.message.includes('PERMISSION_DENIED')) {
         console.error('\n' + '='.repeat(60));
         console.error('🚨 GOOGLE SPEECH API SETUP REQUIRED');
@@ -186,9 +273,9 @@ export class AudioHelper extends EventEmitter {
         console.error('4. Restart the application');
         console.error('='.repeat(60));
       }
-      
+
       this.isLiveTranscriptionEnabled = false;
-      
+
       // Still emit the event so the UI can show the error
       this.emit('liveTranscriptionInitializationFailed', {
         error: error.message,
@@ -198,9 +285,16 @@ export class AudioHelper extends EventEmitter {
   }
 
   private async initializeTranscriptionProviders(): Promise<void> {
-    // OpenAI Whisper models
+    // Whisper.cpp Local (FREE & OFFLINE - HIGHEST PRIORITY)
+    this.transcriptionProviders.set('whisper-local', {
+      name: 'Whisper.cpp (Local)',
+      models: ['tiny', 'base', 'small', 'medium', 'large'],
+      isAvailable: this.isWhisperInitialized
+    });
+
+    // OpenAI Whisper models (cloud fallback)
     this.transcriptionProviders.set('openai', {
-      name: 'OpenAI Whisper',
+      name: 'OpenAI Whisper (Cloud)',
       models: [
         'whisper-1',
         'whisper-1-turbo'
@@ -208,9 +302,9 @@ export class AudioHelper extends EventEmitter {
       isAvailable: true
     });
 
-    // Google Speech-to-Text models
+    // Google Speech-to-Text models (cloud fallback)
     this.transcriptionProviders.set('google', {
-      name: 'Google Speech-to-Text',
+      name: 'Google Speech-to-Text (Cloud)',
       models: [
         'latest_long',
         'latest_short',
@@ -229,12 +323,18 @@ export class AudioHelper extends EventEmitter {
       isAvailable: false
     });
 
+    // Set default to Whisper Local if available
+    if (this.isWhisperInitialized) {
+      this.selectedTranscriptionProvider = 'whisper-local';
+      console.log('🎯 Default transcription provider: Whisper.cpp (Local, FREE)');
+    }
+
     console.log('Transcription providers initialized:', Array.from(this.transcriptionProviders.keys()));
   }
 
   private async detectAudioDevices(): Promise<void> {
     const platform = os.platform();
-    
+
     try {
       if (platform === 'darwin') {
         await this.detectMacOSDevices();
@@ -251,7 +351,7 @@ export class AudioHelper extends EventEmitter {
   private async detectMacOSDevices(): Promise<void> {
     try {
       const { execSync } = require('child_process');
-      
+
       // Check for BlackHole in system devices
       try {
         const devices = execSync('system_profiler SPAudioDataType', { encoding: 'utf8' });
@@ -262,17 +362,17 @@ export class AudioHelper extends EventEmitter {
       } catch (error) {
         console.warn('Could not check system_profiler:', error);
       }
-      
+
       // Get detailed device list from FFmpeg
       try {
         const audioDevices = execSync('ffmpeg -f avfoundation -list_devices true -i "" 2>&1 || true', { encoding: 'utf8' });
         console.log('Available audio devices via FFmpeg:', audioDevices);
-        
+
         // Parse device list to find BlackHole
         const lines = audioDevices.split('\n');
         let blackHoleDeviceIndex = null;
         let blackHoleDeviceName = null;
-        
+
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i].toLowerCase();
           if (line.includes('blackhole')) {
@@ -286,7 +386,7 @@ export class AudioHelper extends EventEmitter {
             }
           }
         }
-        
+
         if (blackHoleDeviceIndex !== null) {
           // Use the device index instead of name for more reliable detection
           this.audioConfig.systemAudioDevice = blackHoleDeviceIndex;
@@ -299,7 +399,7 @@ export class AudioHelper extends EventEmitter {
       } catch (error) {
         console.warn('Could not list FFmpeg devices:', error);
       }
-      
+
       // Final fallback - try common BlackHole variations
       if (!this.audioConfig.systemAudioDevice) {
         const possibleNames = ['BlackHole 2ch', 'BlackHole', 'blackhole-2ch', 'BlackHole2ch'];
@@ -318,7 +418,7 @@ export class AudioHelper extends EventEmitter {
           }
         }
       }
-      
+
     } catch (error) {
       console.warn('Failed to detect macOS devices:', error);
     }
@@ -328,11 +428,11 @@ export class AudioHelper extends EventEmitter {
     try {
       const { execSync } = require('child_process');
       const devices = execSync('powershell "Get-WmiObject -Class Win32_SoundDevice | Select-Object Name"', { encoding: 'utf8' });
-      
+
       if (devices.includes('Stereo Mix') || devices.includes('CABLE Output')) {
         console.log('System audio capture device detected');
       }
-      
+
       console.log('Available Windows audio devices:', devices);
     } catch (error) {
       console.warn('Failed to detect Windows devices:', error);
@@ -359,12 +459,12 @@ export class AudioHelper extends EventEmitter {
       const { default: Store } = await import('electron-store');
       const store = new Store();
       const aiSettings = (store as any).get('aiSettings');
-      
+
       if (!aiSettings || !aiSettings.providers || !aiSettings.providers[provider]) {
         console.log(`No AI settings found for provider: ${provider}`);
         return null;
       }
-      
+
       const apiKey = aiSettings.providers[provider].apiKey;
       console.log(`API key found for ${provider}:`, apiKey ? 'Yes' : 'No');
       return apiKey || null;
@@ -400,7 +500,7 @@ export class AudioHelper extends EventEmitter {
     try {
       console.log('🎤 Starting comprehensive audio capture for all system outputs...');
       this.isRecording = true;
-      
+
       // Start live transcription streaming first for minimal latency
       if (this.isLiveTranscriptionEnabled) {
         try {
@@ -412,27 +512,27 @@ export class AudioHelper extends EventEmitter {
           this.isLiveTranscriptionEnabled = false;
         }
       }
-      
+
       // Start system audio capture first (priority for response audio)
       console.log('🖥️ Starting system audio capture for response audio...');
       await this.startSystemAudioCapture();
-      
+
       // Start microphone capture for user input
       console.log('🎤 Starting microphone capture for user input...');
       await this.startMicrophoneCapture();
-      
+
       // Set up integrated audio processing pipeline
       this.setupIntegratedAudioPipeline();
-      
+
       console.log('✅ Comprehensive audio capture started successfully');
       console.log('- System audio: Capturing all app outputs (response audio)');
       console.log('- Microphone: Capturing user input');
       console.log('- Live transcription: Real-time processing enabled');
-      
-      this.emit('audioCaptureStarted', { 
-        systemAudio: true, 
-        microphone: true, 
-        liveTranscription: this.isLiveTranscriptionEnabled 
+
+      this.emit('audioCaptureStarted', {
+        systemAudio: true,
+        microphone: true,
+        liveTranscription: this.isLiveTranscriptionEnabled
       });
     } catch (error) {
       console.error('❌ Failed to start comprehensive audio capture:', error);
@@ -445,7 +545,7 @@ export class AudioHelper extends EventEmitter {
   private async startMicrophoneCapture(): Promise<void> {
     try {
       const platform = os.platform();
-      
+
       // Use FFmpeg for microphone capture instead of the 'mic' package to avoid 'rec' dependency
       if (platform === 'darwin') {
         await this.startMacOSMicrophoneCapture();
@@ -457,7 +557,7 @@ export class AudioHelper extends EventEmitter {
         // Fallback to mic package if platform-specific methods fail
         await this.startFallbackMicrophoneCapture();
       }
-      
+
       console.log('Microphone capture started');
     } catch (error) {
       console.error('Failed to start microphone capture:', error);
@@ -474,7 +574,7 @@ export class AudioHelper extends EventEmitter {
 
   private async startMacOSMicrophoneCapture(): Promise<void> {
     const device = this.audioConfig.device || 'default';
-    
+
     this.micInstance = spawn('ffmpeg', [
       '-f', 'avfoundation',
       '-i', `:${device}`,
@@ -503,7 +603,7 @@ export class AudioHelper extends EventEmitter {
 
   private async startWindowsMicrophoneCapture(): Promise<void> {
     const device = this.audioConfig.device || 'default';
-    
+
     this.micInstance = spawn('ffmpeg', [
       '-f', 'dshow',
       '-i', `audio="${device}"`,
@@ -525,7 +625,7 @@ export class AudioHelper extends EventEmitter {
 
   private async startLinuxMicrophoneCapture(): Promise<void> {
     const device = this.audioConfig.device || 'default';
-    
+
     this.micInstance = spawn('ffmpeg', [
       '-f', 'pulse',
       '-i', device,
@@ -550,7 +650,7 @@ export class AudioHelper extends EventEmitter {
     try {
       const { execSync } = require('child_process');
       execSync('which rec', { stdio: 'pipe' });
-      
+
       // 'rec' is available, proceed with mic package
       const micConfig = {
         rate: this.audioConfig.sampleRate,
@@ -588,7 +688,7 @@ export class AudioHelper extends EventEmitter {
 
   private async startSystemAudioCapture(): Promise<void> {
     const platform = os.platform();
-    
+
     try {
       if (platform === 'darwin') {
         await this.startMacOSSystemAudio();
@@ -606,20 +706,20 @@ export class AudioHelper extends EventEmitter {
   private async startMacOSSystemAudio(): Promise<void> {
     try {
       console.log('Starting enhanced macOS system audio capture for response audio...');
-      
+
       // First check if BlackHole is available
       const verification = await this.blackHoleManager.verifyInstallation();
-      
+
       if (verification.isInstalled && verification.devicesFound > 0) {
         // Enhanced system audio capture with multi-output monitoring
         await this.startEnhancedSystemAudioCapture();
-        
+
         const device = this.blackHoleManager.getBestDevice();
         console.log(`Enhanced system audio capture started with device: ${device?.name || 'Unknown'}`);
-        
+
       } else {
         console.log('BlackHole not configured, attempting auto-setup...');
-        
+
         // Try to auto-setup BlackHole for better system audio capture
         try {
           await this.autoSetupBlackHole();
@@ -629,10 +729,10 @@ export class AudioHelper extends EventEmitter {
           await this.startFallbackSystemAudio();
         }
       }
-      
+
     } catch (error) {
       console.error('Enhanced system audio capture failed:', error);
-      
+
       // Final fallback to traditional method
       console.log('Falling back to traditional FFmpeg method...');
       await this.startFallbackSystemAudio();
@@ -645,7 +745,7 @@ export class AudioHelper extends EventEmitter {
    */
   private async startEnhancedSystemAudioCapture(): Promise<void> {
     console.log('🔊 Starting enhanced system audio capture for all app outputs...');
-    
+
     try {
       // Get the primary BlackHole device for system audio monitoring
       const blackHoleDevice = this.blackHoleManager.getBestDevice();
@@ -710,7 +810,7 @@ export class AudioHelper extends EventEmitter {
       }, 5000);
 
       console.log('✅ Enhanced system audio capture started successfully');
-      
+
     } catch (error) {
       console.error('Failed to start enhanced system audio capture:', error);
       throw error;
@@ -723,12 +823,12 @@ export class AudioHelper extends EventEmitter {
   private handleEnhancedSystemAudioData(data: Buffer): void {
     // Process system audio data immediately for real-time transcription
     this.handleSystemAudioData(data);
-    
+
     // Also send to live transcription for immediate processing
     if (this.isLiveTranscriptionEnabled && this.liveTranscriptionManager) {
       this.liveTranscriptionManager.processAudioData(data);
     }
-    
+
     // Emit system audio event for UI feedback
     this.emit('systemAudioData', {
       timestamp: Date.now(),
@@ -742,22 +842,22 @@ export class AudioHelper extends EventEmitter {
    */
   private async restartSystemAudioCapture(): Promise<void> {
     if (!this.isRecording) return;
-    
+
     console.log('🔄 Restarting system audio capture...');
-    
+
     try {
       // Clean up current process
       if (this.systemAudioProcess && !this.systemAudioProcess.killed) {
         this.systemAudioProcess.kill('SIGTERM');
         this.systemAudioProcess = null;
       }
-      
+
       // Brief pause before restart
       await new Promise(resolve => setTimeout(resolve, 500));
-      
+
       // Restart system audio capture
       await this.startMacOSSystemAudio();
-      
+
       console.log('✅ System audio capture restarted successfully');
     } catch (error) {
       console.error('Failed to restart system audio capture:', error);
@@ -771,21 +871,21 @@ export class AudioHelper extends EventEmitter {
    */
   private async autoSetupBlackHole(): Promise<void> {
     console.log('🔧 Attempting auto-setup of BlackHole...');
-    
+
     try {
       // Initialize BlackHole manager if not already done
       await this.blackHoleManager.initialize();
-      
+
       // Try to ensure BlackHole is available
       await this.blackHoleManager.initialize();
-      
+
       console.log('✅ BlackHole auto-setup completed successfully');
       // Re-verify installation
       const verification = await this.blackHoleManager.verifyInstallation();
       if (!verification.isInstalled) {
         throw new Error('BlackHole installation verification failed');
       }
-      
+
     } catch (error) {
       console.error('BlackHole auto-setup failed:', error);
       throw error;
@@ -794,9 +894,9 @@ export class AudioHelper extends EventEmitter {
 
   private async startFallbackSystemAudio(): Promise<void> {
     const device = this.audioConfig.systemAudioDevice || 'BlackHole 2ch';
-    
+
     console.log(`Attempting fallback system audio capture with device: ${device}`);
-    
+
     this.systemAudioProcess = spawn('ffmpeg', [
       '-f', 'avfoundation',
       '-i', `:${device}`,
@@ -814,7 +914,7 @@ export class AudioHelper extends EventEmitter {
       // FFmpeg outputs status to stderr
       const output = data.toString();
       console.log('FFmpeg stderr output:', output);
-      
+
       if (output.includes('Audio device not found')) {
         console.error(`Audio device not found: ${device}`);
         console.log('Attempting to re-detect available devices...');
@@ -843,7 +943,7 @@ export class AudioHelper extends EventEmitter {
 
   private async startWindowsSystemAudio(): Promise<void> {
     console.log('🔊 Starting enhanced Windows system audio capture...');
-    
+
     try {
       // Try multiple Windows audio capture methods for comprehensive system audio
       const audioSources = [
@@ -853,13 +953,13 @@ export class AudioHelper extends EventEmitter {
         'Wave Out Mix',
         'Speakers'
       ];
-      
+
       let captureStarted = false;
-      
+
       for (const source of audioSources) {
         try {
           console.log(`Attempting Windows audio capture with: ${source}`);
-          
+
           // Enhanced Windows audio capture with WASAPI for better system audio
           const args = source === 'WASAPI' ? [
             '-f', 'wasapi',
@@ -878,25 +978,25 @@ export class AudioHelper extends EventEmitter {
             '-filter:a', 'volume=1.1',
             '-'
           ];
-          
+
           this.systemAudioProcess = spawn('ffmpeg', args);
-          
+
           let dataReceived = false;
           let lastDataTime = Date.now();
-          
+
           this.systemAudioProcess.stdout?.on('data', (data: Buffer) => {
             dataReceived = true;
             lastDataTime = Date.now();
             this.handleEnhancedSystemAudioData(data);
           });
-          
+
           this.systemAudioProcess.stderr?.on('data', (data: Buffer) => {
             const output = data.toString();
             if (output.includes('error') || output.includes('Error') || output.includes('failed')) {
               console.error(`Windows audio capture error with ${source}:`, output);
             }
           });
-          
+
           this.systemAudioProcess.on('error', (error: any) => {
             console.error(`Windows system audio error with ${source}:`, error);
             if (!captureStarted) {
@@ -906,7 +1006,7 @@ export class AudioHelper extends EventEmitter {
             // Auto-restart if capture was working
             setTimeout(() => this.restartWindowsSystemAudio(), 1000);
           });
-          
+
           // Test if this source works
           await new Promise((resolve, reject) => {
             const timeout = setTimeout(() => {
@@ -918,16 +1018,16 @@ export class AudioHelper extends EventEmitter {
                 resolve(true);
               }
             }, 2000);
-            
+
             this.systemAudioProcess.on('error', () => {
               clearTimeout(timeout);
               reject(new Error(`Failed to start with ${source}`));
             });
           });
-          
+
           // If we get here, capture started successfully
           break;
-          
+
         } catch (sourceError) {
           console.log(`${source} failed, trying next source...`);
           if (this.systemAudioProcess) {
@@ -936,11 +1036,11 @@ export class AudioHelper extends EventEmitter {
           }
         }
       }
-      
+
       if (!captureStarted) {
         throw new Error('All Windows audio capture methods failed');
       }
-      
+
       // Monitor for continuous capture
       const healthCheck = setInterval(() => {
         if (this.isRecording && this.systemAudioProcess) {
@@ -949,30 +1049,30 @@ export class AudioHelper extends EventEmitter {
           clearInterval(healthCheck);
         }
       }, 5000);
-      
+
     } catch (error) {
       console.error('Enhanced Windows system audio capture failed:', error);
       throw error;
     }
   }
-  
+
   /**
    * Restart Windows system audio capture
    */
   private async restartWindowsSystemAudio(): Promise<void> {
     if (!this.isRecording) return;
-    
+
     console.log('🔄 Restarting Windows system audio capture...');
-    
+
     try {
       if (this.systemAudioProcess && !this.systemAudioProcess.killed) {
         this.systemAudioProcess.kill('SIGTERM');
         this.systemAudioProcess = null;
       }
-      
+
       await new Promise(resolve => setTimeout(resolve, 500));
       await this.startWindowsSystemAudio();
-      
+
       console.log('✅ Windows system audio capture restarted');
     } catch (error) {
       console.error('Failed to restart Windows system audio:', error);
@@ -982,7 +1082,7 @@ export class AudioHelper extends EventEmitter {
 
   private async startLinuxSystemAudio(): Promise<void> {
     console.log('🔊 Starting enhanced Linux system audio capture...');
-    
+
     try {
       // Linux audio capture methods in order of preference
       const linuxMethods = [
@@ -999,31 +1099,31 @@ export class AudioHelper extends EventEmitter {
           args: ['-f', 'alsa', '-i', 'hw:0,0', '-ar', this.audioConfig.sampleRate.toString(), '-ac', this.audioConfig.channels.toString(), '-f', 's16le', '-filter:a', 'volume=1.1', '-']
         }
       ];
-      
+
       let captureStarted = false;
-      
+
       for (const method of linuxMethods) {
         try {
           console.log(`Attempting Linux audio capture with: ${method.name}`);
-          
+
           this.systemAudioProcess = spawn('ffmpeg', method.args);
-          
+
           let dataReceived = false;
           let lastDataTime = Date.now();
-          
+
           this.systemAudioProcess.stdout?.on('data', (data: Buffer) => {
             dataReceived = true;
             lastDataTime = Date.now();
             this.handleEnhancedSystemAudioData(data);
           });
-          
+
           this.systemAudioProcess.stderr?.on('data', (data: Buffer) => {
             const output = data.toString();
             if (output.includes('error') || output.includes('Error') || output.includes('failed')) {
               console.error(`Linux audio capture error with ${method.name}:`, output);
             }
           });
-          
+
           this.systemAudioProcess.on('error', (error: any) => {
             console.error(`Linux system audio error with ${method.name}:`, error);
             if (!captureStarted) {
@@ -1032,7 +1132,7 @@ export class AudioHelper extends EventEmitter {
             // Auto-restart if capture was working
             setTimeout(() => this.restartLinuxSystemAudio(), 1000);
           });
-          
+
           // Test if this method works
           await new Promise((resolve, reject) => {
             const timeout = setTimeout(() => {
@@ -1044,16 +1144,16 @@ export class AudioHelper extends EventEmitter {
                 resolve(true);
               }
             }, 2000);
-            
+
             this.systemAudioProcess.on('error', () => {
               clearTimeout(timeout);
               reject(new Error(`Failed to start with ${method.name}`));
             });
           });
-          
+
           // If we get here, capture started successfully
           break;
-          
+
         } catch (methodError) {
           console.log(`${method.name} failed, trying next method...`);
           if (this.systemAudioProcess) {
@@ -1062,11 +1162,11 @@ export class AudioHelper extends EventEmitter {
           }
         }
       }
-      
+
       if (!captureStarted) {
         throw new Error('All Linux audio capture methods failed');
       }
-      
+
       // Monitor for continuous capture
       const healthCheck = setInterval(() => {
         if (this.isRecording && this.systemAudioProcess) {
@@ -1075,30 +1175,30 @@ export class AudioHelper extends EventEmitter {
           clearInterval(healthCheck);
         }
       }, 5000);
-      
+
     } catch (error) {
       console.error('Enhanced Linux system audio capture failed:', error);
       throw error;
     }
   }
-  
+
   /**
    * Restart Linux system audio capture
    */
   private async restartLinuxSystemAudio(): Promise<void> {
     if (!this.isRecording) return;
-    
+
     console.log('🔄 Restarting Linux system audio capture...');
-    
+
     try {
       if (this.systemAudioProcess && !this.systemAudioProcess.killed) {
         this.systemAudioProcess.kill('SIGTERM');
         this.systemAudioProcess = null;
       }
-      
+
       await new Promise(resolve => setTimeout(resolve, 500));
       await this.startLinuxSystemAudio();
-      
+
       console.log('✅ Linux system audio capture restarted');
     } catch (error) {
       console.error('Failed to restart Linux system audio:', error);
@@ -1108,7 +1208,7 @@ export class AudioHelper extends EventEmitter {
 
   private handleLiveTranscriptionResult(result: LiveTranscriptionResult): void {
     console.log(`🎯 Live transcription: "${result.text}" (${result.isFinal ? 'final' : 'interim'}, ${result.confidence.toFixed(2)} confidence)`);
-    
+
     // Emit live transcription event
     this.emit('liveTranscription', {
       text: result.text,
@@ -1128,24 +1228,24 @@ export class AudioHelper extends EventEmitter {
 
   private handleMicrophoneData(data: Buffer): void {
     // Microphone data received (reduced logging)
-    
+
     // Send to live transcription for real-time processing (highest priority)
     if (this.isLiveTranscriptionEnabled && this.liveTranscriptionManager.getStatus().isStreaming) {
       this.liveTranscriptionManager.processAudioData(data);
     }
-    
+
     // Also add to traditional buffer for fallback - with size limit
     this.transcriptionBuffer.push(data);
-    
+
     // Prevent memory issues by limiting buffer size
     if (this.transcriptionBuffer.length > this.maxBufferSize) {
       this.transcriptionBuffer = this.transcriptionBuffer.slice(-this.maxBufferSize);
     }
-    
+
     // Calculate audio level from the buffer for waveform visualization
     const audioLevel = this.calculateAudioLevel(data);
     this.emit('audioLevel', { speaker: 'microphone', level: audioLevel, timestamp: Date.now() });
-    
+
     // Process traditional transcription buffer only if live transcription is disabled
     const now = Date.now();
     if (!this.isLiveTranscriptionEnabled && (now - this.lastTranscriptionTime > 2000 || this.transcriptionBuffer.length > 10)) {
@@ -1159,14 +1259,14 @@ export class AudioHelper extends EventEmitter {
     if (this.isLiveTranscriptionEnabled && this.liveTranscriptionManager.getStatus().isStreaming) {
       this.liveTranscriptionManager.processAudioData(data);
     }
-    
+
     // Similar to microphone data but tagged as system
     this.transcriptionBuffer.push(data);
-    
+
     // Calculate audio level from the buffer for waveform visualization
     const audioLevel = this.calculateAudioLevel(data);
     this.emit('audioLevel', { speaker: 'system', level: audioLevel, timestamp: Date.now() });
-    
+
     // Process traditional transcription buffer only if live transcription is disabled
     const now = Date.now();
     if (!this.isLiveTranscriptionEnabled && (now - this.lastTranscriptionTime > 2000 || this.transcriptionBuffer.length > 10)) {
@@ -1176,25 +1276,25 @@ export class AudioHelper extends EventEmitter {
 
   private calculateAudioLevel(buffer: Buffer): number {
     if (buffer.length === 0) return 0;
-    
+
     // Convert buffer to 16-bit signed integers and calculate RMS
     let sum = 0;
     let samples = 0;
-    
+
     // Assuming 16-bit signed little-endian audio data
     for (let i = 0; i < buffer.length - 1; i += 2) {
       const sample = buffer.readInt16LE(i);
       sum += sample * sample;
       samples++;
     }
-    
+
     if (samples === 0) return 0;
-    
+
     // Calculate RMS and normalize to 0-1 range
     const rms = Math.sqrt(sum / samples);
     const maxValue = 32767; // Max value for 16-bit signed integer
     const normalizedLevel = Math.min(rms / maxValue, 1.0);
-    
+
     // Apply some smoothing and scaling for better visualization
     return Math.pow(normalizedLevel, 0.5) * 0.8; // Square root for perceptual scaling
   }
@@ -1212,13 +1312,13 @@ export class AudioHelper extends EventEmitter {
       this.lastTranscriptionTime = Date.now();
 
       const transcription = await this.transcribeAudio(audioData, speaker);
-      
+
       if (transcription && transcription.text.trim()) {
         console.log('Transcription result:', transcription.text, 'from', transcription.speaker);
         this.handleTranscription(transcription);
       } else {
         console.log('No transcription result or empty text');
-        
+
         // Send a test question transcription for demo purposes
         const testQuestions = [
           "What is the time complexity of bubble sort?",
@@ -1228,7 +1328,7 @@ export class AudioHelper extends EventEmitter {
           "Tell me about your experience with React hooks"
         ];
         const randomQuestion = testQuestions[Math.floor(Math.random() * testQuestions.length)];
-        
+
         const testTranscription: TranscriptionResult = {
           text: speaker === 'system' ? randomQuestion : `I think the answer is...`,
           confidence: 0.8,
@@ -1242,7 +1342,7 @@ export class AudioHelper extends EventEmitter {
       }
     } catch (error) {
       console.error('Failed to process transcription buffer:', error);
-      
+
       // Send error transcription for testing
       const errorTranscription: TranscriptionResult = {
         text: `Audio detected from ${speaker} (transcription failed)`,
@@ -1258,15 +1358,36 @@ export class AudioHelper extends EventEmitter {
 
   private async transcribeAudio(audioBuffer: Buffer, speaker: 'system' | 'microphone'): Promise<TranscriptionResult | null> {
     try {
-      const provider = this.transcriptionProviders.get(this.selectedTranscriptionProvider);
-      if (!provider || !provider.isAvailable) {
-        throw new Error(`Transcription provider ${this.selectedTranscriptionProvider} not available`);
-      }
-
       let transcriptionText = '';
       let confidence = 0;
 
-      // Try fastest method first - offline speech recognition
+      // Priority 1: Whisper.cpp Local (FREE & OFFLINE)
+      if (this.isWhisperEnabled && this.isWhisperInitialized) {
+        try {
+          console.log('🎤 Attempting Whisper.cpp local transcription (FREE)...');
+          const whisperResult = await this.whisperTranscriptionManager.transcribe(audioBuffer);
+
+          if (whisperResult && whisperResult.text && whisperResult.text.trim().length > 0) {
+            console.log(`✅ Whisper transcription successful: "${whisperResult.text}"`);
+            transcriptionText = whisperResult.text;
+            confidence = whisperResult.confidence;
+
+            return {
+              text: transcriptionText,
+              confidence,
+              isFinal: true,
+              timestamp: Date.now(),
+              speaker,
+              language: whisperResult.language || 'en-US'
+            };
+          }
+        } catch (whisperError: any) {
+          console.warn('⚠️ Whisper transcription failed:', whisperError?.message || whisperError);
+          console.log('💡 Falling back to cloud providers...');
+        }
+      }
+
+      // Priority 2: Fast platform-specific offline method
       try {
         console.log('Attempting fast offline transcription...');
         const fastResult = await this.transcribeWithFastMethod(audioBuffer);
@@ -1277,11 +1398,26 @@ export class AudioHelper extends EventEmitter {
         } else {
           throw new Error('Fast transcription returned empty result');
         }
-      } catch (fastError) {
-        console.log('Fast transcription failed, using cloud provider:', fastError.message);
-        
-        // Fallback to cloud providers - Google Speech-to-Text is primary
-        if (this.selectedTranscriptionProvider === 'google') {
+      } catch (fastError: any) {
+        console.log('Fast transcription failed, trying cloud providers:', fastError?.message);
+
+        // Priority 3: Cloud providers (Google > OpenAI)
+        const provider = this.transcriptionProviders.get(this.selectedTranscriptionProvider);
+
+        if (this.selectedTranscriptionProvider === 'whisper-local') {
+          // Whisper already failed, try Google
+          console.log('Whisper-local selected but failed, trying Google...');
+          try {
+            const result = await this.transcribeWithGoogle(audioBuffer);
+            transcriptionText = result.text;
+            confidence = result.confidence;
+          } catch (googleError: any) {
+            console.log('Google also failed, trying OpenAI...');
+            const result = await this.transcribeWithOpenAI(audioBuffer);
+            transcriptionText = result.text;
+            confidence = result.confidence;
+          }
+        } else if (this.selectedTranscriptionProvider === 'google') {
           const result = await this.transcribeWithGoogle(audioBuffer);
           transcriptionText = result.text;
           confidence = result.confidence;
@@ -1290,12 +1426,16 @@ export class AudioHelper extends EventEmitter {
           transcriptionText = result.text;
           confidence = result.confidence;
         } else {
-          // Final fallback to Google if no provider is set
-          console.log('No provider set, defaulting to Google Speech-to-Text');
+          // Final fallback to Google if no valid provider
+          console.log('No valid provider set, defaulting to Google Speech-to-Text');
           const result = await this.transcribeWithGoogle(audioBuffer);
           transcriptionText = result.text;
           confidence = result.confidence;
         }
+      }
+
+      if (!transcriptionText || transcriptionText.trim().length === 0) {
+        return null;
       }
 
       return {
@@ -1319,7 +1459,7 @@ export class AudioHelper extends EventEmitter {
   private async transcribeWithFastMethod(audioBuffer: Buffer): Promise<{ text: string; confidence: number }> {
     try {
       console.log('Using fast transcription method...');
-      
+
       // For fastest transcription, use platform-specific speech recognition
       if (process.platform === 'darwin') {
         // macOS: Use built-in speech recognition
@@ -1341,24 +1481,24 @@ export class AudioHelper extends EventEmitter {
     const { spawn } = require('child_process');
     const fs = require('fs');
     const path = require('path');
-    
+
     return new Promise((resolve, reject) => {
       try {
         // Create temporary WAV file
         const tempFile = path.join(this.tempDir, `fast_audio_${Date.now()}.wav`);
         const wavBuffer = this.createWavFile(audioBuffer, this.audioConfig.sampleRate, this.audioConfig.channels);
         fs.writeFileSync(tempFile, wavBuffer);
-        
+
         // Use macOS built-in speech recognition (if available)
         // Note: This is a simplified approach - in reality, macOS doesn't have a direct command-line speech-to-text
         // So we'll use a different approach - convert to a format that might work with available tools
-        
+
         // For now, let's simulate fast processing and fall back to cloud
         setTimeout(() => {
           fs.unlinkSync(tempFile);
           reject(new Error('macOS fast transcription not implemented, using cloud fallback'));
         }, 100);
-        
+
       } catch (error) {
         reject(error);
       }
@@ -1369,14 +1509,14 @@ export class AudioHelper extends EventEmitter {
     const { spawn } = require('child_process');
     const fs = require('fs');
     const path = require('path');
-    
+
     return new Promise((resolve, reject) => {
       try {
         // Create temporary WAV file
         const tempFile = path.join(this.tempDir, `fast_audio_${Date.now()}.wav`);
         const wavBuffer = this.createWavFile(audioBuffer, this.audioConfig.sampleRate, this.audioConfig.channels);
         fs.writeFileSync(tempFile, wavBuffer);
-        
+
         // Use Windows Speech Recognition via PowerShell
         const psScript = `
           Add-Type -AssemblyName System.Speech
@@ -1387,22 +1527,22 @@ export class AudioHelper extends EventEmitter {
           $result = $recognizer.Recognize()
           if ($result) { $result.Text } else { "" }
         `;
-        
+
         const psProcess = spawn('powershell', ['-Command', psScript]);
         let output = '';
         let errorOutput = '';
-        
+
         psProcess.stdout.on('data', (data: any) => {
           output += data.toString();
         });
-        
+
         psProcess.stderr.on('data', (data: any) => {
           errorOutput += data.toString();
         });
-        
+
         psProcess.on('close', (code: any) => {
           fs.unlinkSync(tempFile);
-          
+
           if (code === 0 && output.trim()) {
             console.log('Windows fast transcription successful:', output.trim());
             resolve({
@@ -1413,12 +1553,12 @@ export class AudioHelper extends EventEmitter {
             reject(new Error('Windows speech recognition failed or returned empty result'));
           }
         });
-        
+
         psProcess.on('error', (error: any) => {
           fs.unlinkSync(tempFile);
           reject(error);
         });
-        
+
         // Timeout after 5 seconds
         setTimeout(() => {
           psProcess.kill();
@@ -1427,7 +1567,7 @@ export class AudioHelper extends EventEmitter {
           }
           reject(new Error('Windows speech recognition timeout'));
         }, 5000);
-        
+
       } catch (error) {
         reject(error);
       }
@@ -1475,10 +1615,10 @@ export class AudioHelper extends EventEmitter {
 
     const wavBuffer = Buffer.concat([header, pcmBuffer]);
     console.log(`WAV file created: header=${header.length} bytes, data=${dataLength} bytes, total=${wavBuffer.length} bytes`);
-    
+
     // Log first few bytes of the WAV header for verification
     console.log('WAV header first 12 bytes:', wavBuffer.slice(0, 12).toString('hex'));
-    
+
     return wavBuffer;
   }
 
@@ -1508,11 +1648,11 @@ export class AudioHelper extends EventEmitter {
       const tempFile = path.join(this.tempDir, `audio_${Date.now()}.wav`);
       const wavBuffer = this.createWavFile(audioBuffer, this.audioConfig.sampleRate, this.audioConfig.channels);
       fs.writeFileSync(tempFile, wavBuffer);
-      
+
       // Check if the temp file exists and is readable
       if (fs.existsSync(tempFile)) {
         const stats = fs.statSync(tempFile);
-        
+
         // Ensure file is not empty
         if (stats.size < 100) {
           console.log('WAV file too small, skipping transcription');
@@ -1523,7 +1663,7 @@ export class AudioHelper extends EventEmitter {
 
       // Use direct HTTP request instead of ai service to avoid FormData issues
       const response = await this.directOpenAITranscription(tempFile, apiKey);
-      
+
       // Clean up temp file
       fs.unlinkSync(tempFile);
 
@@ -1540,24 +1680,24 @@ export class AudioHelper extends EventEmitter {
   private async directOpenAITranscription(audioFilePath: string, apiKey: string): Promise<{ text: string }> {
     const FormData = require('form-data');
     const https = require('https');
-    
+
     return new Promise((resolve, reject) => {
       const form = new FormData();
-      
+
       // Add file as stream with proper filename and content type
       const fileStream = fs.createReadStream(audioFilePath);
       form.append('file', fileStream, {
         filename: 'audio.wav',
         contentType: 'audio/wav'
       });
-      
+
       // Add other required fields
       form.append('model', 'whisper-1');
       form.append('language', 'en');
       form.append('response_format', 'json');
-      
+
       console.log('Direct OpenAI request - preparing form data');
-      
+
       const options = {
         hostname: 'api.openai.com',
         port: 443,
@@ -1568,30 +1708,30 @@ export class AudioHelper extends EventEmitter {
           ...form.getHeaders()
         }
       };
-      
+
       console.log('Making direct HTTPS request to OpenAI...');
-      
+
       const req = https.request(options, (res: any) => {
         console.log('OpenAI response status:', res.statusCode);
         console.log('OpenAI response headers:', res.headers);
-        
+
         let data = '';
         res.setEncoding('utf8');
-        
+
         res.on('data', (chunk: any) => {
           data += chunk;
         });
-        
+
         res.on('end', () => {
           console.log('OpenAI response received, length:', data.length);
           console.log('Response preview:', data.substring(0, 200));
-          
+
           if (res.statusCode !== 200) {
             console.error('OpenAI error response:', data);
             reject(new Error(`OpenAI API error: ${res.statusCode} - ${data}`));
             return;
           }
-          
+
           try {
             const result = JSON.parse(data);
             console.log('OpenAI transcription successful:', result.text?.substring(0, 100) + '...');
@@ -1602,21 +1742,21 @@ export class AudioHelper extends EventEmitter {
           }
         });
       });
-      
+
       req.on('error', (error: any) => {
         console.error('Request error:', error);
         reject(error);
       });
-      
+
       // Pipe the form data to the request
       form.pipe(req);
-      
+
       // Handle form errors
       form.on('error', (error: any) => {
         console.error('Form error:', error);
         reject(error);
       });
-      
+
       // Set timeout
       req.setTimeout(30000, () => {
         req.destroy();
@@ -1639,7 +1779,7 @@ export class AudioHelper extends EventEmitter {
 
       // Use the Google transcription from AI service
       const response = await this.aiService.transcribeAudio(audioBuffer, 'google', apiKey);
-      
+
       return {
         text: response.text || '',
         confidence: 0.85 // Google generally provides good accuracy
@@ -1653,19 +1793,19 @@ export class AudioHelper extends EventEmitter {
   private async handleTranscription(transcription: TranscriptionResult): Promise<void> {
     console.log('Handling transcription:', transcription);
     this.emit('transcriptionReceived', transcription);
-    
+
     // Update current transcript
     this.currentTranscript += `[${transcription.speaker}] ${transcription.text} `;
-    
+
     // For testing: detect questions from any source including simulated ones
     const isQuestion = this.isLikelyQuestion(transcription.text);
     console.log('Is this likely a question?', isQuestion, 'Text:', transcription.text);
-    
+
     if (isQuestion) {
       console.log('Processing detected question:', transcription.text);
       await this.handleDetectedQuestion(transcription.text);
     }
-    
+
     // If this is user's microphone response after a suggested answer
     if (transcription.speaker === 'microphone' && this.isProcessingQuestion) {
       await this.handleUserResponse(transcription.text);
@@ -1678,32 +1818,32 @@ export class AudioHelper extends EventEmitter {
       'can you', 'could you', 'would you', 'do you', 'did you', 'will you',
       'are you', 'have you', 'explain', 'describe', 'tell me', 'show me'
     ];
-    
+
     const questionMarkers = ['?', 'explain', 'describe'];
-    
+
     const lowerText = text.toLowerCase().trim();
-    
+
     // Check for question words at the beginning
-    const startsWithQuestion = questionWords.some(word => 
+    const startsWithQuestion = questionWords.some(word =>
       lowerText.startsWith(word + ' ') || lowerText.startsWith(word + "'")
     );
-    
+
     // Check for question markers
-    const hasQuestionMarkers = questionMarkers.some(marker => 
+    const hasQuestionMarkers = questionMarkers.some(marker =>
       lowerText.includes(marker)
     );
-    
+
     // Check for question mark
     const endsWithQuestionMark = lowerText.endsWith('?');
-    
+
     // Check for imperative sentences that might be questions
     const imperativeQuestions = [
       'implement', 'write', 'create', 'build', 'design', 'solve'
     ];
-    const isImperativeQuestion = imperativeQuestions.some(word => 
+    const isImperativeQuestion = imperativeQuestions.some(word =>
       lowerText.includes(word)
     );
-    
+
     return startsWithQuestion || hasQuestionMarkers || endsWithQuestionMark || isImperativeQuestion;
   }
 
@@ -1713,17 +1853,17 @@ export class AudioHelper extends EventEmitter {
       'class', 'method', 'variable', 'array', 'object', 'database', 'api', 'framework',
       'library', 'implement', 'debug', 'test', 'compile', 'runtime', 'memory'
     ];
-    
+
     const behavioralKeywords = [
       'experience', 'challenge', 'difficult', 'team', 'conflict', 'leadership',
       'project', 'deadline', 'failure', 'success', 'weakness', 'strength'
     ];
-    
+
     const lowerText = questionText.toLowerCase();
-    
+
     const hasTechnical = technicalKeywords.some(keyword => lowerText.includes(keyword));
     const hasBehavioral = behavioralKeywords.some(keyword => lowerText.includes(keyword));
-    
+
     if (hasTechnical) return 'technical';
     if (hasBehavioral) return 'behavioral';
     return 'general';
@@ -1736,10 +1876,10 @@ export class AudioHelper extends EventEmitter {
 
     try {
       this.isProcessingQuestion = true;
-      
+
       const questionType = this.classifyQuestionType(questionText);
       const suggestedAnswer = await this.generateSuggestedAnswer(questionText, questionType);
-      
+
       const interaction: ConversationInteraction = {
         id: this.generateInteractionId(),
         question: questionText,
@@ -1752,7 +1892,7 @@ export class AudioHelper extends EventEmitter {
       };
 
       this.conversations.push(interaction);
-      
+
       // Emit the detected question and suggested answer
       this.emit('questionDetected', {
         question: questionText,
@@ -1779,7 +1919,7 @@ export class AudioHelper extends EventEmitter {
 
     const lowerQuestion = question.toLowerCase().trim();
     const exactMatch = testResponses[lowerQuestion];
-    
+
     if (exactMatch) {
       console.log('Using test response for question:', question);
       return exactMatch;
@@ -1792,20 +1932,20 @@ export class AudioHelper extends EventEmitter {
 
     try {
       let systemPrompt = '';
-      
+
       switch (questionType) {
         case 'technical':
           systemPrompt = `You are an expert software engineer helping someone answer a technical interview question. 
 Provide a clear, concise, and technically accurate answer. Include code examples if relevant.
 Focus on demonstrating strong technical knowledge and problem-solving skills.`;
           break;
-          
+
         case 'behavioral':
           systemPrompt = `You are a career coach helping someone answer a behavioral interview question.
 Provide a structured answer using the STAR method (Situation, Task, Action, Result).
 Make the answer professional, authentic, and demonstrate key soft skills.`;
           break;
-          
+
         default:
           systemPrompt = `You are an interview coach helping someone answer a general interview question.
 Provide a professional, well-structured answer that demonstrates competence and confidence.`;
@@ -1815,7 +1955,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
         { role: 'system', content: systemPrompt },
         { role: 'user', content: `Question: "${question}"` }
       ];
-      
+
       const response = await this.aiService.sendChatMessage(messages);
       return response.success ? response.data.trim() : 'Unable to generate answer suggestion';
     } catch (error) {
@@ -1826,16 +1966,16 @@ Provide a professional, well-structured answer that demonstrates competence and 
 
   private async handleUserResponse(responseText: string): Promise<void> {
     const lastInteraction = this.conversations[this.conversations.length - 1];
-    
+
     if (lastInteraction && !lastInteraction.userResponse) {
       lastInteraction.userResponse = responseText;
-      
+
       this.emit('userResponseRecorded', {
         interactionId: lastInteraction.id,
         response: responseText
       });
     }
-    
+
     this.isProcessingQuestion = false;
   }
 
@@ -1923,7 +2063,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
   public async playAIResponse(text: string): Promise<void> {
     try {
       console.log('AudioHelper: Playing AI response through system audio:', text);
-      
+
       // Use system text-to-speech and route to BlackHole or system output
       if (process.platform === 'darwin') {
         // macOS: Use built-in say command and route to BlackHole
@@ -1935,7 +2075,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
         // Linux: Use espeak if available
         await this.playResponseLinux(text);
       }
-      
+
       console.log('AudioHelper: AI response playback completed');
     } catch (error) {
       console.error('AudioHelper: Error playing AI response:', error);
@@ -1945,7 +2085,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
 
   private async playResponseMacOS(text: string): Promise<void> {
     const { spawn } = require('child_process');
-    
+
     return new Promise((resolve, reject) => {
       // Use macOS say command with audio output routing
       // This routes audio to the default output device which can be set to BlackHole
@@ -1954,7 +2094,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
         '-r', '180',   // Speaking rate (words per minute)
         text
       ]);
-      
+
       sayProcess.on('close', (code: any) => {
         if (code === 0) {
           console.log('macOS say command completed successfully');
@@ -1963,7 +2103,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
           reject(new Error(`macOS say command failed with code ${code}`));
         }
       });
-      
+
       sayProcess.on('error', (error: any) => {
         console.error('macOS say command error:', error);
         reject(error);
@@ -1973,7 +2113,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
 
   private async playResponseWindows(text: string): Promise<void> {
     const { spawn } = require('child_process');
-    
+
     return new Promise((resolve, reject) => {
       // Use PowerShell SAPI.SpVoice for Windows TTS
       const psScript = `
@@ -1983,9 +2123,9 @@ Provide a professional, well-structured answer that demonstrates competence and 
         $speak.Rate = 2
         $speak.Speak("${text.replace(/"/g, '""')}")
       `;
-      
+
       const psProcess = spawn('powershell', ['-Command', psScript]);
-      
+
       psProcess.on('close', (code: any) => {
         if (code === 0) {
           console.log('Windows PowerShell TTS completed successfully');
@@ -1994,7 +2134,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
           reject(new Error(`Windows PowerShell TTS failed with code ${code}`));
         }
       });
-      
+
       psProcess.on('error', (error: any) => {
         console.error('Windows PowerShell TTS error:', error);
         reject(error);
@@ -2004,7 +2144,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
 
   private async playResponseLinux(text: string): Promise<void> {
     const { spawn } = require('child_process');
-    
+
     return new Promise((resolve, reject) => {
       // Try to use espeak for Linux TTS
       const espeakProcess = spawn('espeak', [
@@ -2012,7 +2152,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
         '-v', 'en',  // Voice
         text
       ]);
-      
+
       espeakProcess.on('close', (code: any) => {
         if (code === 0) {
           console.log('Linux espeak completed successfully');
@@ -2021,7 +2161,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
           reject(new Error(`Linux espeak failed with code ${code}`));
         }
       });
-      
+
       espeakProcess.on('error', (error: any) => {
         console.error('Linux espeak error (may not be installed):', error);
         reject(error);
@@ -2031,7 +2171,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
 
   public updateAudioConfig(config: Partial<AudioConfig>): void {
     this.audioConfig = { ...this.audioConfig, ...config };
-    
+
     // Restart audio capture if currently recording
     if (this.isRecording) {
       this.stopAudioCapture().then(() => {
@@ -2110,7 +2250,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
   public async enableLiveTranscription(provider: 'google' | 'azure' | 'aws' | 'openai-realtime' = 'google'): Promise<void> {
     try {
       const apiKey = await this.getApiKeyForProvider(provider === 'google' ? 'google' : provider);
-      
+
       if (!apiKey) {
         throw new Error(`No API key found for ${provider}`);
       }
@@ -2122,7 +2262,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
       });
 
       this.isLiveTranscriptionEnabled = true;
-      
+
       if (this.isRecording) {
         await this.liveTranscriptionManager.startStreaming();
       }
@@ -2149,21 +2289,21 @@ Provide a professional, well-structured answer that demonstrates competence and 
 
   public async cleanup(): Promise<void> {
     await this.stopAudioCapture();
-    
+
     // Cleanup live transcription manager
     try {
       await this.liveTranscriptionManager.cleanup();
     } catch (error) {
       console.error('Failed to cleanup live transcription manager:', error);
     }
-    
+
     // Cleanup BlackHole manager
     try {
       this.blackHoleManager.cleanup();
     } catch (error) {
       console.error('Failed to cleanup BlackHole manager:', error);
     }
-    
+
     // Clean up temporary files
     try {
       if (fs.existsSync(this.tempDir)) {
@@ -2178,19 +2318,19 @@ Provide a professional, well-structured answer that demonstrates competence and 
    */
   private setupIntegratedAudioPipeline(): void {
     console.log('🔧 Setting up integrated audio processing pipeline...');
-    
+
     // Set up system-wide audio monitoring
     this.setupSystemWideAudioMonitoring();
-    
+
     // Set up audio quality monitoring
     this.setupAudioQualityMonitoring();
-    
+
     // Set up automatic transcription processing
     this.setupAutomaticTranscriptionProcessing();
-    
+
     console.log('✅ Integrated audio pipeline configured');
   }
-  
+
   /**
    * Setup system-wide audio monitoring to capture ALL app outputs
    */
@@ -2204,19 +2344,19 @@ Provide a professional, well-structured answer that demonstrates competence and 
       }
     }, 10000); // Check every 10 seconds
   }
-  
+
   /**
    * Detect new audio applications that might be producing system audio
    */
   private async detectNewAudioApplications(): Promise<void> {
     try {
       const platform = os.platform();
-      
+
       if (platform === 'darwin') {
         // macOS: Check for applications using audio
         const { execSync } = require('child_process');
         const audioApps = execSync('lsof +c 15 /dev/audio* 2>/dev/null || echo "No audio apps detected"', { encoding: 'utf8' });
-        
+
         if (audioApps.includes('chrome') || audioApps.includes('safari') || audioApps.includes('firefox')) {
           this.emit('audioApplicationDetected', { type: 'browser', apps: audioApps });
         }
@@ -2224,7 +2364,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
         // Windows: Check for applications using audio devices
         const { execSync } = require('child_process');
         const audioApps = execSync('powershell "Get-Process | Where-Object {$_.ProcessName -like \'*chrome*\' -or $_.ProcessName -like \'*firefox*\' -or $_.ProcessName -like \'*edge*\'}"', { encoding: 'utf8' });
-        
+
         if (audioApps.trim()) {
           this.emit('audioApplicationDetected', { type: 'browser', apps: audioApps });
         }
@@ -2233,29 +2373,29 @@ Provide a professional, well-structured answer that demonstrates competence and 
       // Silent fail - this is just monitoring
     }
   }
-  
+
   /**
    * Setup audio quality monitoring
    */
   private setupAudioQualityMonitoring(): void {
     let systemAudioSamples = 0;
     let micAudioSamples = 0;
-    
+
     const qualityCheck = setInterval(() => {
       if (this.isRecording) {
         const systemAudioRate = systemAudioSamples;
         const micAudioRate = micAudioSamples;
-        
+
         this.emit('audioQualityUpdate', {
           systemAudioRate,
           micAudioRate,
           timestamp: Date.now()
         });
-        
+
         // Reset counters
         systemAudioSamples = 0;
         micAudioSamples = 0;
-        
+
         // Check for audio issues
         if (systemAudioRate === 0 && micAudioRate === 0) {
           console.warn('⚠️ No audio data received from any source');
@@ -2265,12 +2405,12 @@ Provide a professional, well-structured answer that demonstrates competence and 
         clearInterval(qualityCheck);
       }
     }, 5000);
-    
+
     // Count samples for quality monitoring
     this.on('systemAudioData', () => systemAudioSamples++);
     this.on('microphoneData', () => micAudioSamples++);
   }
-  
+
   /**
    * Setup automatic transcription processing
    */
@@ -2279,7 +2419,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
     const transcriptionProcessor = setInterval(() => {
       if (this.isRecording && this.transcriptionBuffer.length > 0) {
         const timeSinceLastTranscription = Date.now() - this.lastTranscriptionTime;
-        
+
         // Process more frequently for system audio (response audio is priority)
         if (timeSinceLastTranscription > 1500) { // 1.5 seconds for system audio
           this.processTranscriptionBuffer('system');
@@ -2306,7 +2446,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
       fallbackMode: !this.isLiveTranscriptionEnabled
     };
   }
-  
+
   /**
    * Show setup instructions for Google Speech API
    */
@@ -2325,7 +2465,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
     console.log('\nAlternatively: The app will work with traditional transcription using OpenAI.');
     console.log('='.repeat(70));
   }
-  
+
   /**
    * Direct Google Speech-to-Text API transcription (fallback method)
    */
@@ -2333,18 +2473,18 @@ Provide a professional, well-structured answer that demonstrates competence and 
     const https = require('https');
     const fs = require('fs');
     const path = require('path');
-    
+
     return new Promise((resolve, reject) => {
       try {
         // Create temporary WAV file
         const tempFile = path.join(this.tempDir, `google_direct_${Date.now()}.wav`);
         const wavBuffer = this.createWavFile(audioBuffer, this.audioConfig.sampleRate, this.audioConfig.channels);
         fs.writeFileSync(tempFile, wavBuffer);
-        
+
         // Prepare the audio data for Google Speech API
         const audioData = fs.readFileSync(tempFile);
         const base64Audio = audioData.toString('base64');
-        
+
         const requestData = JSON.stringify({
           config: {
             encoding: 'WEBM_OPUS', // Use WEBM_OPUS for better compatibility
@@ -2371,7 +2511,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
             content: base64Audio
           }
         });
-        
+
         const options = {
           hostname: 'speech.googleapis.com',
           port: 443,
@@ -2382,30 +2522,30 @@ Provide a professional, well-structured answer that demonstrates competence and 
             'Content-Length': Buffer.byteLength(requestData)
           }
         };
-        
+
         const req = https.request(options, (res: any) => {
           let data = '';
-          
+
           res.on('data', (chunk: any) => {
             data += chunk;
           });
-          
+
           res.on('end', () => {
             // Clean up temp file
             fs.unlinkSync(tempFile);
-            
+
             try {
               const response = JSON.parse(data);
-              
+
               if (response.error) {
                 reject(new Error(`Google API Error: ${response.error.message}`));
                 return;
               }
-              
+
               if (response.results && response.results.length > 0) {
                 const result = response.results[0];
                 const alternative = result.alternatives[0];
-                
+
                 if (alternative && alternative.transcript) {
                   resolve({
                     text: alternative.transcript,
@@ -2422,7 +2562,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
             }
           });
         });
-        
+
         req.on('error', (error: any) => {
           // Clean up temp file on error
           if (fs.existsSync(tempFile)) {
@@ -2430,7 +2570,7 @@ Provide a professional, well-structured answer that demonstrates competence and 
           }
           reject(error);
         });
-        
+
         req.on('timeout', () => {
           // Clean up temp file on timeout
           if (fs.existsSync(tempFile)) {
@@ -2438,16 +2578,17 @@ Provide a professional, well-structured answer that demonstrates competence and 
           }
           reject(new Error('Google Speech API request timeout'));
         });
-        
+
         // Set timeout
         req.setTimeout(10000);
-        
+
         // Send the request
         req.write(requestData);
         req.end();
-        
+
       } catch (error) {
         reject(error);
       }
     });
-  }}
+  }
+}
