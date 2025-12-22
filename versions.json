@@ -1,0 +1,10 @@
+{
+    "global": "1.0.19",
+    "platforms": {
+        "windows": "1.0.19",
+        "macos": "1.0.19",
+        "linux": "1.0.19"
+    },
+    "lastUpdated": "2024-12-23T00:00:00Z",
+    "history": []
+}

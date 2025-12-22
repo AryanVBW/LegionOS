@@ -25,6 +25,11 @@
     "app:build:all": "npm run build:all",
     "setup:signing": "node scripts/setup-signing.js",
     "version": "node scripts/version.js",
+    "version:get": "node scripts/version-manager.js get",
+    "version:set": "node scripts/version-manager.js set",
+    "version:bump": "node scripts/version-manager.js bump",
+    "version:sync": "node scripts/version-manager.js sync",
+    "version:history": "node scripts/version-manager.js history",
     "watch": "tsc -p electron/tsconfig.json --watch"
   },
   "build": {
@@ -95,15 +100,9 @@
         }
       ],
       "icon": "assets/icons/win/icon.ico",
-      "certificateFile": "${WIN_CSC_LINK}",
-      "certificatePassword": "${WIN_CSC_KEY_PASSWORD}",
-      "signingHashAlgorithms": [
-        "sha256"
-      ],
-      "signDlls": true,
+      "cscLink": "${WIN_CSC_LINK}",
+      "cscKeyPassword": "${WIN_CSC_KEY_PASSWORD}",
       "verifyUpdateCodeSignature": true,
-      "rfc3161TimeStampServer": "http://timestamp.digicert.com",
-      "publisherName": "Nexus-V",
       "requestedExecutionLevel": "asInvoker"
     },
     "linux": {
@@ -141,11 +140,7 @@
       "category": "Development",
       "synopsis": "VoxKernel - Complexity ends here. An invisible AI-powered desktop application.",
       "description": "Nexus-V (VoxKernel) is a powerful desktop application with AI-powered analysis and solutions. Complexity ends here.",
-      "desktop": {
-        "Name": "Nexus-V",
-        "Comment": "VoxKernel - Complexity ends here.",
-        "Categories": "Development;Utility;"
-      },
+      "desktop": {},
       "maintainer": "The-Nexus-V and AryanVBW"
     },
     "publish": {
@@ -171,7 +166,7 @@
     "@types/diff": "^6.0.0",
     "@types/electron": "^1.4.38",
     "@types/electron-store": "^1.3.1",
-    "@types/node": "^22.9.0",
+    "@types/node": "^22.13.14",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/react-syntax-highlighter": "^15.5.13",
@@ -179,23 +174,23 @@
     "@types/uuid": "^9.0.8",
     "@typescript-eslint/eslint-plugin": "^8.14.0",
     "@typescript-eslint/parser": "^8.14.0",
-    "@vitejs/plugin-react": "^4.3.3",
+    "@vitejs/plugin-react": "^5.1.2",
     "autoprefixer": "^10.4.20",
     "concurrently": "^9.1.0",
     "cross-env": "^7.0.3",
     "dotenv": "^16.4.7",
     "dotenv-expand": "^11.0.7",
     "electron": "^39.2.4",
-    "electron-builder": "^25.1.8",
+    "electron-builder": "^26.0.12",
     "electron-is-dev": "^3.0.1",
     "postcss": "^8.4.49",
     "rimraf": "^6.0.1",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11",
-    "vite-plugin-electron": "^0.28.8",
+    "vite": "^7.3.0",
+    "vite-plugin-electron": "^0.29.0",
     "vite-plugin-electron-renderer": "^0.14.6",
-    "vitest": "^4.0.15",
+    "vitest": "^4.0.16",
     "wait-on": "^8.0.1"
   },
   "dependencies": {
