@@ -10,6 +10,7 @@ import { createClient, SupabaseClient, Session, User } from '@supabase/supabase-
 import { store } from './store'
 import { BrowserWindow, shell } from 'electron'
 import { secureSessionStorage } from './SecureSessionStorage'
+import { loggingService } from './LoggingService'
 
 // Supabase configuration
 const SUPABASE_URL = 'https://your-project.supabase.co'
@@ -142,10 +143,10 @@ export class SupabaseAuthManager {
    */
   private clearLegacyStorage(): void {
     try {
-      ;(store as any).delete(STORAGE_KEYS.ACCESS_TOKEN)
-      ;(store as any).delete(STORAGE_KEYS.REFRESH_TOKEN)
-      ;(store as any).delete(STORAGE_KEYS.SESSION)
-      ;(store as any).delete(STORAGE_KEYS.USER)
+      ; (store as any).delete(STORAGE_KEYS.ACCESS_TOKEN)
+        ; (store as any).delete(STORAGE_KEYS.REFRESH_TOKEN)
+        ; (store as any).delete(STORAGE_KEYS.SESSION)
+        ; (store as any).delete(STORAGE_KEYS.USER)
     } catch (error) {
       console.error('[SupabaseAuth] Failed to clear legacy storage:', error)
     }
@@ -174,6 +175,16 @@ export class SupabaseAuthManager {
         this.currentSession = data.session
         this.currentUser = data.user
         this.persistSession(data.session)
+
+        // Log login event
+        if (data.user) {
+          loggingService.logLogin(data.user.id, {
+            email: data.user.email,
+            provider: 'password'
+          }).catch(err => {
+            console.warn('[SupabaseAuth] Failed to log login:', err)
+          })
+        }
       }
 
       return { success: true, user: data.user, session: data.session }
@@ -272,7 +283,7 @@ export class SupabaseAuthManager {
   }> {
     try {
       const urlObj = new URL(url)
-      
+
       // Extract tokens from URL hash or query params
       const hashParams = new URLSearchParams(urlObj.hash.substring(1))
       const queryParams = urlObj.searchParams
@@ -303,6 +314,16 @@ export class SupabaseAuthManager {
           this.currentUser = data.user
           this.persistSession(data.session)
           console.log('[SupabaseAuth] Session established for:', data.user?.email)
+
+          // Log login event for OAuth
+          if (data.user) {
+            loggingService.logLogin(data.user.id, {
+              email: data.user.email,
+              provider: 'oauth'
+            }).catch(err => {
+              console.warn('[SupabaseAuth] Failed to log OAuth login:', err)
+            })
+          }
         }
 
         return { success: true, user: data.user, session: data.session }
@@ -321,6 +342,16 @@ export class SupabaseAuthManager {
           this.currentUser = data.user
           this.persistSession(data.session)
           console.log('[SupabaseAuth] Session established for:', data.user?.email)
+
+          // Log login event for PKCE flow
+          if (data.user) {
+            loggingService.logLogin(data.user.id, {
+              email: data.user.email,
+              provider: 'oauth_pkce'
+            }).catch(err => {
+              console.warn('[SupabaseAuth] Failed to log PKCE login:', err)
+            })
+          }
         }
 
         return { success: true, user: data.user, session: data.session }
@@ -339,10 +370,20 @@ export class SupabaseAuthManager {
    */
   async signOut(): Promise<{ success: boolean; error?: string }> {
     try {
+      // Capture user ID before sign out for logging
+      const userId = this.currentUser?.id
+
       const { error } = await this.supabase.auth.signOut()
 
       if (error) {
         return { success: false, error: error.message }
+      }
+
+      // Log logout event before clearing session
+      if (userId) {
+        loggingService.logLogout(userId).catch(err => {
+          console.warn('[SupabaseAuth] Failed to log logout:', err)
+        })
       }
 
       this.currentSession = null
