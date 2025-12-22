@@ -13,10 +13,16 @@ import { AuthManager } from "./AuthManager"
 import { supabaseAuth } from "./SupabaseAuthManager"
 import { URL } from "url"
 import { consoleWindowManager } from "./ConsoleWindowManager"
+import { loggingService } from "./LoggingService"
 
 // Global error handler for uncaught exceptions (like spawn ENOENT)
 process.on('uncaughtException', (error: Error) => {
   console.error('[Main] Uncaught Exception:', error.message)
+
+  // Log the crash to Supabase
+  loggingService.logUncaughtException(error).catch(() => {
+    // Ignore logging errors to prevent infinite loops
+  })
 
   // Handle specific ENOENT errors gracefully
   if (error.message.includes('ENOENT') && error.message.includes('spawn')) {
@@ -40,6 +46,11 @@ process.on('uncaughtException', (error: Error) => {
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (reason: any) => {
   console.error('[Main] Unhandled Promise Rejection:', reason)
+
+  // Log the rejection to Supabase
+  loggingService.logUnhandledRejection(reason).catch(() => {
+    // Ignore logging errors to prevent infinite loops
+  })
   // Don't crash - just log
 })
 
@@ -452,6 +463,11 @@ async function initializeApp() {
 
   // Create main window
   app.whenReady().then(async () => {
+    // Log app launch event
+    loggingService.logAppLaunch().catch(err => {
+      console.warn('[Main] Failed to log app launch:', err)
+    })
+
     // Initialize MCP Manager to refresh registry cache
     const { initializeMCPManager } = await import('./MCPManager')
     initializeMCPManager()
@@ -508,6 +524,26 @@ async function initializeApp() {
     if (process.platform !== "darwin") {
       app.quit()
     }
+  })
+
+  // Log app close event before quitting
+  app.on('before-quit', async (event) => {
+    // Prevent default quit to allow async logging
+    event.preventDefault()
+
+    try {
+      // Log app close event with session duration
+      await loggingService.logAppClose()
+
+      // Flush any pending logs
+      await loggingService.flushPendingLogs()
+    } catch (err) {
+      console.warn('[Main] Failed to log app close:', err)
+    }
+
+    // Remove the listener to prevent infinite loop and quit
+    app.removeAllListeners('before-quit')
+    app.quit()
   })
 
   app.dock?.hide() // Hide dock icon (optional)
