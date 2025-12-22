@@ -1,0 +1,529 @@
+name: Cross-Platform Release
+
+on:
+  # Manual trigger with checkbox inputs for OS selection
+  workflow_dispatch:
+    inputs:
+      # Platform Selection (Checkboxes)
+      build_windows:
+        description: '🪟 Build for Windows'
+        type: boolean
+        default: true
+      build_macos:
+        description: '🍎 Build for macOS'
+        type: boolean
+        default: true
+      build_linux:
+        description: '🐧 Build for Linux'
+        type: boolean
+        default: true
+      
+      # Version Inputs (Optional - uses versions.json if empty)
+      version_windows:
+        description: 'Windows version (leave empty for auto)'
+        type: string
+        default: ''
+      version_macos:
+        description: 'macOS version (leave empty for auto)'
+        type: string
+        default: ''
+      version_linux:
+        description: 'Linux version (leave empty for auto)'
+        type: string
+        default: ''
+      
+      # Release Options
+      prerelease:
+        description: 'Mark as pre-release'
+        type: boolean
+        default: false
+      mandatory_update:
+        description: 'Mandatory update'
+        type: boolean
+        default: false
+
+  # Tag-based trigger (builds all platforms)
+  push:
+    tags:
+      - 'v*'
+
+# Ensure only one release workflow runs at a time
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '20'
+  ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
+
+jobs:
+  # ============================================
+  # Prepare - Read versions and determine what to build
+  # ============================================
+  prepare:
+    name: 📋 Prepare Release
+    runs-on: ubuntu-latest
+    outputs:
+      build_windows: ${{ steps.config.outputs.build_windows }}
+      build_macos: ${{ steps.config.outputs.build_macos }}
+      build_linux: ${{ steps.config.outputs.build_linux }}
+      version_windows: ${{ steps.versions.outputs.windows }}
+      version_macos: ${{ steps.versions.outputs.macos }}
+      version_linux: ${{ steps.versions.outputs.linux }}
+      release_tag: ${{ steps.versions.outputs.release_tag }}
+      release_name: ${{ steps.versions.outputs.release_name }}
+      platforms_label: ${{ steps.versions.outputs.platforms_label }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Determine build configuration
+        id: config
+        run: |
+          # For tag pushes, build all platforms
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            echo "build_windows=true" >> $GITHUB_OUTPUT
+            echo "build_macos=true" >> $GITHUB_OUTPUT
+            echo "build_linux=true" >> $GITHUB_OUTPUT
+          else
+            echo "build_windows=${{ github.event.inputs.build_windows }}" >> $GITHUB_OUTPUT
+            echo "build_macos=${{ github.event.inputs.build_macos }}" >> $GITHUB_OUTPUT
+            echo "build_linux=${{ github.event.inputs.build_linux }}" >> $GITHUB_OUTPUT
+          fi
+      
+      - name: Read and set versions
+        id: versions
+        run: |
+          # Read versions from versions.json
+          VERSIONS_FILE="versions.json"
+          
+          if [[ -f "$VERSIONS_FILE" ]]; then
+            WIN_VERSION=$(jq -r '.platforms.windows' "$VERSIONS_FILE")
+            MAC_VERSION=$(jq -r '.platforms.macos' "$VERSIONS_FILE")
+            LINUX_VERSION=$(jq -r '.platforms.linux' "$VERSIONS_FILE")
+            GLOBAL_VERSION=$(jq -r '.global' "$VERSIONS_FILE")
+          else
+            # Fallback to package.json
+            GLOBAL_VERSION=$(jq -r '.version' package.json)
+            WIN_VERSION="$GLOBAL_VERSION"
+            MAC_VERSION="$GLOBAL_VERSION"
+            LINUX_VERSION="$GLOBAL_VERSION"
+          fi
+          
+          # Override with workflow inputs if provided
+          [[ -n "${{ github.event.inputs.version_windows }}" ]] && WIN_VERSION="${{ github.event.inputs.version_windows }}"
+          [[ -n "${{ github.event.inputs.version_macos }}" ]] && MAC_VERSION="${{ github.event.inputs.version_macos }}"
+          [[ -n "${{ github.event.inputs.version_linux }}" ]] && LINUX_VERSION="${{ github.event.inputs.version_linux }}"
+          
+          # For tag pushes, extract version from tag
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            TAG_VERSION="${{ github.ref_name }}"
+            TAG_VERSION="${TAG_VERSION#v}"
+            WIN_VERSION="$TAG_VERSION"
+            MAC_VERSION="$TAG_VERSION"
+            LINUX_VERSION="$TAG_VERSION"
+            GLOBAL_VERSION="$TAG_VERSION"
+          fi
+          
+          echo "windows=$WIN_VERSION" >> $GITHUB_OUTPUT
+          echo "macos=$MAC_VERSION" >> $GITHUB_OUTPUT
+          echo "linux=$LINUX_VERSION" >> $GITHUB_OUTPUT
+          
+          # Build platform label and icons
+          PLATFORMS=""
+          ICONS=""
+          BUILD_WIN="${{ steps.config.outputs.build_windows || github.event.inputs.build_windows }}"
+          BUILD_MAC="${{ steps.config.outputs.build_macos || github.event.inputs.build_macos }}"
+          BUILD_LINUX="${{ steps.config.outputs.build_linux || github.event.inputs.build_linux }}"
+          
+          # For tag pushes
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            BUILD_WIN="true"
+            BUILD_MAC="true"
+            BUILD_LINUX="true"
+          fi
+          
+          [[ "$BUILD_WIN" == "true" ]] && PLATFORMS="${PLATFORMS}win-" && ICONS="${ICONS}🪟"
+          [[ "$BUILD_MAC" == "true" ]] && PLATFORMS="${PLATFORMS}mac-" && ICONS="${ICONS}🍎"
+          [[ "$BUILD_LINUX" == "true" ]] && PLATFORMS="${PLATFORMS}linux-" && ICONS="${ICONS}🐧"
+          
+          # Remove trailing dash
+          PLATFORMS="${PLATFORMS%-}"
+          
+          # Use global version for tag if all versions match
+          if [[ "$WIN_VERSION" == "$MAC_VERSION" && "$MAC_VERSION" == "$LINUX_VERSION" ]]; then
+            RELEASE_TAG="v${GLOBAL_VERSION}"
+          else
+            RELEASE_TAG="v${GLOBAL_VERSION}-${PLATFORMS}"
+          fi
+          
+          RELEASE_NAME="${ICONS} Nexus-V ${GLOBAL_VERSION}"
+          
+          echo "release_tag=$RELEASE_TAG" >> $GITHUB_OUTPUT
+          echo "release_name=$RELEASE_NAME" >> $GITHUB_OUTPUT
+          echo "platforms_label=$PLATFORMS" >> $GITHUB_OUTPUT
+          
+          echo "📦 Release Configuration:"
+          echo "   Windows: $WIN_VERSION (build: $BUILD_WIN)"
+          echo "   macOS: $MAC_VERSION (build: $BUILD_MAC)"
+          echo "   Linux: $LINUX_VERSION (build: $BUILD_LINUX)"
+          echo "   Tag: $RELEASE_TAG"
+          echo "   Name: $RELEASE_NAME"
+
+  # ============================================
+  # Windows Build
+  # ============================================
+  build-windows:
+    name: 🪟 Build Windows
+    needs: prepare
+    if: needs.prepare.outputs.build_windows == 'true'
+    runs-on: windows-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Set version
+        run: npm pkg set version=${{ needs.prepare.outputs.version_windows }}
+      
+      - name: Build TypeScript
+        run: npx tsc
+        env:
+          NODE_ENV: production
+      
+      - name: Build Vite
+        run: npx vite build
+      
+      - name: Build Windows installer
+        run: npx electron-builder --win --config electron-builder.config.js --publish never
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+      
+      - name: List artifacts
+        run: |
+          echo "=== Windows Build Artifacts ==="
+          dir release\
+        shell: cmd
+      
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-artifacts
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/*.zip
+            release/*.yml
+          if-no-files-found: error
+          retention-days: 5
+
+  # ============================================
+  # macOS Build
+  # ============================================
+  build-macos:
+    name: 🍎 Build macOS
+    needs: prepare
+    if: needs.prepare.outputs.build_macos == 'true'
+    runs-on: macos-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      
+      - name: Setup Python (for node-gyp)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Set version
+        run: npm pkg set version=${{ needs.prepare.outputs.version_macos }}
+      
+      - name: Build TypeScript
+        run: npx tsc
+        env:
+          NODE_ENV: production
+      
+      - name: Build Vite
+        run: npx vite build
+      
+      - name: Remove env file for clean build
+        run: rm -f electron-builder.env
+      
+      - name: Build macOS app
+        run: npx electron-builder --mac --config electron-builder.config.js --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+          NOTARIZE: ${{ secrets.APPLE_ID != '' && 'true' || 'false' }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      
+      - name: List artifacts
+        run: |
+          echo "=== macOS Build Artifacts ==="
+          ls -la release/
+      
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-artifacts
+          path: |
+            release/*.dmg
+            release/*.dmg.blockmap
+            release/*.zip
+            release/*.zip.blockmap
+            release/*.yml
+          if-no-files-found: error
+          retention-days: 5
+
+  # ============================================
+  # Linux Build
+  # ============================================
+  build-linux:
+    name: 🐧 Build Linux
+    needs: prepare
+    if: needs.prepare.outputs.build_linux == 'true'
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm libarchive-tools
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Set version
+        run: npm pkg set version=${{ needs.prepare.outputs.version_linux }}
+      
+      - name: Build TypeScript
+        run: npx tsc
+        env:
+          NODE_ENV: production
+      
+      - name: Build Vite
+        run: npx vite build
+      
+      - name: Build Linux packages
+        run: npx electron-builder --linux --config electron-builder.config.js --publish never
+      
+      - name: List artifacts
+        run: |
+          echo "=== Linux Build Artifacts ==="
+          ls -la release/
+      
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-artifacts
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+            release/*.tar.gz
+            release/*.yml
+          if-no-files-found: error
+          retention-days: 5
+
+  # ============================================
+  # Create Release
+  # ============================================
+  release:
+    name: 🚀 Create Release
+    needs: [prepare, build-windows, build-macos, build-linux]
+    # Run if at least one build succeeded
+    if: |
+      always() && 
+      (needs.build-windows.result == 'success' || needs.build-windows.result == 'skipped') &&
+      (needs.build-macos.result == 'success' || needs.build-macos.result == 'skipped') &&
+      (needs.build-linux.result == 'success' || needs.build-linux.result == 'skipped') &&
+      (needs.build-windows.result == 'success' || needs.build-macos.result == 'success' || needs.build-linux.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      
+      - name: Prepare release files
+        run: |
+          mkdir -p release-files
+          
+          # Copy all artifacts to release-files
+          if [[ -d "artifacts/windows-artifacts" ]]; then
+            cp artifacts/windows-artifacts/* release-files/ 2>/dev/null || true
+            echo "✅ Windows artifacts ready"
+          fi
+          
+          if [[ -d "artifacts/macos-artifacts" ]]; then
+            cp artifacts/macos-artifacts/* release-files/ 2>/dev/null || true
+            echo "✅ macOS artifacts ready"
+          fi
+          
+          if [[ -d "artifacts/linux-artifacts" ]]; then
+            cp artifacts/linux-artifacts/* release-files/ 2>/dev/null || true
+            echo "✅ Linux artifacts ready"
+          fi
+          
+          echo ""
+          echo "=== All Release Files ==="
+          ls -la release-files/
+      
+      - name: Create update manifest
+        run: |
+          cat > release-files/update-manifest.json << EOF
+          {
+            "version": {
+              "windows": "${{ needs.prepare.outputs.version_windows }}",
+              "macos": "${{ needs.prepare.outputs.version_macos }}",
+              "linux": "${{ needs.prepare.outputs.version_linux }}"
+            },
+            "mandatory": ${{ github.event.inputs.mandatory_update || false }},
+            "prerelease": ${{ github.event.inputs.prerelease || false }},
+            "releaseDate": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+            "platforms": "${{ needs.prepare.outputs.platforms_label }}",
+            "differentialUpdate": true
+          }
+          EOF
+          
+          echo "Created update manifest:"
+          cat release-files/update-manifest.json
+      
+      - name: Generate release notes
+        id: release_notes
+        run: |
+          # Build platform sections based on what was built
+          NOTES="# ${{ needs.prepare.outputs.release_name }}
+
+          AI-powered desktop assistant. Complexity ends here.
+
+          ## 📦 Included Platforms
+          "
+          
+          if [[ "${{ needs.build-windows.result }}" == "success" ]]; then
+            NOTES="${NOTES}
+          ### 🪟 Windows (v${{ needs.prepare.outputs.version_windows }})
+          | File | Description |
+          |------|-------------|
+          | \`.exe\` (NSIS) | Installer with customizable options |
+          | \`.exe\` (Portable) | No installation required |
+          | \`.zip\` | Archive for manual installation |
+          "
+          fi
+          
+          if [[ "${{ needs.build-macos.result }}" == "success" ]]; then
+            NOTES="${NOTES}
+          ### 🍎 macOS (v${{ needs.prepare.outputs.version_macos }})
+          | File | Description |
+          |------|-------------|
+          | \`.dmg\` (arm64) | Apple Silicon (M1/M2/M3/M4) |
+          | \`.dmg\` (x64) | Intel Macs |
+          | \`.zip\` | Auto-updater archive |
+
+          > **Note**: If blocked by Gatekeeper, run: \`xattr -cr /Applications/Nexus-V.app\`
+          "
+          fi
+          
+          if [[ "${{ needs.build-linux.result }}" == "success" ]]; then
+            NOTES="${NOTES}
+          ### 🐧 Linux (v${{ needs.prepare.outputs.version_linux }})
+          | File | Description |
+          |------|-------------|
+          | \`.AppImage\` | Universal, no installation required |
+          | \`.deb\` | Debian/Ubuntu package |
+          | \`.rpm\` | Fedora/RHEL package |
+          | \`.tar.gz\` | Manual installation archive |
+          "
+          fi
+          
+          NOTES="${NOTES}
+          ## 🔄 Auto-Updates
+          - \`.blockmap\` files enable differential updates (only changed parts are downloaded)
+          - \`latest-*.yml\` files contain update metadata
+
+          ---
+          Built and Produced by The-Nexus-V and AryanVBW
+          "
+          
+          echo "$NOTES" > release_notes.md
+          echo "Release notes generated"
+      
+      - name: Create tag if not exists
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          
+          TAG="${{ needs.prepare.outputs.release_tag }}"
+          
+          # Check if tag exists
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists"
+          else
+            git tag -a "$TAG" -m "Release $TAG"
+            git push origin "$TAG"
+            echo "Created and pushed tag $TAG"
+          fi
+        continue-on-error: true
+      
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ needs.prepare.outputs.release_name }}
+          tag_name: ${{ needs.prepare.outputs.release_tag }}
+          body_path: release_notes.md
+          prerelease: ${{ github.event.inputs.prerelease || false }}
+          files: release-files/*
+          fail_on_unmatched_files: false
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+      
+      - name: Release summary
+        run: |
+          echo "## 🎉 Release Created Successfully!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Release**: ${{ needs.prepare.outputs.release_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Tag**: ${{ needs.prepare.outputs.release_tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Platform Versions" >> $GITHUB_STEP_SUMMARY
+          echo "| Platform | Version | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|---------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| 🪟 Windows | ${{ needs.prepare.outputs.version_windows }} | ${{ needs.build-windows.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🍎 macOS | ${{ needs.prepare.outputs.version_macos }} | ${{ needs.build-macos.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🐧 Linux | ${{ needs.prepare.outputs.version_linux }} | ${{ needs.build-linux.result }} |" >> $GITHUB_STEP_SUMMARY
