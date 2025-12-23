@@ -115,10 +115,7 @@ module.exports = {
     // Code signing (optional - uses env vars if available)
     // Set WIN_CSC_LINK and WIN_CSC_KEY_PASSWORD in environment
     verifyUpdateCodeSignature: false,
-    requestedExecutionLevel: "asInvoker",
-    // Signing options
-    sign: null, // Will be set by environment
-    signingHashAlgorithms: ["sha256"]
+    requestedExecutionLevel: "asInvoker"
   },
 
   nsis: {
