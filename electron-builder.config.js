@@ -167,13 +167,7 @@ module.exports = {
         target: "tar.gz",
         arch: ["x64", "arm64"]
       }
-    ],
-    desktop: {
-      Name: "Nexus-V",
-      Comment: "AI-powered desktop assistant",
-      Categories: "Development;Utility;",
-      Keywords: "AI;Assistant;Coding;Developer;"
-    }
+    ]
   },
 
   deb: {
