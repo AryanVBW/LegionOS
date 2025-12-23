@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       release_notes:
-        description: '📝 New Release Notes (Markdown)'
+        description: '[NOTE] New Release Notes (Markdown)'
         required: true
         type: string
       append:
@@ -18,7 +18,7 @@ on:
 
 jobs:
   edit-release:
-    name: 📝 Edit Release Notes
+    name: '[EDIT] Edit Release Notes'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -80,7 +80,7 @@ jobs:
       
       - name: Summary
         run: |
-          echo "## ✅ Release Notes Updated" >> $GITHUB_STEP_SUMMARY
+          echo "## [OK] Release Notes Updated" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Tag**: ${{ github.event.inputs.tag }}" >> $GITHUB_STEP_SUMMARY
           echo "**Release**: ${{ steps.get_release.outputs.release_name }}" >> $GITHUB_STEP_SUMMARY
