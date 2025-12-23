@@ -6,15 +6,15 @@ on:
     inputs:
       # Platform Selection (Checkboxes)
       build_windows:
-        description: '🪟 Build for Windows'
+        description: '[WIN] Build for Windows'
         type: boolean
         default: true
       build_macos:
-        description: '🍎 Build for macOS'
+        description: '[MAC] Build for macOS'
         type: boolean
         default: true
       build_linux:
-        description: '🐧 Build for Linux'
+        description: '[LNX] Build for Linux'
         type: boolean
         default: true
       
@@ -43,9 +43,9 @@ on:
       
       # Release Notes (Markdown)
       release_notes:
-        description: '📝 Release Notes (Markdown supported)'
+        description: '[NOTE] Release Notes - Use: ## Features, ## Fixes, ## Changes'
         type: string
-        default: ''
+        default: '## Features\n- \n\n## Bug Fixes\n- \n\n## Changes\n- '
       
       # Release Options
       prerelease:
@@ -79,7 +79,7 @@ jobs:
   # Prepare - Read versions and determine what to build
   # ============================================
   prepare:
-    name: 📋 Prepare Release
+    name: '[PREP] Prepare Release'
     runs-on: ubuntu-latest
     outputs:
       build_windows: ${{ steps.config.outputs.build_windows }}
@@ -162,9 +162,9 @@ jobs:
             BUILD_LINUX="true"
           fi
           
-          [[ "$BUILD_WIN" == "true" ]] && PLATFORMS="${PLATFORMS}win-" && ICONS="${ICONS}🪟"
-          [[ "$BUILD_MAC" == "true" ]] && PLATFORMS="${PLATFORMS}mac-" && ICONS="${ICONS}🍎"
-          [[ "$BUILD_LINUX" == "true" ]] && PLATFORMS="${PLATFORMS}linux-" && ICONS="${ICONS}🐧"
+          [[ "$BUILD_WIN" == "true" ]] && PLATFORMS="${PLATFORMS}win-" && ICONS="${ICONS}[WIN]"
+          [[ "$BUILD_MAC" == "true" ]] && PLATFORMS="${PLATFORMS}mac-" && ICONS="${ICONS}[MAC]"
+          [[ "$BUILD_LINUX" == "true" ]] && PLATFORMS="${PLATFORMS}linux-" && ICONS="${ICONS}[LNX]"
           
           # Remove trailing dash
           PLATFORMS="${PLATFORMS%-}"
@@ -193,7 +193,7 @@ jobs:
   # Windows Build
   # ============================================
   build-windows:
-    name: 🪟 Build Windows
+    name: '[WIN] Build Windows'
     needs: prepare
     if: needs.prepare.outputs.build_windows == 'true'
     runs-on: windows-latest
@@ -253,7 +253,7 @@ jobs:
   # macOS Build
   # ============================================
   build-macos:
-    name: 🍎 Build macOS
+    name: '[MAC] Build macOS'
     needs: prepare
     if: needs.prepare.outputs.build_macos == 'true'
     runs-on: macos-latest
@@ -322,7 +322,7 @@ jobs:
   # Linux Build
   # ============================================
   build-linux:
-    name: 🐧 Build Linux
+    name: '[LNX] Build Linux'
     needs: prepare
     if: needs.prepare.outputs.build_linux == 'true'
     runs-on: ubuntu-latest
@@ -383,7 +383,7 @@ jobs:
   # Create Release
   # ============================================
   release:
-    name: 🚀 Create Release
+    name: '[REL] Create Release'
     needs: [prepare, build-windows, build-macos, build-linux]
     # Run if at least one build succeeded
     if: |
@@ -465,13 +465,13 @@ jobs:
 
           ---
 
-          ## 📦 Build Information
+          ## [PKG] Build Information
 
           | Platform | Version | Status |
           |----------|---------|--------|
-          | 🪟 Windows | ${{ needs.prepare.outputs.version_windows }} | ${{ needs.build-windows.result }} |
-          | 🍎 macOS | ${{ needs.prepare.outputs.version_macos }} | ${{ needs.build-macos.result }} |
-          | 🐧 Linux | ${{ needs.prepare.outputs.version_linux }} | ${{ needs.build-linux.result }} |
+          | [WIN] Windows | ${{ needs.prepare.outputs.version_windows }} | ${{ needs.build-windows.result }} |
+          | [MAC] macOS | ${{ needs.prepare.outputs.version_macos }} | ${{ needs.build-macos.result }} |
+          | [LNX] Linux | ${{ needs.prepare.outputs.version_linux }} | ${{ needs.build-linux.result }} |
 
           **Build Type**: ${BUILD_TYPE}
 
@@ -488,13 +488,13 @@ jobs:
 
           **Build Type**: ${BUILD_TYPE}
 
-          ## 📦 Included Platforms
+          ## [PKG] Included Platforms
           AUTO_EOF
             
             if [[ "${{ needs.build-windows.result }}" == "success" ]]; then
               cat >> release_notes.md << 'WIN_EOF'
 
-          ### 🪟 Windows (v${{ needs.prepare.outputs.version_windows }})
+          ### [WIN] Windows (v${{ needs.prepare.outputs.version_windows }})
           | File | Description |
           |------|-------------|
           | `.exe` (NSIS) | Installer with customizable options |
@@ -506,7 +506,7 @@ jobs:
             if [[ "${{ needs.build-macos.result }}" == "success" ]]; then
               cat >> release_notes.md << 'MAC_EOF'
 
-          ### 🍎 macOS (v${{ needs.prepare.outputs.version_macos }})
+          ### [MAC] macOS (v${{ needs.prepare.outputs.version_macos }})
           | File | Description |
           |------|-------------|
           | `.dmg` (arm64) | Apple Silicon (M1/M2/M3/M4) |
@@ -520,7 +520,7 @@ jobs:
             if [[ "${{ needs.build-linux.result }}" == "success" ]]; then
               cat >> release_notes.md << 'LINUX_EOF'
 
-          ### 🐧 Linux (v${{ needs.prepare.outputs.version_linux }})
+          ### [LNX] Linux (v${{ needs.prepare.outputs.version_linux }})
           | File | Description |
           |------|-------------|
           | `.AppImage` | Universal, no installation required |
@@ -532,7 +532,7 @@ jobs:
             
             cat >> release_notes.md << 'FOOTER_EOF'
 
-          ## 🔄 Auto-Updates
+          ## [UPD] Auto-Updates
           - `.blockmap` files enable differential updates (only changed parts are downloaded)
           - `latest-*.yml` files contain update metadata
 
@@ -574,7 +574,7 @@ jobs:
       
       - name: Release summary
         run: |
-          echo "## 🎉 Release Created Successfully!" >> $GITHUB_STEP_SUMMARY
+          echo "## [OK] Release Created Successfully!" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Release**: ${{ needs.prepare.outputs.release_name }}" >> $GITHUB_STEP_SUMMARY
           echo "**Tag**: ${{ needs.prepare.outputs.release_tag }}" >> $GITHUB_STEP_SUMMARY
@@ -582,6 +582,6 @@ jobs:
           echo "### Platform Versions" >> $GITHUB_STEP_SUMMARY
           echo "| Platform | Version | Status |" >> $GITHUB_STEP_SUMMARY
           echo "|----------|---------|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| 🪟 Windows | ${{ needs.prepare.outputs.version_windows }} | ${{ needs.build-windows.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 🍎 macOS | ${{ needs.prepare.outputs.version_macos }} | ${{ needs.build-macos.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 🐧 Linux | ${{ needs.prepare.outputs.version_linux }} | ${{ needs.build-linux.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| [WIN] Windows | ${{ needs.prepare.outputs.version_windows }} | ${{ needs.build-windows.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| [MAC] macOS | ${{ needs.prepare.outputs.version_macos }} | ${{ needs.build-macos.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| [LNX] Linux | ${{ needs.prepare.outputs.version_linux }} | ${{ needs.build-linux.result }} |" >> $GITHUB_STEP_SUMMARY
