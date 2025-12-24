@@ -60,16 +60,11 @@ module.exports = {
     hardenedRuntime: false,
     gatekeeperAssess: false,
     identity: null,
-    // Both dmg and zip are required for auto-updates
-    // zip is used for the actual update, dmg for manual installation
+    // ARM64 only for faster builds - Apple Silicon (M1/M2/M3/M4)
     target: [
       {
         target: "dmg",
-        arch: ["x64", "arm64"]
-      },
-      {
-        target: "zip",
-        arch: ["x64", "arm64"]
+        arch: ["arm64"]
       }
     ],
     // Electron-updater compatibility version
@@ -98,17 +93,14 @@ module.exports = {
   // ============================================
   win: {
     icon: "assets/icons/win/icon.ico",
+    // x64 and ARM64 NSIS installer and portable builds
     target: [
       {
         target: "nsis",
-        arch: ["x64", "ia32", "arm64"]
-      },
-      {
-        target: "portable",
         arch: ["x64", "arm64"]
       },
       {
-        target: "zip",
+        target: "portable",
         arch: ["x64", "arm64"]
       }
     ],
@@ -150,22 +142,15 @@ module.exports = {
     description: "Nexus-V is a powerful desktop application with AI-powered analysis and solutions. Complexity ends here.",
     maintainer: "The-Nexus-V and AryanVBW",
     vendor: "The-Nexus-V",
+    // .deb and .rpm installers only for faster builds
     target: [
       {
-        target: "AppImage",
-        arch: ["x64", "arm64"]
-      },
-      {
         target: "deb",
-        arch: ["x64", "arm64"]
+        arch: ["x64"]
       },
       {
         target: "rpm",
-        arch: ["x64", "arm64"]
-      },
-      {
-        target: "tar.gz",
-        arch: ["x64", "arm64"]
+        arch: ["x64"]
       }
     ]
   },

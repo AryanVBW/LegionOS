@@ -244,7 +244,6 @@ jobs:
           path: |
             release/*.exe
             release/*.exe.blockmap
-            release/*.zip
             release/*.yml
           if-no-files-found: error
           retention-days: 5
@@ -312,8 +311,6 @@ jobs:
           path: |
             release/*.dmg
             release/*.dmg.blockmap
-            release/*.zip
-            release/*.zip.blockmap
             release/*.yml
           if-no-files-found: error
           retention-days: 5
@@ -371,10 +368,8 @@ jobs:
         with:
           name: linux-artifacts
           path: |
-            release/*.AppImage
             release/*.deb
             release/*.rpm
-            release/*.tar.gz
             release/*.yml
           if-no-files-found: error
           retention-days: 5
@@ -499,7 +494,6 @@ jobs:
           |------|-------------|
           | `.exe` (NSIS) | Installer with customizable options |
           | `.exe` (Portable) | No installation required |
-          | `.zip` | Archive for manual installation |
           WIN_EOF
             fi
             
@@ -510,8 +504,6 @@ jobs:
           | File | Description |
           |------|-------------|
           | `.dmg` (arm64) | Apple Silicon (M1/M2/M3/M4) |
-          | `.dmg` (x64) | Intel Macs |
-          | `.zip` | Auto-updater archive |
 
           > **Note**: If blocked by Gatekeeper, run: `xattr -cr /Applications/Nexus-V.app`
           MAC_EOF
@@ -523,10 +515,8 @@ jobs:
           ### [LNX] Linux (v${{ needs.prepare.outputs.version_linux }})
           | File | Description |
           |------|-------------|
-          | `.AppImage` | Universal, no installation required |
           | `.deb` | Debian/Ubuntu package |
           | `.rpm` | Fedora/RHEL package |
-          | `.tar.gz` | Manual installation archive |
           LINUX_EOF
             fi
             
