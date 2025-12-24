@@ -228,7 +228,7 @@ jobs:
         run: npx electron-builder --win --config electron-builder.config.js --publish always
         env:
           DEBUG_BUILD: ${{ github.event.inputs.build_type == 'debug' && 'true' || 'false' }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
@@ -287,7 +287,7 @@ jobs:
         run: npx electron-builder --mac --config electron-builder.config.js --publish always
         env:
           DEBUG_BUILD: ${{ github.event.inputs.build_type == 'debug' && 'true' || 'false' }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
           NOTARIZE: ${{ secrets.APPLE_ID != '' && 'true' || 'false' }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -343,7 +343,7 @@ jobs:
         run: npx electron-builder --linux --config electron-builder.config.js --publish always
         env:
           DEBUG_BUILD: ${{ github.event.inputs.build_type == 'debug' && 'true' || 'false' }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
       
       - name: List built artifacts
         run: |
