@@ -42,8 +42,8 @@ module.exports = {
   // GitHub publish configuration for auto-updates
   publish: {
     provider: "github",
-    owner: "The-Nexus-V",
-    repo: "nexus",
+    owner: "AryanVBW",
+    repo: "nexus-v-public",
     releaseType: "release"
   },
 
