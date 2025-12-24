@@ -197,6 +197,8 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.build_windows == 'true'
     runs-on: windows-latest
+    permissions:
+      contents: write
     
     steps:
       - name: Checkout code
@@ -222,31 +224,21 @@ jobs:
       - name: Build Vite
         run: npx vite build
       
-      - name: Build Windows installer
-        run: npx electron-builder --win --config electron-builder.config.js --publish never
+      - name: Build and publish Windows installer
+        run: npx electron-builder --win --config electron-builder.config.js --publish always
         env:
           DEBUG_BUILD: ${{ github.event.inputs.build_type == 'debug' && 'true' || 'false' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
       
-      - name: List artifacts
+      - name: List built artifacts
         run: |
           echo "=== Windows Build Artifacts ==="
           dir release\
         shell: cmd
-      
-      - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-artifacts
-          path: |
-            release/*.exe
-            release/*.exe.blockmap
-            release/*.yml
-          if-no-files-found: error
-          retention-days: 5
 
   # ============================================
   # macOS Build
@@ -256,6 +248,8 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.build_macos == 'true'
     runs-on: macos-latest
+    permissions:
+      contents: write
     
     steps:
       - name: Checkout code
@@ -289,31 +283,21 @@ jobs:
       - name: Remove env file for clean build
         run: rm -f electron-builder.env
       
-      - name: Build macOS app
-        run: npx electron-builder --mac --config electron-builder.config.js --publish never
+      - name: Build and publish macOS app
+        run: npx electron-builder --mac --config electron-builder.config.js --publish always
         env:
           DEBUG_BUILD: ${{ github.event.inputs.build_type == 'debug' && 'true' || 'false' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
           NOTARIZE: ${{ secrets.APPLE_ID != '' && 'true' || 'false' }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       
-      - name: List artifacts
+      - name: List built artifacts
         run: |
           echo "=== macOS Build Artifacts ==="
           ls -la release/
-      
-      - name: Upload macOS artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-artifacts
-          path: |
-            release/*.dmg
-            release/*.dmg.blockmap
-            release/*.yml
-          if-no-files-found: error
-          retention-days: 5
 
   # ============================================
   # Linux Build
@@ -323,6 +307,8 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.build_linux == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     
     steps:
       - name: Checkout code
@@ -353,26 +339,16 @@ jobs:
       - name: Build Vite
         run: npx vite build
       
-      - name: Build Linux packages
-        run: npx electron-builder --linux --config electron-builder.config.js --publish never
+      - name: Build and publish Linux packages
+        run: npx electron-builder --linux --config electron-builder.config.js --publish always
         env:
           DEBUG_BUILD: ${{ github.event.inputs.build_type == 'debug' && 'true' || 'false' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
-      - name: List artifacts
+      - name: List built artifacts
         run: |
           echo "=== Linux Build Artifacts ==="
           ls -la release/
-      
-      - name: Upload Linux artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: linux-artifacts
-          path: |
-            release/*.deb
-            release/*.rpm
-            release/*.yml
-          if-no-files-found: error
-          retention-days: 5
 
   # ============================================
   # Create Release
@@ -395,37 +371,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
       
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-      
-      - name: Prepare release files
-        run: |
-          mkdir -p release-files
-          
-          # Copy all artifacts to release-files
-          if [[ -d "artifacts/windows-artifacts" ]]; then
-            cp artifacts/windows-artifacts/* release-files/ 2>/dev/null || true
-            echo "✅ Windows artifacts ready"
-          fi
-          
-          if [[ -d "artifacts/macos-artifacts" ]]; then
-            cp artifacts/macos-artifacts/* release-files/ 2>/dev/null || true
-            echo "✅ macOS artifacts ready"
-          fi
-          
-          if [[ -d "artifacts/linux-artifacts" ]]; then
-            cp artifacts/linux-artifacts/* release-files/ 2>/dev/null || true
-            echo "✅ Linux artifacts ready"
-          fi
-          
-          echo ""
-          echo "=== All Release Files ==="
-          ls -la release-files/
-      
       - name: Create update manifest
         run: |
+          mkdir -p release-files
           cat > release-files/update-manifest.json << EOF
           {
             "version": {
