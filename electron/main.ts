@@ -506,9 +506,13 @@ async function initializeApp() {
       console.log('[Main] Autonomous Agent handlers registered')
 
       // Initialize Google ADK Integration
-      const { registerAdkHandlers } = await import('./adk/adkHandlers')
-      registerAdkHandlers()
-      console.log('[Main] Google ADK handlers registered')
+      try {
+        const { registerAdkHandlers } = await import('./adk/adkHandlers')
+        registerAdkHandlers()
+        console.log('[Main] Google ADK handlers registered')
+      } catch (adkErr) {
+        console.warn('[Main] Google ADK handlers could not be registered (non-fatal):', adkErr instanceof Error ? adkErr.message : adkErr)
+      }
     }
   })
 
