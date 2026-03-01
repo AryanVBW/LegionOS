@@ -12,10 +12,18 @@
 export const SUPABASE_URL: string = process.env.SUPABASE_URL || ''
 export const SUPABASE_ANON_KEY: string = process.env.SUPABASE_ANON_KEY || ''
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+/**
+ * Returns true only when both required env vars are set.
+ * Use this before creating any Supabase client to avoid crashes.
+ */
+export function isSupabaseConfigured(): boolean {
+    return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
+}
+
+if (!isSupabaseConfigured()) {
     console.warn(
-        '[SupabaseConfig] Missing Supabase configuration.\n' +
-        'Please set SUPABASE_URL and SUPABASE_ANON_KEY in your environment or .env file.\n' +
+        '[SupabaseConfig] Supabase is not configured — auth/logging features will be disabled.\n' +
+        'Set SUPABASE_URL and SUPABASE_ANON_KEY in your .env file to enable them.\n' +
         'See .env.example for reference.'
     )
 }

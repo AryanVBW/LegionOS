@@ -13,7 +13,7 @@ import { app } from 'electron'
 import os from 'os'
 import { v4 as uuidv4 } from 'uuid'
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './SupabaseConfig'
+import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from './SupabaseConfig'
 
 // Logging configuration
 const LOG_ENABLED = process.env.NODE_ENV !== 'test'
@@ -56,7 +56,7 @@ interface CrashLogData {
  */
 export class LoggingService {
     private static instance: LoggingService | null = null
-    private supabase: SupabaseClient
+    private supabase: SupabaseClient | null = null   // null when Supabase is not configured
     private sessionId: string
     private sessionStartTime: number
     private currentUserId: string | null = null
@@ -67,13 +67,17 @@ export class LoggingService {
     private pendingLogs: Array<{ table: string; data: any }> = []
 
     private constructor() {
-        // Create Supabase client for logging
-        this.supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-            auth: {
-                autoRefreshToken: false,
-                persistSession: false
-            }
-        })
+        // Only create Supabase client if credentials are configured
+        if (isSupabaseConfigured()) {
+            this.supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                auth: {
+                    autoRefreshToken: false,
+                    persistSession: false
+                }
+            })
+        } else {
+            console.info('[LoggingService] Supabase not configured — telemetry logging disabled.')
+        }
 
         // Generate unique session ID for this app instance
         this.sessionId = uuidv4()
@@ -324,6 +328,7 @@ export class LoggingService {
      * Insert session log to database
      */
     private async insertSessionLog(data: SessionLogData): Promise<void> {
+        if (!this.supabase) return  // Supabase not configured — skip silently
         try {
             const { error } = await this.supabase
                 .from('app_sessions')
@@ -350,6 +355,7 @@ export class LoggingService {
      * Insert crash log to database
      */
     private async insertCrashLog(data: CrashLogData): Promise<void> {
+        if (!this.supabase) return  // Supabase not configured — skip silently
         try {
             const { error } = await this.supabase
                 .from('app_crashes')
@@ -376,7 +382,7 @@ export class LoggingService {
      * Flush pending logs (call before app quit)
      */
     async flushPendingLogs(): Promise<void> {
-        if (this.pendingLogs.length === 0) return
+        if (!this.supabase || this.pendingLogs.length === 0) return
 
         if (LOG_ENABLED) {
             console.log(`${LOG_PREFIX} Flushing ${this.pendingLogs.length} pending logs...`)

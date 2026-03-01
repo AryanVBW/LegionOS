@@ -12,7 +12,7 @@ import { BrowserWindow, shell } from 'electron'
 import { secureSessionStorage } from './SecureSessionStorage'
 import { loggingService } from './LoggingService'
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY, createSupabaseClientOptions } from './SupabaseConfig'
+import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from './SupabaseConfig'
 
 // Legacy storage keys (kept for backward compatibility during migration)
 const STORAGE_KEYS = {
@@ -23,28 +23,32 @@ const STORAGE_KEYS = {
 }
 
 export class SupabaseAuthManager {
-  private supabase: SupabaseClient
+  private supabase: SupabaseClient | null = null   // null when Supabase is not configured
   private currentSession: Session | null = null
   private currentUser: User | null = null
 
   constructor() {
-    // Create Supabase client for main process
-    this.supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: {
-        autoRefreshToken: true,
-        persistSession: false, // We handle persistence manually in electron-store
-        detectSessionInUrl: false
-      }
-    })
-
-    // Load persisted session on startup
-    this.loadPersistedSession()
+    if (isSupabaseConfigured()) {
+      // Create Supabase client for main process
+      this.supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: false, // We handle persistence manually in electron-store
+          detectSessionInUrl: false
+        }
+      })
+      // Load persisted session on startup
+      this.loadPersistedSession()
+    } else {
+      console.info('[SupabaseAuth] Supabase not configured — authentication disabled.')
+    }
   }
 
   /**
    * Load session from secure storage
    */
   private async loadPersistedSession(): Promise<void> {
+    if (!this.supabase) return   // Supabase not configured
     try {
       // Try to load from new secure storage first
       const secureData = secureSessionStorage.loadSession()
@@ -159,6 +163,7 @@ export class SupabaseAuthManager {
     session?: Session
     error?: string
   }> {
+    if (!this.supabase) return { success: false, error: 'Supabase is not configured.' }
     try {
       const { data, error } = await this.supabase.auth.signInWithPassword({
         email,
@@ -201,6 +206,7 @@ export class SupabaseAuthManager {
     needsVerification?: boolean
     error?: string
   }> {
+    if (!this.supabase) return { success: false, error: 'Supabase is not configured.' }
     try {
       const { data, error } = await this.supabase.auth.signUp({
         email,
@@ -241,6 +247,7 @@ export class SupabaseAuthManager {
     url?: string
     error?: string
   }> {
+    if (!this.supabase) return { success: false, error: 'Supabase is not configured.' }
     try {
       const { data, error } = await this.supabase.auth.signInWithOAuth({
         provider,
@@ -367,6 +374,7 @@ export class SupabaseAuthManager {
    * Sign out
    */
   async signOut(): Promise<{ success: boolean; error?: string }> {
+    if (!this.supabase) return { success: true }  // no-op when not configured
     try {
       // Capture user ID before sign out for logging
       const userId = this.currentUser?.id
@@ -402,6 +410,7 @@ export class SupabaseAuthManager {
     user: User | null
     error?: string
   }> {
+    if (!this.supabase) return { session: null, user: null, error: 'Supabase is not configured.' }
     try {
       // Try to get fresh session from Supabase
       const { data, error } = await this.supabase.auth.getSession()
@@ -542,7 +551,7 @@ export class SupabaseAuthManager {
    * Log usage to database
    */
   async logUsage(action: string, metadata?: Record<string, any>): Promise<void> {
-    if (!this.currentUser) return
+    if (!this.supabase || !this.currentUser) return
 
     try {
       await this.supabase.from('app_usage_logs').insert({
