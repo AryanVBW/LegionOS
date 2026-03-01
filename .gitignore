@@ -1,7 +1,79 @@
-node_modules
-dist-electron
-release
-dist
+# ─────────────────────────────────────────────
+# Dependencies
+# ─────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ─────────────────────────────────────────────
+# Build Outputs
+# ─────────────────────────────────────────────
+dist/
+dist-electron/
+release/
+build/
+out/
+
+# ─────────────────────────────────────────────
+# Environment & Secrets — NEVER commit these
+# ─────────────────────────────────────────────
 .env
-.env.*
+.env.local
+.env.*.local
+.env.development
+.env.production
+# .env.example is safe to commit (contains no real secrets)
+electron-builder.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.cert
+secrets/
+credentials/
+
+# ─────────────────────────────────────────────
+# Logs & Debugging
+# ─────────────────────────────────────────────
+*.log
+build_log.txt
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─────────────────────────────────────────────
+# OS & Editor Files
+# ─────────────────────────────────────────────
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+# ─────────────────────────────────────────────
+# Test Coverage
+# ─────────────────────────────────────────────
+coverage/
+*.lcov
+.nyc_output/
+
+# ─────────────────────────────────────────────
+# TypeScript Build Info
+# ─────────────────────────────────────────────
+*.tsbuildinfo
+
+# ─────────────────────────────────────────────
+# Developer Tools / Internal Configs
+# ─────────────────────────────────────────────
+ContexEngine/
+
+# ─────────────────────────────────────────────
+# Electron / Packaging
+# ─────────────────────────────────────────────
+app-update.yml
+latest*.yml
