@@ -12,9 +12,7 @@ import { BrowserWindow, shell } from 'electron'
 import { secureSessionStorage } from './SecureSessionStorage'
 import { loggingService } from './LoggingService'
 
-// Supabase configuration
-const SUPABASE_URL = 'https://your-project.supabase.co'
-const SUPABASE_ANON_KEY = 'SUPABASE_ANON_KEY_REDACTED'
+import { SUPABASE_URL, SUPABASE_ANON_KEY, createSupabaseClientOptions } from './SupabaseConfig'
 
 // Legacy storage keys (kept for backward compatibility during migration)
 const STORAGE_KEYS = {

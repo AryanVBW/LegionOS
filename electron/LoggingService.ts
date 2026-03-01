@@ -13,9 +13,7 @@ import { app } from 'electron'
 import os from 'os'
 import { v4 as uuidv4 } from 'uuid'
 
-// Supabase configuration
-const SUPABASE_URL = 'https://your-project.supabase.co'
-const SUPABASE_ANON_KEY = 'SUPABASE_ANON_KEY_REDACTED'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './SupabaseConfig'
 
 // Logging configuration
 const LOG_ENABLED = process.env.NODE_ENV !== 'test'

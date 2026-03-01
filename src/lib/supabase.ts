@@ -7,9 +7,18 @@
 
 import { createClient, SupabaseClient, Session, User, AuthChangeEvent } from '@supabase/supabase-js'
 
-// Supabase configuration - these should match your project
-const SUPABASE_URL = 'https://your-project.supabase.co'
-const SUPABASE_ANON_KEY = 'SUPABASE_ANON_KEY_REDACTED'
+// Supabase configuration — loaded from environment variables
+// Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file (see .env.example)
+const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL ?? ''
+const SUPABASE_ANON_KEY: string = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  console.warn(
+    '[Supabase] Missing configuration.\n' +
+    'Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.\n' +
+    'See .env.example for reference.'
+  )
+}
 
 // Custom storage adapter for Electron using localStorage with fallback
 const electronStorage = {
@@ -273,7 +282,7 @@ export const deviceTokens = {
 
     // Generate a secure random token
     const tokenValue = crypto.randomUUID() + '-' + crypto.randomUUID()
-    
+
     // Set expiration to 30 days from now
     const expiresAt = new Date()
     expiresAt.setDate(expiresAt.getDate() + 30)
